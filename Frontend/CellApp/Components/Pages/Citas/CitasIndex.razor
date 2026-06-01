@@ -70,17 +70,17 @@ else if (_vista == "calendario")
                     <div class="cita-cal-grid">
                         @foreach (var dia in _diasCalendario)
                         {
-                            var esMesActual  = dia.Month == _mesActual.Month;
-                            var esHoy        = dia.Date  == DateTime.Today;
-                            var esSelec      = _diaSeleccionado.HasValue && dia.Date == _diaSeleccionado.Value.Date;
-                            var citasDia     = esMesActual ? _citasMes.Count(c => c.FechaHora.Date == dia.Date) : 0;
+                            var esMesActual = dia.Month == _mesActual.Month;
+                            var esHoy       = dia.Date  == DateTime.Today;
+                            var esSelec     = _diaSeleccionado.HasValue && dia.Date == _diaSeleccionado.Value.Date;
+                            var nCitas      = esMesActual ? _citasMes.Count(c => c.FechaHora.Date == dia.Date) : 0;
 
                             <div class="cita-day @(esHoy ? "cita-day-hoy" : "") @(esSelec ? "cita-day-sel" : "") @(!esMesActual ? "cita-day-otro" : "")"
                                  @onclick="() => SeleccionarDia(dia)">
                                 <span>@dia.Day</span>
-                                @if (citasDia > 0)
+                                @if (nCitas > 0)
                                 {
-                                    <span class="cita-badge">@citasDia</span>
+                                    <span class="cita-badge">@nCitas</span>
                                 }
                             </div>
                         }
@@ -441,11 +441,16 @@ else
     protected override async Task OnInitializedAsync()
     {
         GenerarDiasCalendario();
-        await Task.WhenAll(
-            ClienteSvc.GetAllAsync().ContinueWith(t => _clientes = t.Result),
-            CargarMesAsync()
-        );
-        _cargando = false;
+        try
+        {
+            _clientes = await ClienteSvc.GetAllAsync();
+            await CargarMesAsync();
+        }
+        catch { }
+        finally
+        {
+            _cargando = false;
+        }
     }
 
     async Task CargarMesAsync()
