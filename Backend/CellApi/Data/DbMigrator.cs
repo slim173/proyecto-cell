@@ -110,6 +110,26 @@ public static class DbMigrator
 
             ("col_clientes_email_nullable",
                 "ALTER TABLE clientes ALTER COLUMN email DROP NOT NULL"),
+
+            ("citas_table", @"
+                CREATE TABLE IF NOT EXISTS citas (
+                    id             INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    numero_cita    VARCHAR(20),
+                    cliente_id     INTEGER NOT NULL REFERENCES clientes(id),
+                    fecha_hora     TIMESTAMP NOT NULL,
+                    servicio       VARCHAR(50) NOT NULL DEFAULT 'diagnostico',
+                    notas          TEXT,
+                    notas_internas TEXT,
+                    estado         VARCHAR(20) NOT NULL DEFAULT 'pendiente',
+                    fecha_creacion TIMESTAMP NOT NULL DEFAULT NOW(),
+                    CONSTRAINT uq_citas_numero  UNIQUE (numero_cita),
+                    CONSTRAINT chk_citas_estado CHECK (estado IN ('pendiente','confirmada','completada','cancelada'))
+                )"),
+
+            ("citas_indexes", @"
+                CREATE INDEX IF NOT EXISTS idx_citas_cliente    ON citas (cliente_id);
+                CREATE INDEX IF NOT EXISTS idx_citas_fecha_hora ON citas (fecha_hora DESC);
+                CREATE INDEX IF NOT EXISTS idx_citas_estado     ON citas (estado)"),
         };
 
         foreach (var (name, sql) in steps)

@@ -119,6 +119,7 @@ builder.Services.AddScoped<IConfiguracionRepository, ConfiguracionRepository>();
 builder.Services.AddScoped<IUsuarioRepository,       UsuarioRepository>();
 builder.Services.AddScoped<IGarantiaRepository,      GarantiaRepository>();
 builder.Services.AddScoped<ICajaRepository,          CajaRepository>();
+builder.Services.AddScoped<ICitaRepository,          CitaRepository>();
 
 // ── Services ─────────────────────────────────────────────────────
 builder.Services.AddScoped<IClienteService,    ClienteService>();

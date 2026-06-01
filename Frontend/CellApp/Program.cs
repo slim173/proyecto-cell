@@ -52,6 +52,7 @@ builder.Services.AddScoped<UsuarioApiService>();
 builder.Services.AddScoped<EmpresaApiService>();
 builder.Services.AddScoped<GarantiaApiService>();
 builder.Services.AddScoped<CajaApiService>();
+builder.Services.AddScoped<CitaApiService>();
 builder.Services.AddScoped<AppStateService>();
 builder.Services.AddScoped<WhatsAppApiService>();
 
