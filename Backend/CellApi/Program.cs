@@ -100,6 +100,9 @@ builder.Services.AddCors(options =>
 builder.Services.Configure<EmailSettings>(
     builder.Configuration.GetSection("EmailSettings"));
 
+// ── IHttpContextAccessor (necesario para multi-tenant) ───────────
+builder.Services.AddHttpContextAccessor();
+
 // ── Infraestructura de datos ─────────────────────────────────────
 builder.Services.AddSingleton<DbConnectionFactory>();
 
@@ -120,6 +123,7 @@ builder.Services.AddScoped<IUsuarioRepository,       UsuarioRepository>();
 builder.Services.AddScoped<IGarantiaRepository,      GarantiaRepository>();
 builder.Services.AddScoped<ICajaRepository,          CajaRepository>();
 builder.Services.AddScoped<ICitaRepository,          CitaRepository>();
+builder.Services.AddScoped<IEmpresaTenantRepository, EmpresaTenantRepository>();
 
 // ── Services ─────────────────────────────────────────────────────
 builder.Services.AddScoped<IClienteService,    ClienteService>();
@@ -132,8 +136,9 @@ builder.Services.AddScoped<IFacturaService,    FacturaService>();
 builder.Services.AddScoped<IEmailService,      EmailService>();
 builder.Services.AddScoped<IPdfService,        PdfService>();
 builder.Services.AddScoped<IDashboardService,  DashboardService>();
-builder.Services.AddScoped<IAuthService,       AuthService>();
-builder.Services.AddScoped<IWhatsAppService,   WhatsAppService>();
+builder.Services.AddScoped<IAuthService,              AuthService>();
+builder.Services.AddScoped<IWhatsAppService,          WhatsAppService>();
+builder.Services.AddScoped<ITenantProvisioningService, TenantProvisioningService>();
 
 // ── HttpClient para Twilio (WhatsApp) ────────────────────────────
 builder.Services.AddHttpClient("twilio");

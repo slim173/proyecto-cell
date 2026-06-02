@@ -1,14 +1,86 @@
 using Dapper;
 using Microsoft.Extensions.Logging;
+using System.Data;
 
 namespace CellApi.Data;
 
 public static class DbMigrator
 {
+    // ════════════════════════════════════════════════════════════════
+    // Punto de entrada principal (arranque del backend)
+    // ════════════════════════════════════════════════════════════════
     public static async Task RunAsync(DbConnectionFactory db, ILogger? logger = null)
     {
-        using var conn = db.CreateConnection();
+        // 1. Tablas maestras en public (empresas_tenant, columnas empresa_id en usuarios)
+        using var masterConn = db.CreateMasterConnection();
+        await RunMasterMigrationsAsync(masterConn, logger);
 
+        // 2. Tablas de negocio en public (para la empresa raíz — Doctor Móvil)
+        await RunTenantTablesAsync(masterConn, logger);
+
+        // 3. Seed de configuración para la empresa raíz
+        await SeedEmpresaConfigAsync(masterConn, logger);
+        await SyncEnvVarsAsync(masterConn, logger);
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // Tablas maestras (solo en public, una vez)
+    // ════════════════════════════════════════════════════════════════
+    private static async Task RunMasterMigrationsAsync(IDbConnection conn, ILogger? logger)
+    {
+        var steps = new (string name, string sql)[]
+        {
+            ("empresas_tenant_table", @"
+                CREATE TABLE IF NOT EXISTS public.empresas_tenant (
+                    id             INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    nombre         VARCHAR(200) NOT NULL,
+                    schema_name    VARCHAR(63)  NOT NULL,
+                    email_contacto VARCHAR(200),
+                    activa         BOOLEAN      NOT NULL DEFAULT true,
+                    fecha_creacion TIMESTAMP    NOT NULL DEFAULT NOW(),
+                    CONSTRAINT uq_empresas_tenant_schema UNIQUE (schema_name)
+                )"),
+
+            ("col_usuarios_empresa_id",
+                "ALTER TABLE public.usuarios ADD COLUMN IF NOT EXISTS empresa_id  INTEGER REFERENCES public.empresas_tenant(id)"),
+
+            ("col_usuarios_schema_name",
+                "ALTER TABLE public.usuarios ADD COLUMN IF NOT EXISTS schema_name VARCHAR(63)"),
+
+            // Empresa raíz: Doctor Móvil usa el schema public
+            ("seed_empresa_raiz", @"
+                INSERT INTO public.empresas_tenant (nombre, schema_name, activa, fecha_creacion)
+                VALUES ('Doctor Móvil', 'public', true, NOW())
+                ON CONFLICT (schema_name) DO NOTHING"),
+
+            // Asignar empresa_id=1 a usuarios existentes sin empresa
+            ("seed_usuarios_empresa_raiz", @"
+                UPDATE public.usuarios
+                SET empresa_id  = (SELECT id FROM public.empresas_tenant WHERE schema_name = 'public'),
+                    schema_name = 'public'
+                WHERE empresa_id IS NULL"),
+        };
+
+        foreach (var (name, sql) in steps)
+        {
+            try
+            {
+                await conn.ExecuteAsync(sql);
+                logger?.LogInformation("[DbMigrator-Master] OK: {Step}", name);
+            }
+            catch (Exception ex)
+            {
+                logger?.LogError(ex, "[DbMigrator-Master] ERROR en {Step}: {Message}", name, ex.Message);
+            }
+        }
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // Tablas de negocio (se ejecuta en cualquier schema de tenant)
+    // La conexión ya debe tener el search_path correcto configurado.
+    // ════════════════════════════════════════════════════════════════
+    public static async Task RunTenantTablesAsync(IDbConnection conn, ILogger? logger)
+    {
         var steps = new (string name, string sql)[]
         {
             ("garantias_table", @"
@@ -17,7 +89,7 @@ public static class DbMigrator
                     numero_garantia      VARCHAR(20),
                     tipo                 VARCHAR(20)   NOT NULL DEFAULT 'venta',
                     referencia_id        INTEGER       NOT NULL DEFAULT 0,
-                    cliente_id           INTEGER       NOT NULL REFERENCES clientes(id),
+                    cliente_id           INTEGER       NOT NULL,
                     producto_descripcion VARCHAR(300)  NOT NULL,
                     fecha_inicio         TIMESTAMP     NOT NULL DEFAULT NOW(),
                     fecha_fin            TIMESTAMP     NOT NULL,
@@ -62,7 +134,7 @@ public static class DbMigrator
             ("caja_movimientos_table", @"
                 CREATE TABLE IF NOT EXISTS caja_movimientos (
                     id              INTEGER       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-                    sesion_id       INTEGER       NOT NULL REFERENCES caja_sesiones(id) ON DELETE CASCADE,
+                    sesion_id       INTEGER       NOT NULL,
                     tipo            VARCHAR(20)   NOT NULL DEFAULT 'entrada',
                     concepto        VARCHAR(300)  NOT NULL,
                     importe         NUMERIC(10,2) NOT NULL DEFAULT 0,
@@ -93,7 +165,7 @@ public static class DbMigrator
             ("reparacion_imagenes_table", @"
                 CREATE TABLE IF NOT EXISTS reparacion_imagenes (
                     id             INTEGER      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-                    reparacion_id  INTEGER      NOT NULL REFERENCES reparaciones(id) ON DELETE CASCADE,
+                    reparacion_id  INTEGER      NOT NULL,
                     ruta_imagen    VARCHAR(500) NOT NULL,
                     nombre_archivo VARCHAR(300),
                     fecha          TIMESTAMP    NOT NULL DEFAULT NOW()
@@ -115,7 +187,7 @@ public static class DbMigrator
                 CREATE TABLE IF NOT EXISTS citas (
                     id             INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
                     numero_cita    VARCHAR(20),
-                    cliente_id     INTEGER NOT NULL REFERENCES clientes(id),
+                    cliente_id     INTEGER NOT NULL,
                     fecha_hora     TIMESTAMP NOT NULL,
                     servicio       VARCHAR(50) NOT NULL DEFAULT 'diagnostico',
                     notas          TEXT,
@@ -130,6 +202,15 @@ public static class DbMigrator
                 CREATE INDEX IF NOT EXISTS idx_citas_cliente    ON citas (cliente_id);
                 CREATE INDEX IF NOT EXISTS idx_citas_fecha_hora ON citas (fecha_hora DESC);
                 CREATE INDEX IF NOT EXISTS idx_citas_estado     ON citas (estado)"),
+
+            ("configuracion_table", @"
+                CREATE TABLE IF NOT EXISTS configuracion (
+                    id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    clave       VARCHAR(100) NOT NULL,
+                    valor       TEXT,
+                    descripcion VARCHAR(300),
+                    CONSTRAINT uq_configuracion_clave UNIQUE (clave)
+                )"),
         };
 
         foreach (var (name, sql) in steps)
@@ -137,21 +218,19 @@ public static class DbMigrator
             try
             {
                 await conn.ExecuteAsync(sql);
-                logger?.LogInformation("[DbMigrator] OK: {Step}", name);
+                logger?.LogInformation("[DbMigrator-Tenant] OK: {Step}", name);
             }
             catch (Exception ex)
             {
-                logger?.LogError(ex, "[DbMigrator] ERROR en {Step}: {Message}", name, ex.Message);
-                // Continúa con el siguiente paso — no aborta el arranque
+                logger?.LogError(ex, "[DbMigrator-Tenant] ERROR en {Step}: {Message}", name, ex.Message);
             }
         }
-
-        await SeedEmpresaConfigAsync(conn, logger);
-        await SyncEnvVarsAsync(conn, logger);
     }
 
-    // Sincroniza configuración completa de la empresa en BD
-    private static async Task SeedEmpresaConfigAsync(System.Data.IDbConnection conn, ILogger? logger)
+    // ════════════════════════════════════════════════════════════════
+    // Seed de configuración para la empresa raíz (Doctor Móvil)
+    // ════════════════════════════════════════════════════════════════
+    private static async Task SeedEmpresaConfigAsync(IDbConnection conn, ILogger? logger)
     {
         var clausulaRep =
             "*Conforme a los arts. 17 y 18 TRLGDCU (Ley 1/2007) y art. 54 Código de Comercio:\n" +
@@ -199,7 +278,6 @@ public static class DbMigrator
             ("garantia_meses_defecto","12",                                           "Meses garantía por defecto"),
         };
 
-        // ON CONFLICT DO UPDATE para que también actualice valores vacíos ya insertados
         const string sql = @"
             INSERT INTO configuracion (clave, valor, descripcion)
             VALUES (@Clave, @Valor, @Desc)
@@ -209,25 +287,71 @@ public static class DbMigrator
 
         foreach (var (clave, valor, desc) in datos)
         {
-            try
-            {
-                await conn.ExecuteAsync(sql, new { Clave = clave, Valor = valor, Desc = desc });
-            }
-            catch (Exception ex)
-            {
-                logger?.LogError(ex, "[DbMigrator] Error seed config {Clave}", clave);
-            }
+            try { await conn.ExecuteAsync(sql, new { Clave = clave, Valor = valor, Desc = desc }); }
+            catch (Exception ex) { logger?.LogError(ex, "[DbMigrator] Error seed config {Clave}", clave); }
         }
 
         logger?.LogInformation("[DbMigrator] Seed configuracion DOCTOR MOVIL OK");
     }
 
-    // Sobreescribe claves de configuracion con variables de entorno de Railway/Docker
-    private static async Task SyncEnvVarsAsync(System.Data.IDbConnection conn, ILogger? logger)
+    // ════════════════════════════════════════════════════════════════
+    // Seed de configuración genérico para empresas nuevas
+    // ════════════════════════════════════════════════════════════════
+    public static async Task SeedConfigDefaultAsync(IDbConnection conn, string nombreEmpresa, ILogger? logger)
+    {
+        var datos = new (string clave, string valor, string desc)[]
+        {
+            ("empresa_nombre",    nombreEmpresa,  "Nombre comercial"),
+            ("empresa_cif",       "",             "CIF / NIF"),
+            ("empresa_telefono",  "",             "Teléfono de contacto"),
+            ("empresa_direccion", "",             "Dirección"),
+            ("empresa_ciudad",    "",             "Ciudad"),
+            ("empresa_cp",        "",             "Código postal"),
+            ("empresa_email",     "",             "Email de empresa"),
+            ("empresa_web",       "",             "Sitio web"),
+            ("empresa_logo",      "",             "Logo (ruta relativa a wwwroot)"),
+            ("factura_pie_texto", $"Gracias por confiar en {nombreEmpresa}", "Pie de factura"),
+            ("iva_porcentaje",    "21",           "IVA por defecto (%)"),
+            ("ticket_formato",    "a4",           "Formato de impresión"),
+            ("ticket_mostrar_qr", "true",         "Mostrar QR en tickets"),
+            ("ticket_clausula_reparacion", "",    "Cláusula de reparación"),
+            ("ticket_clausula_recogida",   "",    "Condiciones de recogida"),
+            ("empresa_url_publica",        "",    "URL backend para links WhatsApp"),
+            ("empresa_url_portal",         "",    "URL frontend para QR portal cliente"),
+            ("wa_msg_entrada",    "¡Hola {nombre}! Hemos recibido tu {dispositivo}. Orden #{orden}.\n🔗 Estado: {link_portal}", "WA — entrada registrada"),
+            ("wa_msg_listo",      "¡Hola {nombre}! Tu {dispositivo} está listo. Orden #{orden} · {precio}€.\n🔗 Ver estado: {link_portal}", "WA — listo para recoger"),
+            ("wa_msg_recordatorio","Hola {nombre}, tu {dispositivo} (Orden #{orden}) está pendiente de recoger. Importe: {precio}€.\n🔗 Ver estado: {link_portal}", "WA — recordatorio"),
+            ("whatsapp_activo",      "false", "Activar WhatsApp"),
+            ("twilio_account_sid",   "",     "Twilio Account SID"),
+            ("twilio_whatsapp_from", "",     "Número remitente WhatsApp"),
+            ("twilio_content_sid",   "",     "ContentSid plantilla WhatsApp"),
+            ("recordatorio_activo",  "true", "Activar recordatorios"),
+            ("recordatorio_dias",    "3",    "Días para recordatorio"),
+            ("caja_activa",          "true", "Módulo caja/TPV activo"),
+            ("garantia_meses_defecto","12",  "Meses garantía por defecto"),
+        };
+
+        const string sql = @"
+            INSERT INTO configuracion (clave, valor, descripcion)
+            VALUES (@Clave, @Valor, @Desc)
+            ON CONFLICT (clave) DO NOTHING";
+
+        foreach (var (clave, valor, desc) in datos)
+        {
+            try { await conn.ExecuteAsync(sql, new { Clave = clave, Valor = valor, Desc = desc }); }
+            catch (Exception ex) { logger?.LogError(ex, "[DbMigrator-Tenant] Error seed config {Clave}", clave); }
+        }
+
+        logger?.LogInformation("[DbMigrator-Tenant] Seed configuracion '{Nombre}' OK", nombreEmpresa);
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // Sincroniza variables de entorno → configuracion (solo empresa raíz)
+    // ════════════════════════════════════════════════════════════════
+    private static async Task SyncEnvVarsAsync(IDbConnection conn, ILogger? logger)
     {
         var vars = new Dictionary<string, string?>
         {
-            // SMTP
             ["smtp_host"]       = Environment.GetEnvironmentVariable("SMTP_HOST"),
             ["smtp_puerto"]     = Environment.GetEnvironmentVariable("SMTP_PUERTO"),
             ["smtp_ssl"]        = Environment.GetEnvironmentVariable("SMTP_SSL"),
@@ -235,7 +359,6 @@ public static class DbMigrator
             ["smtp_password"]   = Environment.GetEnvironmentVariable("SMTP_PASSWORD"),
             ["smtp_from_name"]  = Environment.GetEnvironmentVariable("SMTP_FROM_NAME"),
             ["smtp_from_email"] = Environment.GetEnvironmentVariable("SMTP_FROM_EMAIL"),
-            // Empresa (Railway Variables)
             ["empresa_nombre"]    = Environment.GetEnvironmentVariable("EMPRESA_NOMBRE"),
             ["empresa_cif"]       = Environment.GetEnvironmentVariable("EMPRESA_CIF"),
             ["empresa_telefono"]  = Environment.GetEnvironmentVariable("EMPRESA_TELEFONO"),
@@ -245,7 +368,6 @@ public static class DbMigrator
             ["empresa_email"]       = Environment.GetEnvironmentVariable("EMPRESA_EMAIL"),
             ["empresa_url_publica"]  = Environment.GetEnvironmentVariable("EMPRESA_URL_PUBLICA"),
             ["empresa_url_portal"]   = Environment.GetEnvironmentVariable("EMPRESA_URL_PORTAL"),
-            // Twilio — todas las credenciales solo via variable de entorno o UI Empresa
             ["twilio_account_sid"]  = Environment.GetEnvironmentVariable("TWILIO_ACCOUNT_SID"),
             ["twilio_auth_token"]   = Environment.GetEnvironmentVariable("TWILIO_AUTH_TOKEN"),
             ["twilio_whatsapp_from"]= Environment.GetEnvironmentVariable("TWILIO_WHATSAPP_FROM"),
@@ -257,14 +379,8 @@ public static class DbMigrator
         foreach (var (clave, valor) in vars)
         {
             if (string.IsNullOrEmpty(valor)) continue;
-            try
-            {
-                await conn.ExecuteAsync(sql, new { Clave = clave, Valor = valor });
-            }
-            catch (Exception ex)
-            {
-                logger?.LogError(ex, "[DbMigrator] Error sync env var {Clave}", clave);
-            }
+            try { await conn.ExecuteAsync(sql, new { Clave = clave, Valor = valor }); }
+            catch (Exception ex) { logger?.LogError(ex, "[DbMigrator] Error sync env var {Clave}", clave); }
         }
     }
 }

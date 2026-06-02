@@ -7,18 +7,24 @@ public class AuthStateService
     public string? Nombre          { get; private set; }
     public string? Token           { get; private set; }
     public string? Rol             { get; private set; }
+    public string  Schema          { get; private set; } = "public";
+    public int?    EmpresaId       { get; private set; }
 
-    public bool IsAdmin => Rol == "admin";
+    public bool IsAdmin      => Rol == "admin";
+    public bool IsSuperAdmin => IsAdmin && Schema == "public";
 
     public event Action? OnChange;
 
-    public void SetUser(string username, string nombre, string token, string rol = "empleado")
+    public void SetUser(string username, string nombre, string token,
+                        string rol = "empleado", string schema = "public", int? empresaId = null)
     {
         IsAuthenticated = true;
         Username        = username;
         Nombre          = nombre;
         Token           = token;
         Rol             = rol;
+        Schema          = schema;
+        EmpresaId       = empresaId;
         OnChange?.Invoke();
     }
 
@@ -29,6 +35,8 @@ public class AuthStateService
         Nombre          = null;
         Token           = null;
         Rol             = null;
+        Schema          = "public";
+        EmpresaId       = null;
         OnChange?.Invoke();
     }
 }

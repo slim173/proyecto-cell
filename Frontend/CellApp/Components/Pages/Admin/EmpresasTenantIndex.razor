@@ -1,0 +1,252 @@
+@page "/admin/empresas"
+@rendermode InteractiveServer
+@inject EmpresaTenantApiService Svc
+@inject AuthStateService        AuthState
+@inject NotificacionService     Notif
+@inject NavigationManager       Nav
+
+<PageTitle>Empresas — CellShop Admin</PageTitle>
+
+@if (!AuthState.IsAdmin || AuthState.Schema != "public")
+{
+    <div class="text-center py-5">
+        <i class="fas fa-lock fa-3x text-danger mb-3 d-block"></i>
+        <h5 class="text-danger">Acceso restringido</h5>
+        <p class="text-muted">Solo el administrador de la empresa principal puede gestionar empresas.</p>
+        <button class="btn btn-secondary" @onclick='() => Nav.NavigateTo("/")'>Volver al inicio</button>
+    </div>
+    return;
+}
+
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h4 class="mb-0 fw-bold"><i class="fas fa-building me-2 text-primary"></i>Gestión de Empresas</h4>
+        <div class="text-muted small mt-1">Cada empresa tiene su base de datos independiente</div>
+    </div>
+    <button class="btn btn-primary btn-sm" @onclick="AbrirModal">
+        <i class="fas fa-plus me-1"></i>Nueva empresa
+    </button>
+</div>
+
+@if (_cargando)
+{
+    <div class="text-center py-5 text-muted">
+        <div class="spinner-border spinner-border-sm me-2"></div>Cargando...
+    </div>
+}
+else
+{
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm text-center p-3">
+                <div class="text-muted small">Total empresas</div>
+                <div class="fw-bold fs-3">@_empresas.Count</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm text-center p-3">
+                <div class="text-muted small">Activas</div>
+                <div class="fw-bold fs-3 text-success">@_empresas.Count(e => e.Activa)</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm text-center p-3">
+                <div class="text-muted small">Total usuarios</div>
+                <div class="fw-bold fs-3 text-primary">@_empresas.Sum(e => e.NumUsuarios)</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Empresa</th>
+                        <th>Schema (DB)</th>
+                        <th>Email contacto</th>
+                        <th>Usuarios</th>
+                        <th>Creada</th>
+                        <th>Estado</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in _empresas)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@e.Nombre</div>
+                                @if (e.SchemaName == "public")
+                                {
+                                    <span class="badge bg-warning text-dark" style="font-size:.65rem">Principal</span>
+                                }
+                            </td>
+                            <td><code class="small text-muted">@e.SchemaName</code></td>
+                            <td class="small text-muted">@e.EmailContacto</td>
+                            <td>
+                                <span class="badge bg-secondary">@e.NumUsuarios</span>
+                            </td>
+                            <td class="small text-muted">@e.FechaCreacion.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                @if (e.Activa)
+                                {
+                                    <span class="badge bg-success">Activa</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">Inactiva</span>
+                                }
+                            </td>
+                            <td>
+                                @if (e.SchemaName != "public")
+                                {
+                                    <button class="btn btn-sm @(e.Activa ? "btn-outline-danger" : "btn-outline-success")"
+                                            @onclick="() => ToggleActiva(e)">
+                                        @(e.Activa ? "Desactivar" : "Activar")
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    @if (!_empresas.Any())
+                    {
+                        <tr><td colspan="7" class="text-center text-muted py-4">Sin empresas registradas</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<!-- Modal nueva empresa -->
+@if (_mostrarModal)
+{
+    <div class="modal show d-block" tabindex="-1" style="background:rgba(0,0,0,.55);backdrop-filter:blur(3px)">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-building me-2"></i>Nueva empresa</h5>
+                    <button type="button" class="btn-close" @onclick="CerrarModal"></button>
+                </div>
+                <div class="modal-body">
+                    @if (!string.IsNullOrEmpty(_error))
+                    {
+                        <div class="alert alert-danger py-2 small">@_error</div>
+                    }
+                    <div class="alert alert-info py-2 small">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Se creará un schema PostgreSQL independiente con todas las tablas, configuración propia y usuario administrador.
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label fw-semibold small">Nombre de la empresa *</label>
+                            <input type="text" class="form-control form-control-sm" @bind="_nuevo.Nombre"
+                                   placeholder="Ej: Reparaciones García" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold small">Email de contacto</label>
+                            <input type="email" class="form-control form-control-sm" @bind="_nuevo.EmailContacto"
+                                   placeholder="empresa@ejemplo.com" />
+                        </div>
+                        <div class="col-12"><hr class="my-1" /><div class="text-muted small fw-semibold">Administrador de la empresa</div></div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold small">Usuario admin *</label>
+                            <input type="text" class="form-control form-control-sm" @bind="_nuevo.AdminUsername"
+                                   placeholder="admin_garcia" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold small">Contraseña *</label>
+                            <input type="password" class="form-control form-control-sm" @bind="_nuevo.AdminPassword"
+                                   placeholder="Mín. 6 caracteres" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold small">Email del admin</label>
+                            <input type="email" class="form-control form-control-sm" @bind="_nuevo.AdminEmail"
+                                   placeholder="admin@empresa.com" />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary btn-sm" @onclick="CerrarModal">Cancelar</button>
+                    <button class="btn btn-primary btn-sm" @onclick="Guardar" disabled="@_guardando">
+                        @if (_guardando)
+                        {
+                            <span class="spinner-border spinner-border-sm me-1"></span>
+                            <span>Creando empresa y base de datos...</span>
+                        }
+                        else
+                        {
+                            <i class="fas fa-check me-1"></i>
+                            <span>Crear empresa</span>
+                        }
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    List<EmpresaTenantDto>  _empresas     = new();
+    bool                    _cargando     = true;
+    bool                    _mostrarModal = false;
+    CreateEmpresaTenantDto  _nuevo        = new();
+    bool                    _guardando    = false;
+    string                  _error        = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarAsync();
+    }
+
+    async Task CargarAsync()
+    {
+        _cargando  = true;
+        _empresas  = await Svc.GetAllAsync();
+        _cargando  = false;
+    }
+
+    void AbrirModal()
+    {
+        _nuevo        = new();
+        _error        = string.Empty;
+        _mostrarModal = true;
+    }
+
+    void CerrarModal() => _mostrarModal = false;
+
+    async Task Guardar()
+    {
+        _error = string.Empty;
+        if (string.IsNullOrWhiteSpace(_nuevo.Nombre))       { _error = "El nombre de la empresa es obligatorio."; return; }
+        if (string.IsNullOrWhiteSpace(_nuevo.AdminUsername)) { _error = "El usuario administrador es obligatorio."; return; }
+        if ((_nuevo.AdminPassword?.Length ?? 0) < 6)        { _error = "La contraseña debe tener al menos 6 caracteres."; return; }
+
+        _guardando = true;
+        var (ok, msg, _) = await Svc.CreateAsync(_nuevo);
+        _guardando = false;
+
+        if (ok)
+        {
+            Notif.Success($"Empresa '{_nuevo.Nombre}' creada. Admin: {_nuevo.AdminUsername}");
+            CerrarModal();
+            await CargarAsync();
+        }
+        else
+        {
+            _error = msg;
+        }
+    }
+
+    async Task ToggleActiva(EmpresaTenantDto e)
+    {
+        var ok = await Svc.SetActivaAsync(e.Id, !e.Activa);
+        if (ok)
+        {
+            e.Activa = !e.Activa;
+            Notif.Success(e.Activa ? "Empresa activada." : "Empresa desactivada.");
+            StateHasChanged();
+        }
+    }
+}

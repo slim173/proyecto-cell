@@ -8,6 +8,9 @@ public class Usuario
     public string? Email { get; set; }
     public string PasswordHash { get; set; } = string.Empty;
     public string Rol { get; set; } = "empleado";
-    public bool Activo { get; set; } = true;
+    public bool     Activo        { get; set; } = true;
     public DateTime FechaCreacion { get; set; }
+    // Multi-tenant
+    public int?     EmpresaId     { get; set; }
+    public string   SchemaName    { get; set; } = "public";
 }

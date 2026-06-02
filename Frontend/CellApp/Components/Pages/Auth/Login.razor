@@ -293,7 +293,7 @@
 
         if (ok && data != null)
         {
-            AuthState.SetUser(data.Username, data.Nombre, data.Token, data.Rol);
+            AuthState.SetUser(data.Username, data.Nombre, data.Token, data.Rol, data.Schema, data.EmpresaId);
             Nav.NavigateTo("/", forceLoad: false);
         }
         else

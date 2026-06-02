@@ -29,17 +29,21 @@ public class AuthService : IAuthService
         var expiracion = DateTime.UtcNow.AddHours(
             _config.GetValue<int>("Jwt:ExpirationHours", 10));
 
+        var schema = string.IsNullOrEmpty(usuario.SchemaName) ? "public" : usuario.SchemaName;
+
         return new AuthResponseDto
         {
-            Token      = GenerarJwt(usuario.Username, usuario.Nombre, usuario.Rol),
+            Token      = GenerarJwt(usuario.Username, usuario.Nombre, usuario.Rol, schema),
             Username   = usuario.Username,
             Nombre     = usuario.Nombre,
             Rol        = usuario.Rol,
-            Expiration = expiracion
+            Expiration = expiracion,
+            Schema     = schema,
+            EmpresaId  = usuario.EmpresaId,
         };
     }
 
-    private string GenerarJwt(string username, string nombre, string rol)
+    private string GenerarJwt(string username, string nombre, string rol, string schema)
     {
         var key   = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Key"]!));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
@@ -50,6 +54,7 @@ public class AuthService : IAuthService
             new Claim(ClaimTypes.Name,    username),
             new Claim("nombre",           nombre),
             new Claim(ClaimTypes.Role,    rol),
+            new Claim("schema",           schema),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
 

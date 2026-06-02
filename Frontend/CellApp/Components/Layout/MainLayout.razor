@@ -135,6 +135,16 @@ else
                         <i class="fas fa-external-link-alt"></i> Portal Cliente
                     </a>
                 </li>
+
+                @if (AuthState.IsSuperAdmin)
+                {
+                    <li class="mt-2"><span class="nav-label">Super-Admin</span></li>
+                    <li>
+                        <NavLink href="/admin/empresas" class="nav-link text-white">
+                            <i class="fas fa-building"></i> Empresas
+                        </NavLink>
+                    </li>
+                }
             </ul>
 
             <hr class="my-2" />

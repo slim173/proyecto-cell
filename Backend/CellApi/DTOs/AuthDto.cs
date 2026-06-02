@@ -13,11 +13,14 @@ public class LoginDto
 
 public class AuthResponseDto
 {
-    public string Token { get; set; } = string.Empty;
-    public string Username { get; set; } = string.Empty;
-    public string Nombre { get; set; } = string.Empty;
-    public string Rol { get; set; } = "empleado";
+    public string   Token      { get; set; } = string.Empty;
+    public string   Username   { get; set; } = string.Empty;
+    public string   Nombre     { get; set; } = string.Empty;
+    public string   Rol        { get; set; } = "empleado";
     public DateTime Expiration { get; set; }
+    // Multi-tenant
+    public string   Schema     { get; set; } = "public";
+    public int?     EmpresaId  { get; set; }
 }
 
 public class UsuarioAdminDto

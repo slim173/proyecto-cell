@@ -9,11 +9,13 @@ public class LoginDto
 
 public class AuthResponseDto
 {
-    public string Token      { get; set; } = string.Empty;
-    public string Username   { get; set; } = string.Empty;
-    public string Nombre     { get; set; } = string.Empty;
-    public string Rol        { get; set; } = "empleado";
+    public string   Token      { get; set; } = string.Empty;
+    public string   Username   { get; set; } = string.Empty;
+    public string   Nombre     { get; set; } = string.Empty;
+    public string   Rol        { get; set; } = "empleado";
     public DateTime Expiration { get; set; }
+    public string   Schema     { get; set; } = "public";
+    public int?     EmpresaId  { get; set; }
 }
 
 public class UsuarioAdminDto
@@ -748,4 +750,27 @@ public class WhatsAppLogDto
     public string   MensajeResumen { get; set; } = string.Empty;
     public string   Estado         { get; set; } = string.Empty;
     public DateTime FechaCreacion  { get; set; }
+}
+
+// ════════════════════════════════════════════════════════════════
+// MULTI-TENANT — EMPRESAS
+// ════════════════════════════════════════════════════════════════
+public class EmpresaTenantDto
+{
+    public int      Id            { get; set; }
+    public string   Nombre        { get; set; } = "";
+    public string   SchemaName    { get; set; } = "";
+    public string?  EmailContacto { get; set; }
+    public bool     Activa        { get; set; }
+    public DateTime FechaCreacion { get; set; }
+    public int      NumUsuarios   { get; set; }
+}
+
+public class CreateEmpresaTenantDto
+{
+    public string  Nombre        { get; set; } = "";
+    public string  AdminUsername { get; set; } = "";
+    public string  AdminPassword { get; set; } = "";
+    public string? AdminEmail    { get; set; }
+    public string? EmailContacto { get; set; }
 }
