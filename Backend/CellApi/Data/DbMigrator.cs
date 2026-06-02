@@ -11,20 +11,21 @@ public static class DbMigrator
     // ════════════════════════════════════════════════════════════════
     public static async Task RunAsync(DbConnectionFactory db, ILogger? logger = null)
     {
-        // 1. Tablas maestras en public (empresas_tenant, columnas empresa_id en usuarios)
-        using var masterConn = db.CreateMasterConnection();
-        await RunMasterMigrationsAsync(masterConn, logger);
+        using var conn = db.CreateMasterConnection();
 
-        // 2. Tablas de negocio en public (para la empresa raíz — Doctor Móvil)
-        await RunTenantTablesAsync(masterConn, logger);
+        // 1. Tablas maestras en public (empresas_tenant, columnas en usuarios)
+        await RunMasterMigrationsAsync(conn, logger);
 
-        // 3. Seed de configuración para la empresa raíz
-        await SeedEmpresaConfigAsync(masterConn, logger);
-        await SyncEnvVarsAsync(masterConn, logger);
+        // 2. Tablas de negocio en public (empresa raíz — Doctor Móvil)
+        await RunTenantTablesAsync(conn, logger);
+
+        // 3. Seed y sincronización para la empresa raíz
+        await SeedEmpresaConfigAsync(conn, logger);
+        await SyncEnvVarsAsync(conn, logger);
     }
 
     // ════════════════════════════════════════════════════════════════
-    // Tablas maestras (solo en public, una vez)
+    // Tablas maestras (solo en public, una vez al arrancar)
     // ════════════════════════════════════════════════════════════════
     private static async Task RunMasterMigrationsAsync(IDbConnection conn, ILogger? logger)
     {
@@ -42,54 +43,353 @@ public static class DbMigrator
                 )"),
 
             ("col_usuarios_empresa_id",
-                "ALTER TABLE public.usuarios ADD COLUMN IF NOT EXISTS empresa_id  INTEGER REFERENCES public.empresas_tenant(id)"),
+                "ALTER TABLE public.usuarios ADD COLUMN IF NOT EXISTS empresa_id  INTEGER"),
 
             ("col_usuarios_schema_name",
-                "ALTER TABLE public.usuarios ADD COLUMN IF NOT EXISTS schema_name VARCHAR(63)"),
+                "ALTER TABLE public.usuarios ADD COLUMN IF NOT EXISTS schema_name VARCHAR(63) DEFAULT 'public'"),
 
-            // Empresa raíz: Doctor Móvil usa el schema public
             ("seed_empresa_raiz", @"
                 INSERT INTO public.empresas_tenant (nombre, schema_name, activa, fecha_creacion)
                 VALUES ('Doctor Móvil', 'public', true, NOW())
                 ON CONFLICT (schema_name) DO NOTHING"),
 
-            // Asignar empresa_id=1 a usuarios existentes sin empresa
             ("seed_usuarios_empresa_raiz", @"
                 UPDATE public.usuarios
-                SET empresa_id  = (SELECT id FROM public.empresas_tenant WHERE schema_name = 'public'),
+                SET empresa_id  = (SELECT id FROM public.empresas_tenant WHERE schema_name = 'public' LIMIT 1),
                     schema_name = 'public'
                 WHERE empresa_id IS NULL"),
         };
 
         foreach (var (name, sql) in steps)
         {
-            try
-            {
-                await conn.ExecuteAsync(sql);
-                logger?.LogInformation("[DbMigrator-Master] OK: {Step}", name);
-            }
-            catch (Exception ex)
-            {
-                logger?.LogError(ex, "[DbMigrator-Master] ERROR en {Step}: {Message}", name, ex.Message);
-            }
+            try { await conn.ExecuteAsync(sql); logger?.LogInformation("[Master] OK: {Step}", name); }
+            catch (Exception ex) { logger?.LogError(ex, "[Master] ERROR {Step}: {Msg}", name, ex.Message); }
         }
     }
 
     // ════════════════════════════════════════════════════════════════
-    // Tablas de negocio (se ejecuta en cualquier schema de tenant)
-    // La conexión ya debe tener el search_path correcto configurado.
+    // Tablas de negocio — se ejecuta en CUALQUIER schema de tenant.
+    // La conexión debe tener ya el search_path correcto.
     // ════════════════════════════════════════════════════════════════
     public static async Task RunTenantTablesAsync(IDbConnection conn, ILogger? logger)
     {
         var steps = new (string name, string sql)[]
         {
+            // ── Tablas base (sin dependencias) ───────────────────
+            ("categorias", @"
+                CREATE TABLE IF NOT EXISTS categorias (
+                    id             INTEGER      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    nombre         VARCHAR(100) NOT NULL,
+                    descripcion    TEXT,
+                    activo         BOOLEAN      NOT NULL DEFAULT true,
+                    fecha_creacion TIMESTAMP    NOT NULL DEFAULT NOW()
+                )"),
+
+            ("clientes", @"
+                CREATE TABLE IF NOT EXISTS clientes (
+                    id                 INTEGER      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    nombre             VARCHAR(150) NOT NULL,
+                    apellidos          VARCHAR(150),
+                    email              VARCHAR(200),
+                    telefono           VARCHAR(20),
+                    direccion          TEXT,
+                    ciudad             VARCHAR(100),
+                    codigo_postal      VARCHAR(10),
+                    nif                VARCHAR(20),
+                    activo             BOOLEAN      NOT NULL DEFAULT true,
+                    observaciones      TEXT,
+                    fecha_creacion     TIMESTAMP    NOT NULL DEFAULT NOW(),
+                    fecha_modificacion TIMESTAMP
+                )"),
+
+            ("clientes_indexes", @"
+                CREATE INDEX IF NOT EXISTS idx_clientes_nombre ON clientes (nombre, apellidos);
+                CREATE INDEX IF NOT EXISTS idx_clientes_activo ON clientes (activo)"),
+
+            ("proveedores", @"
+                CREATE TABLE IF NOT EXISTS proveedores (
+                    id                 INTEGER      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    nombre             VARCHAR(150) NOT NULL,
+                    email              VARCHAR(200),
+                    telefono           VARCHAR(20),
+                    direccion          TEXT,
+                    ciudad             VARCHAR(100),
+                    codigo_postal      VARCHAR(10),
+                    cif                VARCHAR(20),
+                    activo             BOOLEAN      NOT NULL DEFAULT true,
+                    observaciones      TEXT,
+                    fecha_creacion     TIMESTAMP    NOT NULL DEFAULT NOW(),
+                    fecha_modificacion TIMESTAMP
+                )"),
+
+            ("numeracion_secuencias", @"
+                CREATE TABLE IF NOT EXISTS numeracion_secuencias (
+                    id     INTEGER     GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    tipo   VARCHAR(20) NOT NULL,
+                    anio   INTEGER     NOT NULL,
+                    ultimo INTEGER     NOT NULL DEFAULT 0,
+                    CONSTRAINT uq_numeracion_tipo_anio UNIQUE (tipo, anio)
+                )"),
+
+            ("fn_get_next_numero", @"
+                CREATE OR REPLACE FUNCTION get_next_numero(p_tipo VARCHAR, p_anio INTEGER)
+                RETURNS INTEGER AS $$
+                DECLARE v_ultimo INTEGER;
+                BEGIN
+                    INSERT INTO numeracion_secuencias (tipo, anio, ultimo) VALUES (p_tipo, p_anio, 1)
+                    ON CONFLICT (tipo, anio) DO UPDATE SET ultimo = numeracion_secuencias.ultimo + 1
+                    RETURNING ultimo INTO v_ultimo;
+                    RETURN v_ultimo;
+                END;
+                $$ LANGUAGE plpgsql"),
+
+            // ── Productos ────────────────────────────────────────
+            ("productos", @"
+                CREATE TABLE IF NOT EXISTS productos (
+                    id                 INTEGER       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    codigo             VARCHAR(50),
+                    nombre             VARCHAR(200)  NOT NULL,
+                    descripcion        TEXT,
+                    categoria_id       INTEGER       REFERENCES categorias(id) ON DELETE SET NULL,
+                    precio_venta       NUMERIC(10,2) NOT NULL DEFAULT 0,
+                    costo              NUMERIC(10,2) NOT NULL DEFAULT 0,
+                    stock              INTEGER       NOT NULL DEFAULT 0,
+                    stock_minimo       INTEGER       NOT NULL DEFAULT 0,
+                    unidad_medida      VARCHAR(30)   DEFAULT 'unidad',
+                    activo             BOOLEAN       NOT NULL DEFAULT true,
+                    fecha_creacion     TIMESTAMP     NOT NULL DEFAULT NOW(),
+                    fecha_modificacion TIMESTAMP,
+                    CONSTRAINT uq_productos_codigo UNIQUE (codigo)
+                )"),
+
+            ("productos_indexes", @"
+                CREATE INDEX IF NOT EXISTS idx_productos_nombre     ON productos (nombre);
+                CREATE INDEX IF NOT EXISTS idx_productos_activo     ON productos (activo);
+                CREATE INDEX IF NOT EXISTS idx_productos_stock_bajo ON productos (stock, stock_minimo) WHERE activo = true"),
+
+            // ── Ventas ───────────────────────────────────────────
+            ("ventas", @"
+                CREATE TABLE IF NOT EXISTS ventas (
+                    id                 INTEGER       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    numero_venta       VARCHAR(20)   NOT NULL,
+                    cliente_id         INTEGER       NOT NULL REFERENCES clientes(id),
+                    fecha              TIMESTAMP     NOT NULL DEFAULT NOW(),
+                    base_imponible     NUMERIC(10,2) NOT NULL DEFAULT 0,
+                    porcentaje_iva     NUMERIC(5,2)  NOT NULL DEFAULT 21.00,
+                    importe_iva        NUMERIC(10,2) NOT NULL DEFAULT 0,
+                    total              NUMERIC(10,2) NOT NULL DEFAULT 0,
+                    estado             VARCHAR(20)   NOT NULL DEFAULT 'pendiente',
+                    metodo_pago        VARCHAR(50)   DEFAULT 'efectivo',
+                    observaciones      TEXT,
+                    factura_enviada    BOOLEAN       NOT NULL DEFAULT false,
+                    fecha_creacion     TIMESTAMP     NOT NULL DEFAULT NOW(),
+                    fecha_modificacion TIMESTAMP,
+                    CONSTRAINT uq_ventas_numero   UNIQUE (numero_venta),
+                    CONSTRAINT chk_ventas_estado  CHECK (estado IN ('pendiente','cobrada','anulada'))
+                )"),
+
+            ("venta_detalles", @"
+                CREATE TABLE IF NOT EXISTS venta_detalles (
+                    id              INTEGER       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    venta_id        INTEGER       NOT NULL REFERENCES ventas(id) ON DELETE CASCADE,
+                    producto_id     INTEGER       REFERENCES productos(id) ON DELETE SET NULL,
+                    descripcion     VARCHAR(300)  NOT NULL,
+                    cantidad        INTEGER       NOT NULL DEFAULT 1,
+                    precio_unitario NUMERIC(10,2) NOT NULL DEFAULT 0,
+                    subtotal        NUMERIC(10,2) NOT NULL DEFAULT 0
+                )"),
+
+            ("fn_numero_venta", @"
+                CREATE OR REPLACE FUNCTION generar_numero_venta()
+                RETURNS VARCHAR AS $$
+                DECLARE v_anio INTEGER := EXTRACT(YEAR FROM NOW())::INTEGER; v_seq INTEGER;
+                BEGIN v_seq := get_next_numero('venta', v_anio);
+                    RETURN 'V-' || v_anio::TEXT || LPAD(v_seq::TEXT, 4, '0'); END;
+                $$ LANGUAGE plpgsql"),
+
+            // ── Reparaciones ─────────────────────────────────────
+            ("reparaciones", @"
+                CREATE TABLE IF NOT EXISTS reparaciones (
+                    id                     INTEGER       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    numero_orden           VARCHAR(20)   NOT NULL,
+                    cliente_id             INTEGER       NOT NULL REFERENCES clientes(id),
+                    dispositivo            VARCHAR(200)  NOT NULL,
+                    marca                  VARCHAR(100),
+                    modelo                 VARCHAR(100),
+                    imei                   VARCHAR(20),
+                    descripcion_falla      TEXT          NOT NULL,
+                    observaciones_tecnico  TEXT,
+                    solucion               TEXT,
+                    estado                 VARCHAR(30)   NOT NULL DEFAULT 'recibido',
+                    prioridad              VARCHAR(20)   NOT NULL DEFAULT 'normal',
+                    precio_estimado        NUMERIC(10,2),
+                    precio_final           NUMERIC(10,2),
+                    base_imponible         NUMERIC(10,2),
+                    porcentaje_iva         NUMERIC(5,2)  DEFAULT 21.00,
+                    importe_iva            NUMERIC(10,2),
+                    total                  NUMERIC(10,2),
+                    tecnico_asignado       VARCHAR(150),
+                    fecha_recepcion        TIMESTAMP     NOT NULL DEFAULT NOW(),
+                    fecha_estimada_entrega DATE,
+                    fecha_entrega_real     TIMESTAMP,
+                    factura_enviada        BOOLEAN       NOT NULL DEFAULT false,
+                    recordatorio_enviado   BOOLEAN       NOT NULL DEFAULT false,
+                    fecha_creacion         TIMESTAMP     NOT NULL DEFAULT NOW(),
+                    fecha_modificacion     TIMESTAMP,
+                    CONSTRAINT uq_reparaciones_numero UNIQUE (numero_orden),
+                    CONSTRAINT chk_rep_estado    CHECK (estado IN ('recibido','diagnosticado','en_reparacion','reparado','entregado','no_reparable')),
+                    CONSTRAINT chk_rep_prioridad CHECK (prioridad IN ('baja','normal','alta','urgente'))
+                )"),
+
+            ("reparaciones_indexes", @"
+                CREATE INDEX IF NOT EXISTS idx_reparaciones_cliente ON reparaciones (cliente_id);
+                CREATE INDEX IF NOT EXISTS idx_reparaciones_estado  ON reparaciones (estado);
+                CREATE INDEX IF NOT EXISTS idx_reparaciones_fecha   ON reparaciones (fecha_recepcion DESC)"),
+
+            ("reparacion_detalles", @"
+                CREATE TABLE IF NOT EXISTS reparacion_detalles (
+                    id              INTEGER       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    reparacion_id   INTEGER       NOT NULL REFERENCES reparaciones(id) ON DELETE CASCADE,
+                    producto_id     INTEGER       REFERENCES productos(id) ON DELETE SET NULL,
+                    descripcion     VARCHAR(300)  NOT NULL,
+                    cantidad        INTEGER       NOT NULL DEFAULT 1,
+                    precio_unitario NUMERIC(10,2) NOT NULL DEFAULT 0,
+                    subtotal        NUMERIC(10,2) NOT NULL DEFAULT 0
+                )"),
+
+            ("fn_numero_reparacion", @"
+                CREATE OR REPLACE FUNCTION generar_numero_reparacion()
+                RETURNS VARCHAR AS $$
+                DECLARE v_anio INTEGER := EXTRACT(YEAR FROM NOW())::INTEGER; v_seq INTEGER;
+                BEGIN v_seq := get_next_numero('reparacion', v_anio);
+                    RETURN 'R-' || v_anio::TEXT || LPAD(v_seq::TEXT, 4, '0'); END;
+                $$ LANGUAGE plpgsql"),
+
+            // ── Facturas ─────────────────────────────────────────
+            ("facturas", @"
+                CREATE TABLE IF NOT EXISTS facturas (
+                    id               INTEGER       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    numero_factura   VARCHAR(20)   NOT NULL,
+                    venta_id         INTEGER       REFERENCES ventas(id) ON DELETE RESTRICT,
+                    reparacion_id    INTEGER       REFERENCES reparaciones(id) ON DELETE RESTRICT,
+                    cliente_id       INTEGER       NOT NULL REFERENCES clientes(id),
+                    cliente_nombre   VARCHAR(200),
+                    cliente_apellidos VARCHAR(200),
+                    cliente_nif      VARCHAR(20),
+                    cliente_direccion TEXT,
+                    fecha_emision    DATE          NOT NULL DEFAULT CURRENT_DATE,
+                    base_imponible   NUMERIC(10,2) NOT NULL DEFAULT 0,
+                    porcentaje_iva   NUMERIC(5,2)  NOT NULL DEFAULT 21.00,
+                    importe_iva      NUMERIC(10,2) NOT NULL DEFAULT 0,
+                    total            NUMERIC(10,2) NOT NULL DEFAULT 0,
+                    pdf_path         VARCHAR(500),
+                    anulada          BOOLEAN       NOT NULL DEFAULT false,
+                    motivo_anulacion TEXT,
+                    fecha_creacion   TIMESTAMP     NOT NULL DEFAULT NOW(),
+                    CONSTRAINT uq_facturas_numero UNIQUE (numero_factura),
+                    CONSTRAINT chk_facturas_origen CHECK (venta_id IS NULL OR reparacion_id IS NULL)
+                )"),
+
+            ("facturas_indexes", @"
+                CREATE INDEX IF NOT EXISTS idx_facturas_cliente    ON facturas (cliente_id);
+                CREATE INDEX IF NOT EXISTS idx_facturas_reparacion ON facturas (reparacion_id);
+                CREATE INDEX IF NOT EXISTS idx_facturas_fecha      ON facturas (fecha_emision DESC)"),
+
+            ("fn_numero_factura", @"
+                CREATE OR REPLACE FUNCTION generar_numero_factura()
+                RETURNS VARCHAR AS $$
+                DECLARE v_anio INTEGER := EXTRACT(YEAR FROM NOW())::INTEGER; v_seq INTEGER;
+                BEGIN v_seq := get_next_numero('factura', v_anio);
+                    RETURN 'F-' || v_anio::TEXT || '-' || LPAD(v_seq::TEXT, 4, '0'); END;
+                $$ LANGUAGE plpgsql"),
+
+            // ── Compras ──────────────────────────────────────────
+            ("compras", @"
+                CREATE TABLE IF NOT EXISTS compras (
+                    id                 INTEGER       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    numero_compra      VARCHAR(20)   NOT NULL,
+                    proveedor_id       INTEGER       NOT NULL REFERENCES proveedores(id),
+                    fecha              TIMESTAMP     NOT NULL DEFAULT NOW(),
+                    total              NUMERIC(10,2) NOT NULL DEFAULT 0,
+                    estado             VARCHAR(20)   NOT NULL DEFAULT 'pendiente',
+                    observaciones      TEXT,
+                    fecha_creacion     TIMESTAMP     NOT NULL DEFAULT NOW(),
+                    fecha_modificacion TIMESTAMP,
+                    CONSTRAINT uq_compras_numero UNIQUE (numero_compra),
+                    CONSTRAINT chk_compras_estado CHECK (estado IN ('pendiente','recibida','anulada'))
+                )"),
+
+            ("compra_detalles", @"
+                CREATE TABLE IF NOT EXISTS compra_detalles (
+                    id              INTEGER       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    compra_id       INTEGER       NOT NULL REFERENCES compras(id) ON DELETE CASCADE,
+                    producto_id     INTEGER       NOT NULL REFERENCES productos(id),
+                    cantidad        INTEGER       NOT NULL DEFAULT 1,
+                    costo_unitario  NUMERIC(10,2) NOT NULL DEFAULT 0,
+                    subtotal        NUMERIC(10,2) NOT NULL DEFAULT 0
+                )"),
+
+            ("fn_numero_compra", @"
+                CREATE OR REPLACE FUNCTION generar_numero_compra()
+                RETURNS VARCHAR AS $$
+                DECLARE v_anio INTEGER := EXTRACT(YEAR FROM NOW())::INTEGER; v_seq INTEGER;
+                BEGIN v_seq := get_next_numero('compra', v_anio);
+                    RETURN 'C-' || v_anio::TEXT || LPAD(v_seq::TEXT, 4, '0'); END;
+                $$ LANGUAGE plpgsql"),
+
+            // ── Inventario ───────────────────────────────────────
+            ("inventario_movimientos", @"
+                CREATE TABLE IF NOT EXISTS inventario_movimientos (
+                    id              INTEGER      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    producto_id     INTEGER      NOT NULL REFERENCES productos(id),
+                    tipo            VARCHAR(20)  NOT NULL,
+                    cantidad        INTEGER      NOT NULL,
+                    stock_anterior  INTEGER      NOT NULL,
+                    stock_posterior INTEGER      NOT NULL,
+                    referencia_tipo VARCHAR(20),
+                    referencia_id   INTEGER,
+                    observaciones   TEXT,
+                    usuario         VARCHAR(100) DEFAULT 'sistema',
+                    fecha           TIMESTAMP    NOT NULL DEFAULT NOW(),
+                    CONSTRAINT chk_inv_tipo CHECK (tipo IN ('entrada','salida','ajuste'))
+                )"),
+
+            // ── Email logs ───────────────────────────────────────
+            ("email_logs", @"
+                CREATE TABLE IF NOT EXISTS email_logs (
+                    id              INTEGER      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    destinatario    VARCHAR(200) NOT NULL,
+                    asunto          VARCHAR(300) NOT NULL,
+                    cuerpo          TEXT,
+                    tipo            VARCHAR(50),
+                    referencia_tipo VARCHAR(30),
+                    referencia_id   INTEGER,
+                    estado          VARCHAR(20)  NOT NULL DEFAULT 'pendiente',
+                    error_mensaje   TEXT,
+                    intentos        INTEGER      NOT NULL DEFAULT 0,
+                    fecha_envio     TIMESTAMP,
+                    fecha_creacion  TIMESTAMP    NOT NULL DEFAULT NOW(),
+                    CONSTRAINT chk_email_estado CHECK (estado IN ('pendiente','enviado','error'))
+                )"),
+
+            // ── Configuracion ─────────────────────────────────────
+            ("configuracion_table", @"
+                CREATE TABLE IF NOT EXISTS configuracion (
+                    id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    clave       VARCHAR(100) NOT NULL,
+                    valor       TEXT,
+                    descripcion VARCHAR(300),
+                    CONSTRAINT uq_configuracion_clave UNIQUE (clave)
+                )"),
+
+            // ── Garantías ─────────────────────────────────────────
             ("garantias_table", @"
                 CREATE TABLE IF NOT EXISTS garantias (
                     id                   INTEGER       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
                     numero_garantia      VARCHAR(20),
                     tipo                 VARCHAR(20)   NOT NULL DEFAULT 'venta',
                     referencia_id        INTEGER       NOT NULL DEFAULT 0,
-                    cliente_id           INTEGER       NOT NULL,
+                    cliente_id           INTEGER       NOT NULL REFERENCES clientes(id),
                     producto_descripcion VARCHAR(300)  NOT NULL,
                     fecha_inicio         TIMESTAMP     NOT NULL DEFAULT NOW(),
                     fecha_fin            TIMESTAMP     NOT NULL,
@@ -102,11 +402,7 @@ public static class DbMigrator
                     CONSTRAINT chk_garantias_estado CHECK (estado IN ('activa','reclamada','vencida','anulada'))
                 )"),
 
-            ("garantias_indexes", @"
-                CREATE INDEX IF NOT EXISTS idx_garantias_cliente   ON garantias (cliente_id);
-                CREATE INDEX IF NOT EXISTS idx_garantias_estado    ON garantias (estado);
-                CREATE INDEX IF NOT EXISTS idx_garantias_fecha_fin ON garantias (fecha_fin)"),
-
+            // ── Caja / TPV ────────────────────────────────────────
             ("caja_sesiones_table", @"
                 CREATE TABLE IF NOT EXISTS caja_sesiones (
                     id                INTEGER       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -127,14 +423,10 @@ public static class DbMigrator
                     CONSTRAINT chk_caja_estado CHECK (estado IN ('abierta','cerrada'))
                 )"),
 
-            ("caja_sesiones_indexes", @"
-                CREATE INDEX IF NOT EXISTS idx_caja_sesiones_estado ON caja_sesiones (estado);
-                CREATE INDEX IF NOT EXISTS idx_caja_sesiones_fecha  ON caja_sesiones (fecha_apertura DESC)"),
-
             ("caja_movimientos_table", @"
                 CREATE TABLE IF NOT EXISTS caja_movimientos (
                     id              INTEGER       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-                    sesion_id       INTEGER       NOT NULL,
+                    sesion_id       INTEGER       NOT NULL REFERENCES caja_sesiones(id) ON DELETE CASCADE,
                     tipo            VARCHAR(20)   NOT NULL DEFAULT 'entrada',
                     concepto        VARCHAR(300)  NOT NULL,
                     importe         NUMERIC(10,2) NOT NULL DEFAULT 0,
@@ -146,48 +438,30 @@ public static class DbMigrator
                     CONSTRAINT chk_caja_mov_tipo CHECK (tipo IN ('entrada','salida','venta','devolucion'))
                 )"),
 
-            ("caja_movimientos_indexes", @"
-                CREATE INDEX IF NOT EXISTS idx_caja_mov_sesion ON caja_movimientos (sesion_id);
-                CREATE INDEX IF NOT EXISTS idx_caja_mov_fecha  ON caja_movimientos (fecha DESC)"),
-
             ("fn_numero_sesion_caja", @"
                 CREATE OR REPLACE FUNCTION generar_numero_sesion_caja()
                 RETURNS VARCHAR AS $$
-                DECLARE
-                    v_anio      INTEGER := EXTRACT(YEAR FROM NOW())::INTEGER;
-                    v_secuencia INTEGER;
-                BEGIN
-                    v_secuencia := get_next_numero('caja_sesion', v_anio);
-                    RETURN 'S-' || v_anio::TEXT || LPAD(v_secuencia::TEXT, 4, '0');
-                END;
+                DECLARE v_anio INTEGER := EXTRACT(YEAR FROM NOW())::INTEGER; v_seq INTEGER;
+                BEGIN v_seq := get_next_numero('caja_sesion', v_anio);
+                    RETURN 'S-' || v_anio::TEXT || LPAD(v_seq::TEXT, 4, '0'); END;
                 $$ LANGUAGE plpgsql"),
 
+            // ── Imágenes reparación ───────────────────────────────
             ("reparacion_imagenes_table", @"
                 CREATE TABLE IF NOT EXISTS reparacion_imagenes (
                     id             INTEGER      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-                    reparacion_id  INTEGER      NOT NULL,
+                    reparacion_id  INTEGER      NOT NULL REFERENCES reparaciones(id) ON DELETE CASCADE,
                     ruta_imagen    VARCHAR(500) NOT NULL,
                     nombre_archivo VARCHAR(300),
                     fecha          TIMESTAMP    NOT NULL DEFAULT NOW()
                 )"),
 
-            ("reparacion_imagenes_index", @"
-                CREATE INDEX IF NOT EXISTS idx_rep_imagenes_reparacion ON reparacion_imagenes (reparacion_id)"),
-
-            ("col_reparaciones_solucion",
-                "ALTER TABLE reparaciones ADD COLUMN IF NOT EXISTS solucion TEXT"),
-
-            ("col_reparaciones_recordatorio",
-                "ALTER TABLE reparaciones ADD COLUMN IF NOT EXISTS recordatorio_enviado BOOLEAN NOT NULL DEFAULT false"),
-
-            ("col_clientes_email_nullable",
-                "ALTER TABLE clientes ALTER COLUMN email DROP NOT NULL"),
-
+            // ── Citas ─────────────────────────────────────────────
             ("citas_table", @"
                 CREATE TABLE IF NOT EXISTS citas (
                     id             INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
                     numero_cita    VARCHAR(20),
-                    cliente_id     INTEGER NOT NULL,
+                    cliente_id     INTEGER NOT NULL REFERENCES clientes(id),
                     fecha_hora     TIMESTAMP NOT NULL,
                     servicio       VARCHAR(50) NOT NULL DEFAULT 'diagnostico',
                     notas          TEXT,
@@ -198,37 +472,30 @@ public static class DbMigrator
                     CONSTRAINT chk_citas_estado CHECK (estado IN ('pendiente','confirmada','completada','cancelada'))
                 )"),
 
-            ("citas_indexes", @"
-                CREATE INDEX IF NOT EXISTS idx_citas_cliente    ON citas (cliente_id);
-                CREATE INDEX IF NOT EXISTS idx_citas_fecha_hora ON citas (fecha_hora DESC);
-                CREATE INDEX IF NOT EXISTS idx_citas_estado     ON citas (estado)"),
+            // ── Vistas ────────────────────────────────────────────
+            ("view_reparaciones", @"
+                CREATE OR REPLACE VIEW v_reparaciones AS
+                SELECT r.*, c.nombre AS cliente_nombre, c.apellidos AS cliente_apellidos,
+                       c.email AS cliente_email, c.telefono AS cliente_telefono
+                FROM reparaciones r JOIN clientes c ON c.id = r.cliente_id"),
 
-            ("configuracion_table", @"
-                CREATE TABLE IF NOT EXISTS configuracion (
-                    id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-                    clave       VARCHAR(100) NOT NULL,
-                    valor       TEXT,
-                    descripcion VARCHAR(300),
-                    CONSTRAINT uq_configuracion_clave UNIQUE (clave)
-                )"),
+            ("view_ventas", @"
+                CREATE OR REPLACE VIEW v_ventas AS
+                SELECT v.*, c.nombre AS cliente_nombre, c.apellidos AS cliente_apellidos,
+                       c.email AS cliente_email, c.nif AS cliente_nif, f.numero_factura
+                FROM ventas v JOIN clientes c ON c.id = v.cliente_id
+                LEFT JOIN facturas f ON f.venta_id = v.id"),
         };
 
         foreach (var (name, sql) in steps)
         {
-            try
-            {
-                await conn.ExecuteAsync(sql);
-                logger?.LogInformation("[DbMigrator-Tenant] OK: {Step}", name);
-            }
-            catch (Exception ex)
-            {
-                logger?.LogError(ex, "[DbMigrator-Tenant] ERROR en {Step}: {Message}", name, ex.Message);
-            }
+            try { await conn.ExecuteAsync(sql); logger?.LogInformation("[Tenant] OK: {Step}", name); }
+            catch (Exception ex) { logger?.LogError(ex, "[Tenant] ERROR {Step}: {Msg}", name, ex.Message); }
         }
     }
 
     // ════════════════════════════════════════════════════════════════
-    // Seed de configuración para la empresa raíz (Doctor Móvil)
+    // Seed de configuración para empresa raíz (Doctor Móvil)
     // ════════════════════════════════════════════════════════════════
     private static async Task SeedEmpresaConfigAsync(IDbConnection conn, ILogger? logger)
     {
@@ -241,65 +508,52 @@ public static class DbMigrator
             "se considerará abandonado (art. 616 Código Civil en relación con el art. 54 Código de Comercio), " +
             "pudiendo ser vendido o reciclado sin derecho a reclamación posterior.";
 
-        var datos = new (string clave, string valor, string desc)[]
+        await UpsertConfigAsync(conn, logger, new (string, string, string)[]
         {
-            ("empresa_nombre",    "DOCTOR MOVIL",                                   "Nombre comercial"),
-            ("empresa_cif",       "54801248E",                                       "CIF / NIF"),
-            ("empresa_telefono",  "624568022",                                       "Teléfono de contacto"),
-            ("empresa_direccion", "PLAZA CHICA 10",                                  "Dirección"),
-            ("empresa_ciudad",    "SAN JAVIER",                                      "Ciudad"),
-            ("empresa_cp",        "30730",                                            "Código postal"),
-            ("empresa_email",     "doctormovil20@gmail.com",                         "Email de empresa"),
-            ("empresa_web",       "https://doctormovilsj.com/",                      "Sitio web"),
-            ("empresa_logo",      "logos/logo.jpeg",                                 "Logo (ruta relativa a wwwroot)"),
+            ("empresa_nombre",    "DOCTOR MOVIL",                         "Nombre comercial"),
+            ("empresa_cif",       "54801248E",                             "CIF / NIF"),
+            ("empresa_telefono",  "624568022",                             "Teléfono de contacto"),
+            ("empresa_direccion", "PLAZA CHICA 10",                        "Dirección"),
+            ("empresa_ciudad",    "SAN JAVIER",                            "Ciudad"),
+            ("empresa_cp",        "30730",                                  "Código postal"),
+            ("empresa_email",     "doctormovil20@gmail.com",               "Email de empresa"),
+            ("empresa_web",       "https://doctormovilsj.com/",            "Sitio web"),
+            ("empresa_logo",      "logos/logo.jpeg",                       "Logo (ruta relativa a wwwroot)"),
             ("factura_pie_texto", "Gracias por confiar en doctor movil Reparaciones 624568022", "Pie de factura"),
-            ("iva_porcentaje",    "21",                                               "IVA por defecto (%)"),
-            ("ticket_formato",    "a4",                                               "Formato de impresión"),
-            ("ticket_mostrar_qr", "true",                                             "Mostrar QR en tickets"),
-            ("ticket_clausula_reparacion", clausulaRep,                              "Cláusula de reparación"),
-            ("ticket_clausula_recogida",   "",                                        "Condiciones de recogida"),
-            ("empresa_url_publica",        "",                                        "URL backend para links WhatsApp"),
-            ("empresa_url_portal",         "",                                        "URL frontend para QR portal cliente"),
-            ("smtp_from_name",    "doctor movil",                                     "Nombre remitente email"),
-            ("smtp_from_email",   "doctormovil20@gmail.com",                         "Email remitente"),
-            ("smtp_host",         "smtp.gmail.com",                                   "Servidor SMTP"),
-            ("smtp_puerto",       "587",                                               "Puerto SMTP"),
-            ("smtp_ssl",          "true",                                              "Usar SSL/TLS"),
-            ("wa_msg_entrada",    "¡Hola {nombre}! Hemos recibido tu {dispositivo} en DOCTOR MOVIL. Orden #{orden}. Te avisamos en cuanto esté listo. ¡Gracias!\n🔗 Estado en tiempo real: {link_portal}", "WA — entrada registrada"),
-            ("wa_msg_listo",       "¡Hola {nombre}! Tu {dispositivo} ya está listo para recoger. Orden #{orden} · {precio}€. Pasa cuando quieras por DOCTOR MOVIL.\n🔗 Ver estado: {link_portal}", "WA — listo para recoger"),
-            ("wa_msg_recordatorio","Hola {nombre}, te recordamos que tienes el {dispositivo} (Orden #{orden}) pendiente de recoger en DOCTOR MOVIL. Importe: {precio}€. ¿Cuándo puedes pasarte?\n🔗 Ver estado: {link_portal}", "WA — recordatorio"),
-            ("whatsapp_activo",      "false",                 "Activar WhatsApp"),
-            ("twilio_account_sid",   "",                     "Twilio Account SID"),
-            ("twilio_whatsapp_from", "whatsapp:+14155238886","Número remitente WhatsApp (sandbox)"),
-            ("twilio_content_sid",   "",                     "ContentSid plantilla WhatsApp"),
-            ("recordatorio_activo",  "true",                 "Activar recordatorios"),
-            ("recordatorio_dias", "3",                                                "Días para recordatorio"),
-            ("caja_activa",       "true",                                             "Módulo caja/TPV activo"),
-            ("garantia_meses_defecto","12",                                           "Meses garantía por defecto"),
-        };
-
-        const string sql = @"
-            INSERT INTO configuracion (clave, valor, descripcion)
-            VALUES (@Clave, @Valor, @Desc)
-            ON CONFLICT (clave) DO UPDATE
-                SET valor       = EXCLUDED.valor,
-                    descripcion = EXCLUDED.descripcion";
-
-        foreach (var (clave, valor, desc) in datos)
-        {
-            try { await conn.ExecuteAsync(sql, new { Clave = clave, Valor = valor, Desc = desc }); }
-            catch (Exception ex) { logger?.LogError(ex, "[DbMigrator] Error seed config {Clave}", clave); }
-        }
+            ("iva_porcentaje",    "21",                                     "IVA por defecto (%)"),
+            ("ticket_formato",    "a4",                                     "Formato de impresión"),
+            ("ticket_mostrar_qr", "true",                                   "Mostrar QR en tickets"),
+            ("ticket_clausula_reparacion", clausulaRep,                    "Cláusula de reparación"),
+            ("ticket_clausula_recogida",   "",                              "Condiciones de recogida"),
+            ("empresa_url_publica",        "",                              "URL backend para links WhatsApp"),
+            ("empresa_url_portal",         "",                              "URL frontend para QR portal cliente"),
+            ("smtp_from_name",    "doctor movil",                           "Nombre remitente email"),
+            ("smtp_from_email",   "doctormovil20@gmail.com",               "Email remitente"),
+            ("smtp_host",         "smtp.gmail.com",                         "Servidor SMTP"),
+            ("smtp_puerto",       "587",                                     "Puerto SMTP"),
+            ("smtp_ssl",          "true",                                    "Usar SSL/TLS"),
+            ("wa_msg_entrada",    "¡Hola {nombre}! Hemos recibido tu {dispositivo} en DOCTOR MOVIL. Orden #{orden}.\n🔗 Estado: {link_portal}", "WA — entrada registrada"),
+            ("wa_msg_listo",      "¡Hola {nombre}! Tu {dispositivo} ya está listo. Orden #{orden} · {precio}€.\n🔗 Ver estado: {link_portal}", "WA — listo para recoger"),
+            ("wa_msg_recordatorio","Hola {nombre}, tu {dispositivo} (Orden #{orden}) pendiente de recoger. Importe: {precio}€.\n🔗 Ver estado: {link_portal}", "WA — recordatorio"),
+            ("whatsapp_activo",      "false", "Activar WhatsApp"),
+            ("twilio_account_sid",   "",      "Twilio Account SID"),
+            ("twilio_whatsapp_from", "whatsapp:+14155238886", "Número remitente WhatsApp (sandbox)"),
+            ("twilio_content_sid",   "",      "ContentSid plantilla WhatsApp"),
+            ("recordatorio_activo",  "true",  "Activar recordatorios"),
+            ("recordatorio_dias",    "3",     "Días para recordatorio"),
+            ("caja_activa",          "true",  "Módulo caja/TPV activo"),
+            ("garantia_meses_defecto","12",   "Meses garantía por defecto"),
+        }, overwrite: true);
 
         logger?.LogInformation("[DbMigrator] Seed configuracion DOCTOR MOVIL OK");
     }
 
     // ════════════════════════════════════════════════════════════════
-    // Seed de configuración genérico para empresas nuevas
+    // Seed genérico para nuevas empresas
     // ════════════════════════════════════════════════════════════════
     public static async Task SeedConfigDefaultAsync(IDbConnection conn, string nombreEmpresa, ILogger? logger)
     {
-        var datos = new (string clave, string valor, string desc)[]
+        await UpsertConfigAsync(conn, logger, new (string, string, string)[]
         {
             ("empresa_nombre",    nombreEmpresa,  "Nombre comercial"),
             ("empresa_cif",       "",             "CIF / NIF"),
@@ -316,58 +570,71 @@ public static class DbMigrator
             ("ticket_mostrar_qr", "true",         "Mostrar QR en tickets"),
             ("ticket_clausula_reparacion", "",    "Cláusula de reparación"),
             ("ticket_clausula_recogida",   "",    "Condiciones de recogida"),
-            ("empresa_url_publica",        "",    "URL backend para links WhatsApp"),
-            ("empresa_url_portal",         "",    "URL frontend para QR portal cliente"),
-            ("wa_msg_entrada",    "¡Hola {nombre}! Hemos recibido tu {dispositivo}. Orden #{orden}.\n🔗 Estado: {link_portal}", "WA — entrada registrada"),
-            ("wa_msg_listo",      "¡Hola {nombre}! Tu {dispositivo} está listo. Orden #{orden} · {precio}€.\n🔗 Ver estado: {link_portal}", "WA — listo para recoger"),
-            ("wa_msg_recordatorio","Hola {nombre}, tu {dispositivo} (Orden #{orden}) está pendiente de recoger. Importe: {precio}€.\n🔗 Ver estado: {link_portal}", "WA — recordatorio"),
+            ("empresa_url_publica",        "",    "URL backend"),
+            ("empresa_url_portal",         "",    "URL portal cliente"),
+            ("wa_msg_entrada",    "¡Hola {nombre}! Hemos recibido tu {dispositivo}. Orden #{orden}.\n🔗 Estado: {link_portal}", "WA — entrada"),
+            ("wa_msg_listo",      "¡Hola {nombre}! Tu {dispositivo} está listo. Orden #{orden} · {precio}€.\n🔗 Ver estado: {link_portal}", "WA — listo"),
+            ("wa_msg_recordatorio","Hola {nombre}, tu {dispositivo} (Orden #{orden}) pendiente. Importe: {precio}€.\n🔗 Ver estado: {link_portal}", "WA — recordatorio"),
             ("whatsapp_activo",      "false", "Activar WhatsApp"),
-            ("twilio_account_sid",   "",     "Twilio Account SID"),
-            ("twilio_whatsapp_from", "",     "Número remitente WhatsApp"),
-            ("twilio_content_sid",   "",     "ContentSid plantilla WhatsApp"),
-            ("recordatorio_activo",  "true", "Activar recordatorios"),
-            ("recordatorio_dias",    "3",    "Días para recordatorio"),
-            ("caja_activa",          "true", "Módulo caja/TPV activo"),
-            ("garantia_meses_defecto","12",  "Meses garantía por defecto"),
-        };
+            ("twilio_account_sid",   "",      "Twilio Account SID"),
+            ("twilio_whatsapp_from", "",      "Número remitente WhatsApp"),
+            ("twilio_content_sid",   "",      "ContentSid plantilla WhatsApp"),
+            ("recordatorio_activo",  "true",  "Activar recordatorios"),
+            ("recordatorio_dias",    "3",     "Días para recordatorio"),
+            ("caja_activa",          "true",  "Módulo caja/TPV activo"),
+            ("garantia_meses_defecto","12",   "Meses garantía por defecto"),
+            ("smtp_host",         "smtp.gmail.com", "Servidor SMTP"),
+            ("smtp_puerto",       "587",             "Puerto SMTP"),
+            ("smtp_ssl",          "true",            "Usar SSL/TLS"),
+        }, overwrite: false);
 
-        const string sql = @"
-            INSERT INTO configuracion (clave, valor, descripcion)
-            VALUES (@Clave, @Valor, @Desc)
-            ON CONFLICT (clave) DO NOTHING";
+        logger?.LogInformation("[DbMigrator] Seed configuracion '{Nombre}' OK", nombreEmpresa);
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // Helper: INSERT ... ON CONFLICT
+    // ════════════════════════════════════════════════════════════════
+    private static async Task UpsertConfigAsync(
+        IDbConnection conn, ILogger? logger,
+        IEnumerable<(string clave, string valor, string desc)> datos,
+        bool overwrite)
+    {
+        var sql = overwrite
+            ? @"INSERT INTO configuracion (clave, valor, descripcion) VALUES (@Clave, @Valor, @Desc)
+                ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor, descripcion = EXCLUDED.descripcion"
+            : @"INSERT INTO configuracion (clave, valor, descripcion) VALUES (@Clave, @Valor, @Desc)
+                ON CONFLICT (clave) DO NOTHING";
 
         foreach (var (clave, valor, desc) in datos)
         {
             try { await conn.ExecuteAsync(sql, new { Clave = clave, Valor = valor, Desc = desc }); }
-            catch (Exception ex) { logger?.LogError(ex, "[DbMigrator-Tenant] Error seed config {Clave}", clave); }
+            catch (Exception ex) { logger?.LogError(ex, "[Config] Error seed {Clave}", clave); }
         }
-
-        logger?.LogInformation("[DbMigrator-Tenant] Seed configuracion '{Nombre}' OK", nombreEmpresa);
     }
 
     // ════════════════════════════════════════════════════════════════
-    // Sincroniza variables de entorno → configuracion (solo empresa raíz)
+    // Sincroniza variables de entorno → configuracion (empresa raíz)
     // ════════════════════════════════════════════════════════════════
     private static async Task SyncEnvVarsAsync(IDbConnection conn, ILogger? logger)
     {
         var vars = new Dictionary<string, string?>
         {
-            ["smtp_host"]       = Environment.GetEnvironmentVariable("SMTP_HOST"),
-            ["smtp_puerto"]     = Environment.GetEnvironmentVariable("SMTP_PUERTO"),
-            ["smtp_ssl"]        = Environment.GetEnvironmentVariable("SMTP_SSL"),
-            ["smtp_usuario"]    = Environment.GetEnvironmentVariable("SMTP_USUARIO"),
-            ["smtp_password"]   = Environment.GetEnvironmentVariable("SMTP_PASSWORD"),
-            ["smtp_from_name"]  = Environment.GetEnvironmentVariable("SMTP_FROM_NAME"),
-            ["smtp_from_email"] = Environment.GetEnvironmentVariable("SMTP_FROM_EMAIL"),
-            ["empresa_nombre"]    = Environment.GetEnvironmentVariable("EMPRESA_NOMBRE"),
-            ["empresa_cif"]       = Environment.GetEnvironmentVariable("EMPRESA_CIF"),
-            ["empresa_telefono"]  = Environment.GetEnvironmentVariable("EMPRESA_TELEFONO"),
-            ["empresa_direccion"] = Environment.GetEnvironmentVariable("EMPRESA_DIRECCION"),
-            ["empresa_ciudad"]      = Environment.GetEnvironmentVariable("EMPRESA_CIUDAD"),
-            ["empresa_cp"]          = Environment.GetEnvironmentVariable("EMPRESA_CP"),
-            ["empresa_email"]       = Environment.GetEnvironmentVariable("EMPRESA_EMAIL"),
-            ["empresa_url_publica"]  = Environment.GetEnvironmentVariable("EMPRESA_URL_PUBLICA"),
-            ["empresa_url_portal"]   = Environment.GetEnvironmentVariable("EMPRESA_URL_PORTAL"),
+            ["smtp_host"]        = Environment.GetEnvironmentVariable("SMTP_HOST"),
+            ["smtp_puerto"]      = Environment.GetEnvironmentVariable("SMTP_PUERTO"),
+            ["smtp_ssl"]         = Environment.GetEnvironmentVariable("SMTP_SSL"),
+            ["smtp_usuario"]     = Environment.GetEnvironmentVariable("SMTP_USUARIO"),
+            ["smtp_password"]    = Environment.GetEnvironmentVariable("SMTP_PASSWORD"),
+            ["smtp_from_name"]   = Environment.GetEnvironmentVariable("SMTP_FROM_NAME"),
+            ["smtp_from_email"]  = Environment.GetEnvironmentVariable("SMTP_FROM_EMAIL"),
+            ["empresa_nombre"]   = Environment.GetEnvironmentVariable("EMPRESA_NOMBRE"),
+            ["empresa_cif"]      = Environment.GetEnvironmentVariable("EMPRESA_CIF"),
+            ["empresa_telefono"] = Environment.GetEnvironmentVariable("EMPRESA_TELEFONO"),
+            ["empresa_direccion"]= Environment.GetEnvironmentVariable("EMPRESA_DIRECCION"),
+            ["empresa_ciudad"]   = Environment.GetEnvironmentVariable("EMPRESA_CIUDAD"),
+            ["empresa_cp"]       = Environment.GetEnvironmentVariable("EMPRESA_CP"),
+            ["empresa_email"]    = Environment.GetEnvironmentVariable("EMPRESA_EMAIL"),
+            ["empresa_url_publica"] = Environment.GetEnvironmentVariable("EMPRESA_URL_PUBLICA"),
+            ["empresa_url_portal"]  = Environment.GetEnvironmentVariable("EMPRESA_URL_PORTAL"),
             ["twilio_account_sid"]  = Environment.GetEnvironmentVariable("TWILIO_ACCOUNT_SID"),
             ["twilio_auth_token"]   = Environment.GetEnvironmentVariable("TWILIO_AUTH_TOKEN"),
             ["twilio_whatsapp_from"]= Environment.GetEnvironmentVariable("TWILIO_WHATSAPP_FROM"),
@@ -375,12 +642,11 @@ public static class DbMigrator
         };
 
         const string sql = "UPDATE configuracion SET valor = @Valor WHERE clave = @Clave";
-
         foreach (var (clave, valor) in vars)
         {
             if (string.IsNullOrEmpty(valor)) continue;
             try { await conn.ExecuteAsync(sql, new { Clave = clave, Valor = valor }); }
-            catch (Exception ex) { logger?.LogError(ex, "[DbMigrator] Error sync env var {Clave}", clave); }
+            catch (Exception ex) { logger?.LogError(ex, "[EnvSync] Error {Clave}", clave); }
         }
     }
 }

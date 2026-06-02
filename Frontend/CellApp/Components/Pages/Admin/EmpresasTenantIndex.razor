@@ -224,18 +224,27 @@ else
         if ((_nuevo.AdminPassword?.Length ?? 0) < 6)        { _error = "La contraseña debe tener al menos 6 caracteres."; return; }
 
         _guardando = true;
-        var (ok, msg, _) = await Svc.CreateAsync(_nuevo);
-        _guardando = false;
-
-        if (ok)
+        try
         {
-            Notif.Success($"Empresa '{_nuevo.Nombre}' creada. Admin: {_nuevo.AdminUsername}");
-            CerrarModal();
-            await CargarAsync();
+            var (ok, msg, _) = await Svc.CreateAsync(_nuevo);
+            if (ok)
+            {
+                Notif.Success($"Empresa '{_nuevo.Nombre}' creada. Admin: {_nuevo.AdminUsername}");
+                CerrarModal();
+                await CargarAsync();
+            }
+            else
+            {
+                _error = string.IsNullOrEmpty(msg) ? "Error desconocido al crear la empresa." : msg;
+            }
         }
-        else
+        catch (Exception ex)
         {
-            _error = msg;
+            _error = $"Error inesperado: {ex.Message}";
+        }
+        finally
+        {
+            _guardando = false;
         }
     }
 

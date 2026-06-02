@@ -13,8 +13,8 @@ public interface ITenantProvisioningService
 
 public class TenantProvisioningService : ITenantProvisioningService
 {
-    private readonly DbConnectionFactory        _db;
-    private readonly IEmpresaTenantRepository   _empresaRepo;
+    private readonly DbConnectionFactory       _db;
+    private readonly IEmpresaTenantRepository  _empresaRepo;
     private readonly ILogger<TenantProvisioningService> _log;
 
     public TenantProvisioningService(
@@ -29,28 +29,26 @@ public class TenantProvisioningService : ITenantProvisioningService
 
     public async Task<(bool ok, string msg, EmpresaTenantDto? empresa)> CrearEmpresaAsync(CreateEmpresaTenantDto dto)
     {
-        // Generar schema name único a partir del nombre (alfanumérico, minúsculas)
         var schemaBase = GenerarSchemaName(dto.Nombre);
         var schema     = await EnsureUniqueSchemaAsync(schemaBase);
 
-        using var conn = _db.CreateMasterConnection();
-
         try
         {
-            // 1. Crear schema en PostgreSQL
-            await conn.ExecuteAsync($"CREATE SCHEMA IF NOT EXISTS \"{schema}\"");
+            // ── 1. Crear schema ───────────────────────────────────
+            using var connSchema = _db.CreateMasterConnection();
+            await connSchema.ExecuteAsync($"CREATE SCHEMA IF NOT EXISTS \"{schema}\"");
             _log.LogInformation("[Tenant] Schema '{Schema}' creado", schema);
 
-            // 2. Ejecutar migraciones de tablas en el nuevo schema
-            await conn.ExecuteAsync($"SET search_path = \"{schema}\", public");
-            await DbMigrator.RunTenantTablesAsync(conn, _log);
-            await DbMigrator.SeedConfigDefaultAsync(conn, dto.Nombre, _log);
+            // ── 2. Crear tablas en el nuevo schema ────────────────
+            // Usamos una NUEVA conexión con search_path ya ajustado
+            using var connTenant = _db.CreateConnectionForSchema(schema);
+            await DbMigrator.RunTenantTablesAsync(connTenant, _log);
+            await DbMigrator.SeedConfigDefaultAsync(connTenant, dto.Nombre, _log);
             _log.LogInformation("[Tenant] Tablas migradas en schema '{Schema}'", schema);
 
-            // 3. Volver a public para operaciones maestras
-            await conn.ExecuteAsync("SET search_path = public");
+            // ── 3. Registrar empresa en tabla maestra (public) ────
+            using var connMaster = _db.CreateMasterConnection();
 
-            // 4. Registrar empresa en tabla maestra
             var empresa = new EmpresaTenant
             {
                 Nombre        = dto.Nombre,
@@ -60,11 +58,11 @@ public class TenantProvisioningService : ITenantProvisioningService
                 FechaCreacion = DateTime.UtcNow,
             };
             empresa.Id = await _empresaRepo.CreateAsync(empresa);
-            _log.LogInformation("[Tenant] Empresa '{Nombre}' registrada con id={Id}", dto.Nombre, empresa.Id);
+            _log.LogInformation("[Tenant] Empresa '{Nombre}' registrada id={Id}", dto.Nombre, empresa.Id);
 
-            // 5. Crear usuario administrador ligado a esta empresa
+            // ── 4. Crear usuario administrador ────────────────────
             var hash = BCrypt.Net.BCrypt.HashPassword(dto.AdminPassword);
-            await conn.ExecuteAsync(@"
+            await connMaster.ExecuteAsync(@"
                 INSERT INTO public.usuarios
                     (nombre, username, email, password_hash, rol, activo, empresa_id, schema_name, fecha_creacion)
                 VALUES
@@ -80,7 +78,7 @@ public class TenantProvisioningService : ITenantProvisioningService
                 });
             _log.LogInformation("[Tenant] Admin '{Username}' creado para empresa {Id}", dto.AdminUsername, empresa.Id);
 
-            var dto2 = new EmpresaTenantDto
+            return (true, "Empresa creada correctamente.", new EmpresaTenantDto
             {
                 Id            = empresa.Id,
                 Nombre        = empresa.Nombre,
@@ -88,22 +86,28 @@ public class TenantProvisioningService : ITenantProvisioningService
                 EmailContacto = empresa.EmailContacto,
                 Activa        = empresa.Activa,
                 FechaCreacion = empresa.FechaCreacion,
-            };
-            return (true, "Empresa creada correctamente.", dto2);
+            });
         }
         catch (Exception ex)
         {
             _log.LogError(ex, "[Tenant] Error creando empresa '{Nombre}'", dto.Nombre);
 
-            // Intentar limpiar schema en caso de error
-            try { await conn.ExecuteAsync($"SET search_path = public; DROP SCHEMA IF EXISTS \"{schema}\" CASCADE"); }
-            catch { }
+            // Intentar limpiar el schema en caso de error parcial
+            try
+            {
+                using var connClean = _db.CreateMasterConnection();
+                await connClean.ExecuteAsync($"DROP SCHEMA IF EXISTS \"{schema}\" CASCADE");
+            }
+            catch (Exception cleanEx)
+            {
+                _log.LogWarning(cleanEx, "[Tenant] No se pudo limpiar schema '{Schema}'", schema);
+            }
 
             return (false, $"Error al crear la empresa: {ex.Message}", null);
         }
     }
 
-    // ── Helpers ──────────────────────────────────────────────────
+    // ── Helpers ──────────────────────────────────────────────────────
     private static string GenerarSchemaName(string nombre)
     {
         var normalized = new string(nombre
@@ -122,7 +126,7 @@ public class TenantProvisioningService : ITenantProvisioningService
 
     private async Task<string> EnsureUniqueSchemaAsync(string schemaBase)
     {
-        var todas = await _empresaRepo.GetAllAsync();
+        var todas   = await _empresaRepo.GetAllAsync();
         var schemas = todas.Select(e => e.SchemaName).ToHashSet();
 
         var schema = schemaBase;

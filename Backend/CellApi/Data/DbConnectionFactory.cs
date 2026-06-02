@@ -46,6 +46,19 @@ public class DbConnectionFactory
         return conn;
     }
 
+    /// <summary>
+    /// Conexión con search_path fijo a un schema concreto (para provisioning de nuevos tenants).
+    /// </summary>
+    public IDbConnection CreateConnectionForSchema(string schema)
+    {
+        var conn = new NpgsqlConnection(_connectionString);
+        conn.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = $"SET search_path = \"{schema}\", public";
+        cmd.ExecuteNonQuery();
+        return conn;
+    }
+
     private string? ObtenerSchema()
     {
         return _http.HttpContext?.User?.FindFirst("schema")?.Value;
