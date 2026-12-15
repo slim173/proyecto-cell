@@ -6,30 +6,30 @@
 @inject IJSRuntime JS
 @inject AuthStateService AuthState
 
-<PageTitle>Productos — CellShop</PageTitle>
+<PageTitle>@L["Productos — CellShop"]</PageTitle>
 
 <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <h4><i class="fas fa-box me-2 text-primary"></i>Productos</h4>
+    <h4><i class="fas fa-box me-2 text-primary"></i>@L["Productos"]</h4>
     <div class="d-flex gap-2 align-items-center flex-wrap">
         @if (_seleccionados.Any())
         {
             <select class="form-select form-select-sm" @bind="_formatoEtiqueta" style="width:auto">
-                <option value="50x30">50×30 mm</option>
-                <option value="40x20">40×20 mm</option>
-                <option value="30x20">30×20 mm</option>
+                <option value="50x30">@L["50×30 mm"]</option>
+                <option value="40x20">@L["40×20 mm"]</option>
+                <option value="30x20">@L["30×20 mm"]</option>
             </select>
             <button class="btn btn-sm btn-success" @onclick="ImprimirEtiquetas" disabled="@_imprimiendo">
                 @if (_imprimiendo) { <span class="spinner-border spinner-border-sm me-1"></span> }
-                <i class="fas fa-tags me-1"></i>Etiquetas (@_seleccionados.Count)
+                <i class="fas fa-tags me-1"></i>@L.F("Etiquetas ({0})", _seleccionados.Count)
             </button>
         }
         <button class="btn btn-outline-success btn-sm" @onclick="ExportarCsv">
-            <i class="fas fa-file-csv me-1"></i>Exportar CSV
+            <i class="fas fa-file-csv me-1"></i>@L["Exportar CSV"]
         </button>
         @if (AuthState.IsAdmin)
         {
             <a href="/productos/nuevo" class="btn btn-primary btn-sm">
-                <i class="fas fa-plus me-1"></i>Nuevo producto
+                <i class="fas fa-plus me-1"></i>@L["Nuevo producto"]
             </a>
         }
     </div>
@@ -41,24 +41,24 @@
             <div class="col-md-5">
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-search"></i></span>
-                    <input class="form-control" placeholder="Buscar por código o nombre..."
+                    <input class="form-control" placeholder="@L["Buscar por código o nombre..."]"
                            @bind="_busqueda" @bind:event="oninput" />
                 </div>
             </div>
             <div class="col-md-3">
                 <select class="form-select" @bind="_filtroActivo" @bind:after="CargarAsync">
-                    <option value="true">Solo activos</option>
-                    <option value="false">Todos</option>
+                    <option value="true">@L["Solo activos"]</option>
+                    <option value="false">@L["Todos"]</option>
                 </select>
             </div>
             <div class="col-md-2">
                 <div class="form-check">
                     <input class="form-check-input" type="checkbox" @bind="_soloStockBajo" id="chkStock" />
-                    <label class="form-check-label text-danger" for="chkStock">Stock bajo</label>
+                    <label class="form-check-label text-danger" for="chkStock">@L["Stock bajo"]</label>
                 </div>
             </div>
             <div class="col-md-2 text-end">
-                <small class="text-muted">@ProductosFiltrados.Count() productos</small>
+                <small class="text-muted">@L.F("{0} productos", ProductosFiltrados.Count())</small>
             </div>
         </div>
     </div>
@@ -78,9 +78,9 @@
                                    @onchange="ToggleTodos"
                                    checked="@(ProductosFiltrados.Any() && _seleccionados.Count >= ProductosFiltrados.Count())" />
                         </th>
-                        <th>Código</th><th>Nombre</th><th>Categoría</th>
-                        <th class="text-end">Precio venta</th><th class="text-end">Costo</th>
-                        <th class="text-center">Stock</th><th class="text-center">Mín.</th><th></th>
+                        <th>@L["Código"]</th><th>@L["Nombre"]</th><th>@L["Categoría"]</th>
+                        <th class="text-end">@L["Precio venta"]</th><th class="text-end">@L["Costo"]</th>
+                        <th class="text-center">@L["Stock"]</th><th class="text-center">@L["Mín."]</th><th></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -92,30 +92,30 @@
                                        checked="@_seleccionados.Contains(p.Id)"
                                        @onchange="e => ToggleSeleccion(p.Id, (bool)(e.Value ?? false))" />
                             </td>
-                            <td><code>@(p.Codigo ?? "—")</code></td>
+                            <td><code>@L.T(p.Codigo ?? "—")</code></td>
                             <td>
-                                <div class="fw-semibold">@p.Nombre</div>
+                                <div class="fw-semibold">@L.T(p.Nombre)</div>
                                 @if (!string.IsNullOrEmpty(p.Descripcion))
                                 {
-                                    <small class="text-muted">@p.Descripcion[..Math.Min(50, p.Descripcion.Length)]</small>
+                                    <small class="text-muted">@L.T(p.Descripcion[..Math.Min(50, p.Descripcion.Length)])</small>
                                 }
                             </td>
-                            <td><span class="badge bg-light text-dark border">@(p.CategoriaNombre ?? "—")</span></td>
-                            <td class="text-end fw-semibold">@p.PrecioVenta.ToString("N2") €</td>
-                            <td class="text-end">@p.Costo.ToString("N2") €</td>
+                            <td><span class="badge bg-light text-dark border">@L.T(p.CategoriaNombre ?? "—")</span></td>
+                            <td class="text-end fw-semibold">@L.T(p.PrecioVenta.ToString("N2")) €</td>
+                            <td class="text-end">@L.T(p.Costo.ToString("N2")) €</td>
                             <td class="text-center">
-                                <span class="badge @(p.StockBajo ? "bg-danger" : "bg-success")">@p.Stock</span>
+                                <span class="badge @(p.StockBajo ? "bg-danger" : "bg-success")">@L.T(p.Stock)</span>
                             </td>
-                            <td class="text-center text-muted">@p.StockMinimo</td>
+                            <td class="text-center text-muted">@L.T(p.StockMinimo)</td>
                             <td>
                                 <div class="d-flex gap-1 justify-content-end">
                                     @if (AuthState.IsAdmin)
                                     {
-                                        <a href="/productos/@p.Id/editar" class="btn btn-sm btn-outline-primary" title="Editar">
+                                        <a href="/productos/@p.Id/editar" class="btn btn-sm btn-outline-primary" title="@L["Editar"]">
                                             <i class="fas fa-edit"></i>
                                         </a>
                                     }
-                                    <button class="btn btn-sm btn-outline-secondary" title="Ajustar stock"
+                                    <button class="btn btn-sm btn-outline-secondary" title="@L["Ajustar stock"]"
                                             @onclick="() => AbrirAjusteStock(p)">
                                         <i class="fas fa-boxes"></i>
                                     </button>
@@ -125,7 +125,7 @@
                     }
                     @if (!ProductosFiltrados.Any())
                     {
-                        <tr><td colspan="9" class="text-center text-muted py-4">No se encontraron productos.</td></tr>
+                        <tr><td colspan="9" class="text-center text-muted py-4">@L["No se encontraron productos."]</td></tr>
                     }
                 </tbody>
             </table>
@@ -140,29 +140,29 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title"><i class="fas fa-boxes me-2"></i>Ajustar stock</h5>
+                    <h5 class="modal-title"><i class="fas fa-boxes me-2"></i>@L["Ajustar stock"]</h5>
                     <button type="button" class="btn-close" @onclick="CerrarAjuste"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="text-muted mb-3">Producto: <strong>@_productoAjuste.Nombre</strong></p>
+                    <p class="text-muted mb-3">@L["Producto:"] <strong>@L.T(_productoAjuste.Nombre)</strong></p>
                     <div class="mb-3">
-                        <label class="form-label">Stock actual</label>
+                        <label class="form-label">@L["Stock actual"]</label>
                         <input class="form-control" value="@_productoAjuste.Stock" disabled />
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Nuevo stock <span class="text-danger">*</span></label>
+                        <label class="form-label">@L["Nuevo stock"] <span class="text-danger">*</span></label>
                         <input class="form-control" type="number" min="0" @bind="_nuevoStock" />
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Observaciones</label>
-                        <input class="form-control" @bind="_ajusteObs" placeholder="Motivo del ajuste..." />
+                        <label class="form-label">@L["Observaciones"]</label>
+                        <input class="form-control" @bind="_ajusteObs" placeholder="@L["Motivo del ajuste..."]" />
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button class="btn btn-secondary" @onclick="CerrarAjuste">Cancelar</button>
+                    <button class="btn btn-secondary" @onclick="CerrarAjuste">@L["Cancelar"]</button>
                     <button class="btn btn-primary" @onclick="GuardarAjuste" disabled="@_ajustando">
                         @if (_ajustando) { <span class="spinner-border spinner-border-sm me-1"></span> }
-                        Guardar
+                        @L["Guardar"]
                     </button>
                 </div>
             </div>

@@ -11,6 +11,13 @@ public class UsuarioApiService
     public async Task<PerfilDto?> GetPerfilAsync() =>
         (await RespuestaApi.LeerAsync<PerfilDto>(() => _http.GetAsync("api/usuarios/perfil"))).data;
 
+    /// <summary>Guarda el idioma del usuario; null = usar el de la empresa.</summary>
+    public async Task<bool> SetIdiomaAsync(string? idioma)
+    {
+        try { return (await _http.PutAsJsonAsync("api/usuarios/perfil/idioma", new { Idioma = idioma })).IsSuccessStatusCode; }
+        catch { return false; }
+    }
+
     public async Task<(bool ok, string msg)> UpdatePerfilAsync(UpdatePerfilDto dto)
     {
         var (ok, msg, _) = await RespuestaApi.LeerAsync<PerfilDto>(() => _http.PutAsJsonAsync("api/usuarios/perfil", dto));

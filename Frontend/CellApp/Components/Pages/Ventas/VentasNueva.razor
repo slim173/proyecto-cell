@@ -7,12 +7,12 @@
 @inject NotificacionService Notif
 @inject EmpresaApiService EmpresaSvc
 
-<PageTitle>Nueva venta — CellShop</PageTitle>
+<PageTitle>@L["Nueva venta — CellShop"]</PageTitle>
 
 <div class="page-header d-flex justify-content-between align-items-center">
-    <h4><i class="fas fa-cash-register me-2 text-primary"></i>Nueva venta</h4>
+    <h4><i class="fas fa-cash-register me-2 text-primary"></i>@L["Nueva venta"]</h4>
     <a href="/ventas" class="btn btn-outline-secondary btn-sm">
-        <i class="fas fa-arrow-left me-1"></i>Volver
+        <i class="fas fa-arrow-left me-1"></i>@L["Volver"]
     </a>
 </div>
 
@@ -21,28 +21,28 @@
     <div class="col-lg-8">
         <!-- Cliente -->
         <div class="card shadow-sm mb-3">
-            <div class="card-header"><i class="fas fa-user me-2"></i>Cliente</div>
+            <div class="card-header"><i class="fas fa-user me-2"></i>@L["Cliente"]</div>
             <div class="card-body">
                 <div class="row g-2">
                     <div class="col-md-8">
                         <select class="form-select" @bind="_dto.ClienteId">
-                            <option value="0">— Seleccionar cliente —</option>
+                            <option value="0">@L["— Seleccionar cliente —"]</option>
                             @foreach (var c in _clientes)
                             {
-                                <option value="@c.Id">@c.NombreCompleto — @c.Email</option>
+                                <option value="@c.Id">@L.T(c.NombreCompleto) — @L.T(c.Email)</option>
                             }
                         </select>
                     </div>
                     <div class="col-md-4">
                         <select class="form-select" @bind="_dto.MetodoPago">
-                            <option value="efectivo">Efectivo</option>
-                            <option value="tarjeta">Tarjeta</option>
-                            <option value="transferencia">Transferencia</option>
-                            <option value="bizum">Bizum</option>
+                            <option value="efectivo">@L["Efectivo"]</option>
+                            <option value="tarjeta">@L["Tarjeta"]</option>
+                            <option value="transferencia">@L["Transferencia"]</option>
+                            <option value="bizum">@L["Bizum"]</option>
                         </select>
                     </div>
                     <div class="col-12">
-                        <input class="form-control" placeholder="Observaciones (opcional)" @bind="_dto.Observaciones" />
+                        <input class="form-control" placeholder="@L["Observaciones (opcional)"]" @bind="_dto.Observaciones" />
                     </div>
                 </div>
             </div>
@@ -51,19 +51,19 @@
         <!-- Líneas de venta -->
         <div class="card shadow-sm">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <span><i class="fas fa-list me-2"></i>Líneas de venta</span>
+                <span><i class="fas fa-list me-2"></i>@L["Líneas de venta"]</span>
                 <button class="btn btn-sm btn-outline-primary" @onclick="AgregarLinea">
-                    <i class="fas fa-plus me-1"></i>Agregar línea
+                    <i class="fas fa-plus me-1"></i>@L["Agregar línea"]
                 </button>
             </div>
             <div class="card-body p-0">
                 <table class="table table-borderless align-middle mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th style="width:35%">Producto / Descripción</th>
-                            <th style="width:15%">Cant.</th>
-                            <th style="width:20%">Precio unit.</th>
-                            <th style="width:20%">Subtotal</th>
+                            <th style="width:35%">@L["Producto / Descripción"]</th>
+                            <th style="width:15%">@L["Cant."]</th>
+                            <th style="width:20%">@L["Precio unit."]</th>
+                            <th style="width:20%">@L["Subtotal"]</th>
                             <th style="width:10%"></th>
                         </tr>
                     </thead>
@@ -74,15 +74,15 @@
                                 <td>
                                     <select class="form-select form-select-sm mb-1"
                                             @onchange="e => OnProductoChange(e, linea)">
-                                        <option value="0">— Línea libre —</option>
+                                        <option value="0">@L["— Línea libre —"]</option>
                                         @foreach (var p in _productos)
                                         {
                                             <option value="@p.Id" selected="@(linea.ProductoId == p.Id)">
-                                                @p.Nombre (@p.PrecioVenta.ToString("N2") €)
+                                                @L.T(p.Nombre) (@L.T(p.PrecioVenta.ToString("N2")) €)
                                             </option>
                                         }
                                     </select>
-                                    <input class="form-control form-control-sm" placeholder="Descripción"
+                                    <input class="form-control form-control-sm" placeholder="@L["Descripción"]"
                                            @bind="linea.Descripcion" />
                                 </td>
                                 <td>
@@ -96,7 +96,7 @@
                                         <span class="input-group-text">€</span>
                                     </div>
                                 </td>
-                                <td class="fw-semibold text-end">@linea.Subtotal.ToString("N2") €</td>
+                                <td class="fw-semibold text-end">@L.T(linea.Subtotal.ToString("N2")) €</td>
                                 <td class="text-center">
                                     <button class="btn btn-sm btn-outline-danger" @onclick="() => QuitarLinea(i)">
                                         <i class="fas fa-trash"></i>
@@ -121,17 +121,17 @@
     <!-- Columna derecha: resumen y totales -->
     <div class="col-lg-4">
         <div class="card shadow-sm position-sticky" style="top:20px;">
-            <div class="card-header"><i class="fas fa-receipt me-2"></i>Resumen</div>
+            <div class="card-header"><i class="fas fa-receipt me-2"></i>@L["Resumen"]</div>
             <div class="card-body">
                 <div class="d-flex justify-content-between mb-2">
-                    <span class="text-muted">Subtotal líneas</span>
-                    <span>@SubtotalLineas.ToString("N2") €</span>
+                    <span class="text-muted">@L["Subtotal líneas"]</span>
+                    <span>@L.T(SubtotalLineas.ToString("N2")) €</span>
                 </div>
 
                 <!-- Descuento -->
                 <div class="mb-2 p-2 bg-light rounded-2">
                     <div class="d-flex justify-content-between align-items-center mb-1">
-                        <small class="text-muted fw-semibold">Descuento</small>
+                        <small class="text-muted fw-semibold">@L["Descuento"]</small>
                         <div class="btn-group btn-group-sm">
                             <button type="button"
                                     class="btn btn-sm @(_dto.TipoDescuento=="importe"?"btn-secondary":"btn-outline-secondary")"
@@ -144,34 +144,34 @@
                     <div class="input-group input-group-sm">
                         <input class="form-control text-end" type="number" step="0.01" min="0"
                                @bind="_dto.Descuento" />
-                        <span class="input-group-text">@(_dto.TipoDescuento == "porcentaje" ? "%" : "€")</span>
+                        <span class="input-group-text">@L.T(_dto.TipoDescuento == "porcentaje" ? "%" : "€")</span>
                     </div>
                     @if (DescuentoReal > 0)
                     {
                         <div class="d-flex justify-content-between text-danger small mt-1">
-                            <span>Ahorro</span>
+                            <span>@L["Ahorro"]</span>
                             <span>-@DescuentoReal.ToString("N2") €</span>
                         </div>
                     }
                 </div>
 
                 <div class="d-flex justify-content-between mb-2">
-                    <span class="text-muted">Base imponible</span>
-                    <span>@BaseImponible.ToString("N2") €</span>
+                    <span class="text-muted">@L["Base imponible"]</span>
+                    <span>@L.T(BaseImponible.ToString("N2")) €</span>
                 </div>
                 <div class="d-flex justify-content-between mb-2">
-                    <span class="text-muted">IVA (@_iva.ToString("0.##")%)</span>
-                    <span>@ImporteIva.ToString("N2") €</span>
+                    <span class="text-muted">@L.F("IVA ({0}%)", _iva.ToString("0.##"))</span>
+                    <span>@L.T(ImporteIva.ToString("N2")) €</span>
                 </div>
                 <hr />
                 <div class="d-flex justify-content-between mb-3">
-                    <span class="fw-bold fs-5">TOTAL</span>
-                    <span class="fw-bold fs-5 text-primary">@Total.ToString("N2") €</span>
+                    <span class="fw-bold fs-5">@L["TOTAL"]</span>
+                    <span class="fw-bold fs-5 text-primary">@L.T(Total.ToString("N2")) €</span>
                 </div>
 
                 @if (!string.IsNullOrEmpty(_error))
                 {
-                    <div class="alert alert-danger py-2 small">@_error</div>
+                    <div class="alert alert-danger py-2 small">@L.T(_error)</div>
                 }
 
                 <button class="btn btn-primary w-100" @onclick="Confirmar" disabled="@_guardando">
@@ -179,9 +179,9 @@
                     {
                         <span class="spinner-border spinner-border-sm me-2"></span>
                     }
-                    <i class="fas fa-check-circle me-2"></i>Confirmar venta
+                    <i class="fas fa-check-circle me-2"></i>@L["Confirmar venta"]
                 </button>
-                <a href="/ventas" class="btn btn-outline-secondary w-100 mt-2">Cancelar</a>
+                <a href="/ventas" class="btn btn-outline-secondary w-100 mt-2">@L["Cancelar"]</a>
             </div>
         </div>
     </div>

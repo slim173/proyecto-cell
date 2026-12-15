@@ -5,17 +5,17 @@
 @inject NotificacionService Notif
 @inject IJSRuntime JS
 
-<PageTitle>Reparaciones — CellShop</PageTitle>
+<PageTitle>@L["Reparaciones — CellShop"]</PageTitle>
 
 <div class="page-header d-flex justify-content-between align-items-center">
-    <h4><i class="fas fa-tools me-2 text-primary"></i>Reparaciones</h4>
+    <h4><i class="fas fa-tools me-2 text-primary"></i>@L["Reparaciones"]</h4>
     <div class="d-flex gap-2">
         <button class="btn btn-outline-success btn-sm" @onclick="ExportarCsv" disabled="@_exportando">
             @if (_exportando) { <span class="spinner-border spinner-border-sm me-1"></span> }
-            <i class="fas fa-file-csv me-1"></i>Exportar CSV
+            <i class="fas fa-file-csv me-1"></i>@L["Exportar CSV"]
         </button>
         <a href="/reparaciones/nueva" class="btn btn-primary btn-sm">
-            <i class="fas fa-plus me-1"></i>Nueva orden
+            <i class="fas fa-plus me-1"></i>@L["Nueva orden"]
         </a>
     </div>
 </div>
@@ -25,7 +25,7 @@
     <div class="card-body py-2">
         <div class="row g-2 align-items-center">
             <div class="col-md-4">
-                <input class="form-control form-control-sm" placeholder="Buscar por cliente, dispositivo, orden..."
+                <input class="form-control form-control-sm" placeholder="@L["Buscar por cliente, dispositivo, orden..."]"
                        @bind="_busqueda" @bind:event="oninput" />
             </div>
             <div class="col-auto">
@@ -33,17 +33,17 @@
                 {
                     <button class="btn btn-sm me-1 @((_filtroEstado == e) ? "btn-primary" : "btn-outline-secondary")"
                             @onclick="() => { _filtroEstado = _filtroEstado == e ? null : e; }">
-                        @EstadoLabel(e)
+                        @L.T(EstadoLabel(e))
                     </button>
                 }
             </div>
             <div class="col-auto ms-auto">
                 <select class="form-select form-select-sm" @bind="_filtroPrioridad">
-                    <option value="">Todas las prioridades</option>
-                    <option value="urgente">Urgente</option>
-                    <option value="alta">Alta</option>
-                    <option value="normal">Normal</option>
-                    <option value="baja">Baja</option>
+                    <option value="">@L["Todas las prioridades"]</option>
+                    <option value="urgente">@L["Urgente"]</option>
+                    <option value="alta">@L["Alta"]</option>
+                    <option value="normal">@L["Normal"]</option>
+                    <option value="baja">@L["Baja"]</option>
                 </select>
             </div>
         </div>
@@ -59,7 +59,7 @@
     {
         <div class="text-center text-muted py-5">
             <i class="fas fa-tools fa-3x mb-3 opacity-25"></i>
-            <p>No hay reparaciones que coincidan con los filtros.</p>
+            <p>@L["No hay reparaciones que coincidan con los filtros."]</p>
         </div>
     }
     else
@@ -69,14 +69,14 @@
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th>N° Orden</th>
-                            <th>Cliente</th>
-                            <th>Dispositivo</th>
-                            <th>Estado</th>
-                            <th>Prioridad</th>
-                            <th>Recepción</th>
-                            <th>Entrega est.</th>
-                            <th>Total</th>
+                            <th>@L["N° Orden"]</th>
+                            <th>@L["Cliente"]</th>
+                            <th>@L["Dispositivo"]</th>
+                            <th>@L["Estado"]</th>
+                            <th>@L["Prioridad"]</th>
+                            <th>@L["Recepción"]</th>
+                            <th>@L["Entrega est."]</th>
+                            <th>@L["Total"]</th>
                             <th></th>
                         </tr>
                     </thead>
@@ -84,27 +84,27 @@
                         @foreach (var r in lista)
                         {
                             <tr class="@PrioridadRowClass(r.Prioridad)">
-                                <td><strong>@r.NumeroOrden</strong></td>
-                                <td>@r.ClienteNombreCompleto</td>
+                                <td><strong>@L.T(r.NumeroOrden)</strong></td>
+                                <td>@L.T(r.ClienteNombreCompleto)</td>
                                 <td>
-                                    <div>@r.Dispositivo</div>
+                                    <div>@L.T(r.Dispositivo)</div>
                                     @if (!string.IsNullOrEmpty(r.Marca) || !string.IsNullOrEmpty(r.Modelo))
                                     {
-                                        <small class="text-muted">@r.Marca @r.Modelo</small>
+                                        <small class="text-muted">@L.T(r.Marca) @L.T(r.Modelo)</small>
                                     }
                                 </td>
                                 <td>
-                                    <span class="badge bg-@EstadoColor(r.Estado)">@EstadoLabel(r.Estado)</span>
+                                    <span class="badge bg-@EstadoColor(r.Estado)">@L.T(EstadoLabel(r.Estado))</span>
                                 </td>
                                 <td>
-                                    <span class="badge bg-@PrioridadColor(r.Prioridad)">@r.Prioridad</span>
+                                    <span class="badge bg-@PrioridadColor(r.Prioridad)">@L.T(r.Prioridad)</span>
                                 </td>
-                                <td><small>@r.FechaRecepcion.ToString("dd/MM/yyyy")</small></td>
+                                <td><small>@L.T(r.FechaRecepcion.ToString("dd/MM/yyyy"))</small></td>
                                 <td>
                                     @if (r.FechaEstimadaEntrega.HasValue)
                                     {
                                         <small class="@(r.FechaEstimadaEntrega < DateTime.Now && r.Estado != "entregado" ? "text-danger fw-semibold" : "")">
-                                            @r.FechaEstimadaEntrega.Value.ToString("dd/MM/yyyy")
+                                            @L.T(r.FechaEstimadaEntrega.Value.ToString("dd/MM/yyyy"))
                                         </small>
                                     }
                                     else { <small class="text-muted">—</small> }
@@ -112,11 +112,11 @@
                                 <td class="text-end">
                                     @if (r.Total.HasValue)
                                     {
-                                        <strong>@r.Total.Value.ToString("N2") €</strong>
+                                        <strong>@L.T(r.Total.Value.ToString("N2")) €</strong>
                                     }
                                     else if (r.PrecioEstimado.HasValue)
                                     {
-                                        <span class="text-muted">~@r.PrecioEstimado.Value.ToString("N2") €</span>
+                                        <span class="text-muted">~@L.T(r.PrecioEstimado.Value.ToString("N2")) €</span>
                                     }
                                     else { <span class="text-muted">—</span> }
                                 </td>
@@ -125,7 +125,7 @@
                                         @if (!string.IsNullOrEmpty(r.ClienteTelefono))
                                         {
                                             <WhatsAppBtn Telefono="@r.ClienteTelefono"
-                                                         Mensaje="@($"Hola {r.ClienteNombreCompleto}, te informamos sobre la orden {r.NumeroOrden} ({r.Dispositivo}). Estado actual: {EstadoLabel(r.Estado)}.")"
+                                                         Mensaje="@L.T($"Hola {r.ClienteNombreCompleto}, te informamos sobre la orden {r.NumeroOrden} ({r.Dispositivo}). Estado actual: {EstadoLabel(r.Estado)}.")"
                                                          Etiqueta="" />
                                         }
                                         <a href="/reparaciones/@r.Id" class="btn btn-sm btn-outline-primary">
@@ -139,7 +139,7 @@
                 </table>
             </div>
         </div>
-        <div class="text-muted small mt-2">@lista.Count resultado(s)</div>
+        <div class="text-muted small mt-2">@L.F("{0} resultado(s)", lista.Count)</div>
     }
 }
 

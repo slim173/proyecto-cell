@@ -1,23 +1,24 @@
 @page "/portal/reparacion/{Id:int}"
 @layout BlankLayout
 @inject HttpClient Http
+@inject AuthStateService AuthState
 @inject IConfiguration Config
 
-<PageTitle>Estado de tu reparación</PageTitle>
+<PageTitle>@L["Estado de tu reparación"]</PageTitle>
 
 <div class="portal-wrap">
     @if (_cargando)
     {
         <div class="portal-center">
             <div class="spinner-border text-primary" role="status"></div>
-            <p class="mt-3 text-muted">Cargando estado...</p>
+            <p class="mt-3 text-muted">@L["Cargando estado..."]</p>
         </div>
     }
     else if (_error != null)
     {
         <div class="portal-center">
             <i class="fas fa-exclamation-circle fa-3x text-danger mb-3"></i>
-            <p class="text-danger fw-semibold">@_error</p>
+            <p class="text-danger fw-semibold">@L.T(_error)</p>
         </div>
     }
     else if (_datos != null)
@@ -26,28 +27,28 @@
         <div class="portal-header text-center py-3 px-4">
             @if (!string.IsNullOrEmpty(_datos.EmpresaLogo))
             {
-                <img src="@(_apiBase + _datos.EmpresaLogo)" alt="Logo" style="max-height:50px;max-width:160px;object-fit:contain;" class="mb-1" />
+                <img src="@(_apiBase + _datos.EmpresaLogo)" alt="@L["Logo"]" style="max-height:50px;max-width:160px;object-fit:contain;" class="mb-1" />
             }
-            <div class="fw-bold fs-5">@_datos.EmpresaNombre</div>
+            <div class="fw-bold fs-5">@L.T(_datos.EmpresaNombre)</div>
             @if (!string.IsNullOrEmpty(_datos.EmpresaTelefono))
             {
                 <a href="tel:@_datos.EmpresaTelefono" class="small">
-                    <i class="fas fa-phone me-1"></i>@_datos.EmpresaTelefono
+                    <i class="fas fa-phone me-1"></i>@L.T(_datos.EmpresaTelefono)
                 </a>
             }
         </div>
 
         <!-- Número de orden -->
         <div class="text-center py-3 px-4 border-bottom">
-            <div class="text-muted small text-uppercase fw-semibold">Orden de reparación</div>
-            <div class="fw-bold fs-3 text-primary">@_datos.NumeroOrden</div>
-            <div class="text-muted small">@_datos.FechaRecepcion.ToString("dd/MM/yyyy")</div>
+            <div class="text-muted small text-uppercase fw-semibold">@L["Orden de reparación"]</div>
+            <div class="fw-bold fs-3 text-primary">@L.T(_datos.NumeroOrden)</div>
+            <div class="text-muted small">@L.T(_datos.FechaRecepcion.ToString("dd/MM/yyyy"))</div>
         </div>
 
         <!-- Estado actual -->
         <div class="text-center py-3 px-4">
             <span class="badge rounded-pill fs-6 px-4 py-2 bg-@_datos.EstadoColor">
-                @EstadoIcono(_datos.Estado) @_datos.EstadoLabel
+                @L.T(EstadoIcono(_datos.Estado)) @L.T(_datos.EstadoLabel)
             </span>
         </div>
 
@@ -64,9 +65,9 @@
                         <div class="portal-step @cls">
                             <div class="step-circle">
                                 @if (hecho) { <i class="fas fa-check"></i> }
-                                else { <span>@paso</span> }
+                                else { <span>@L.T(paso)</span> }
                             </div>
-                            <div class="step-label">@label</div>
+                            <div class="step-label">@L.T(label)</div>
                         </div>
                         @if (paso < 5) { <div class="step-line @(hecho ? "done" : "")"></div> }
                     }
@@ -76,24 +77,24 @@
 
         <!-- Dispositivo -->
         <div class="portal-card mx-4 mb-3">
-            <div class="portal-card-title"><i class="fas fa-mobile-alt me-2"></i>Dispositivo</div>
-            <div class="fw-semibold">@_datos.Dispositivo @_datos.Marca @_datos.Modelo</div>
-            <div class="text-muted small mt-1">@_datos.DescripcionFalla</div>
+            <div class="portal-card-title"><i class="fas fa-mobile-alt me-2"></i>@L["Dispositivo"]</div>
+            <div class="fw-semibold">@L.T(_datos.Dispositivo) @L.T(_datos.Marca) @L.T(_datos.Modelo)</div>
+            <div class="text-muted small mt-1">@L.T(_datos.DescripcionFalla)</div>
         </div>
 
         <!-- Solución / trabajo realizado -->
         @if (!string.IsNullOrEmpty(_datos.Solucion))
         {
             <div class="portal-card mx-4 mb-3">
-                <div class="portal-card-title"><i class="fas fa-tools me-2"></i>Trabajo realizado</div>
-                <div class="small">@_datos.Solucion</div>
+                <div class="portal-card-title"><i class="fas fa-tools me-2"></i>@L["Trabajo realizado"]</div>
+                <div class="small">@L.T(_datos.Solucion)</div>
             </div>
         }
         else if (!string.IsNullOrEmpty(_datos.Observaciones))
         {
             <div class="portal-card mx-4 mb-3">
-                <div class="portal-card-title"><i class="fas fa-comment-alt me-2"></i>Observaciones</div>
-                <div class="small">@_datos.Observaciones</div>
+                <div class="portal-card-title"><i class="fas fa-comment-alt me-2"></i>@L["Observaciones"]</div>
+                <div class="small">@L.T(_datos.Observaciones)</div>
             </div>
         }
 
@@ -101,14 +102,14 @@
         @if (_datos.Total.HasValue || _datos.PrecioEstimado.HasValue)
         {
             <div class="portal-card mx-4 mb-3">
-                <div class="portal-card-title"><i class="fas fa-euro-sign me-2"></i>Precio (IVA incluido)</div>
+                <div class="portal-card-title"><i class="fas fa-euro-sign me-2"></i>@L["Precio (IVA incluido)"]</div>
                 @if (_datos.Total.HasValue)
                 {
-                    <div class="fw-bold fs-4 text-success">@_datos.Total.Value.ToString("N2") €</div>
+                    <div class="fw-bold fs-4 text-success">@L.T(_datos.Total.Value.ToString("N2")) €</div>
                 }
                 else if (_datos.PrecioEstimado.HasValue)
                 {
-                    <div class="fw-semibold text-primary">@_datos.PrecioEstimado.Value.ToString("N2") € <span class="text-muted small">(estimado)</span></div>
+                    <div class="fw-semibold text-primary">@L.T(_datos.PrecioEstimado.Value.ToString("N2")) € <span class="text-muted small">@L["(estimado)"]</span></div>
                 }
             </div>
         }
@@ -117,15 +118,15 @@
         @if (_datos.FechaEntregaReal.HasValue)
         {
             <div class="portal-card mx-4 mb-3">
-                <div class="portal-card-title"><i class="fas fa-calendar-check me-2"></i>Entregado el</div>
-                <div class="fw-semibold">@_datos.FechaEntregaReal.Value.ToString("dd/MM/yyyy")</div>
+                <div class="portal-card-title"><i class="fas fa-calendar-check me-2"></i>@L["Entregado el"]</div>
+                <div class="fw-semibold">@L.T(_datos.FechaEntregaReal.Value.ToString("dd/MM/yyyy"))</div>
             </div>
         }
         else if (_datos.FechaEstimadaEntrega.HasValue)
         {
             <div class="portal-card mx-4 mb-3">
-                <div class="portal-card-title"><i class="fas fa-calendar me-2"></i>Fecha estimada de entrega</div>
-                <div class="fw-semibold">@_datos.FechaEstimadaEntrega.Value.ToString("dd/MM/yyyy")</div>
+                <div class="portal-card-title"><i class="fas fa-calendar me-2"></i>@L["Fecha estimada de entrega"]</div>
+                <div class="fw-semibold">@L.T(_datos.FechaEstimadaEntrega.Value.ToString("dd/MM/yyyy"))</div>
             </div>
         }
 
@@ -134,13 +135,13 @@
         {
             <div class="text-center px-4 pb-4 mt-2">
                 <a href="tel:@_datos.EmpresaTelefono" class="btn btn-success btn-lg w-100">
-                    <i class="fas fa-phone me-2"></i>Llamar a @_datos.EmpresaNombre
+                    <i class="fas fa-phone me-2"></i>@L.F("Llamar a {0}", _datos.EmpresaNombre)
                 </a>
             </div>
         }
 
         <div class="text-center pb-4 text-muted small">
-            Actualizado: @DateTime.Now.ToString("dd/MM/yyyy HH:mm")
+            @L.F("Actualizado: {0}", DateTime.Now.ToString("dd/MM/yyyy HH:mm"))
         </div>
     }
 </div>
@@ -175,7 +176,7 @@
         string DescripcionFalla, string? Solucion, string? Observaciones,
         DateTime FechaRecepcion, DateTime? FechaEstimadaEntrega, DateTime? FechaEntregaReal,
         decimal? PrecioEstimado, decimal? Total,
-        string EmpresaNombre, string EmpresaTelefono, string? EmpresaLogo);
+        string EmpresaNombre, string EmpresaTelefono, string? EmpresaLogo, string? Idioma = null);
 
     [SupplyParameterFromQuery(Name = "t")] public string? T { get; set; }
 
@@ -199,6 +200,8 @@
         try
         {
             _datos = await Http.GetFromJsonAsync<DatosPortal>($"api/portal/reparacion/{Id}?t={Uri.EscapeDataString(T ?? "")}");
+            // El cliente ve su reparación en el idioma de la tienda (un empleado con sesión, en el suyo)
+            if (_datos?.Idioma != null && !AuthState.IsAuthenticated) L.Cambiar(_datos.Idioma);
         }
         catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
         {

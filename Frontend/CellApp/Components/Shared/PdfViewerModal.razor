@@ -8,20 +8,20 @@
         <div style="flex:1;min-width:0;">
             <div style="font-size:.85rem;font-weight:600;
                         white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                @Titulo
+                @L.T(Titulo)
             </div>
             <div style="font-size:.75rem;opacity:.7;margin-top:2px;">
-                PDF listo — pulsa para abrir
+                @L["PDF listo — pulsa para abrir"]
             </div>
         </div>
         <a href="@PdfUrl" target="_blank" rel="noopener"
            class="btn btn-sm btn-primary flex-shrink-0"
            @onclick="Cerrar">
-            <i class="fas fa-external-link-alt me-1"></i>Abrir
+            <i class="fas fa-external-link-alt me-1"></i>@L["Abrir"]
         </a>
         <button class="btn btn-sm flex-shrink-0"
                 style="background:var(--surface-3);color:var(--text-2);border:none;"
-                @onclick="Cerrar" title="Cerrar">
+                @onclick="Cerrar" title="@L["Cerrar"]">
             <i class="fas fa-times"></i>
         </button>
     </div>

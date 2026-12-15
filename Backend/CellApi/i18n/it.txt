@@ -1,0 +1,156 @@
+# Documenti in italiano. Numero|testo (stessi numeri di es.txt).
+0001|Ordine d'acquisto {0}
+0002|Gentile fornitore {0},
+0003|In allegato l'ordine d'acquisto {0} del {1}.
+0004|Totale:
+0005|Resto a disposizione per qualsiasi chiarimento.
+0006|Fattura {0}
+0007|Gentile {0},
+0008|In allegato la fattura {0} del {1}.
+0009|{0} € (IVA {1}% inclusa)
+0010|Ordine di riparazione {0}
+0011|Totale da pagare:
+0012|{0} € (IVA inclusa)
+0013|Preventivo stimato:
+0014|In allegato l'ordine di riparazione {0} relativo al suo {1}.
+0015|Descrizione del guasto:
+0016|Per qualsiasi domanda non esiti a contattarci.
+0017|Cordiali saluti.
+0018|Scontrino di vendita {0}
+0019|In allegato lo scontrino della vendita {0} del {1}.
+0020|Grazie per il suo acquisto.
+0021|Grazie per aver scelto {0}
+0022|Ciao {nombre}! Abbiamo ricevuto il tuo {dispositivo}. Ordine n. {orden}.\n🔗 Stato: {link_portal}
+0023|Ciao {nombre}! Il tuo {dispositivo} è pronto. Ordine n. {orden} · {precio}€.\n🔗 Vedi stato: {link_portal}
+0024|Ciao {nombre}, il tuo {dispositivo} (Ordine n. {orden}) ti aspetta. Importo: {precio}€.\n🔗 Vedi stato: {link_portal}
+0025|FATTURA ANNULLATA
+0026|FATTURA
+0027|QR fiscale:
+0028|VERI*FACTU
+0029|Fattura verificabile sul sito dell'AEAT (Agenzia delle Entrate spagnola)
+0030|DATI DEL CLIENTE
+0031|Cod. fiscale/P. IVA: {0}
+0032|Descrizione
+0033|Q.tà
+0034|Prezzo IVA incl.
+0035|Totale IVA incl.
+0036|Imponibile:
+0037|IVA ({0}%):
+0038|TOTALE (IVA inclusa):
+0039|NOTE
+0040|Vedi fattura digitale
+0041|CLIENTE
+0042|Cod. fiscale: {0}
+0043|IVA {0}%:
+0044|TOTALE (IVA incl.):
+0045|ORDINE DI RIPARAZIONE
+0046|Tel: {0}
+0047|DISPOSITIVO
+0048|Tipo: {0}
+0049|Marca/Modello: {0} {1}
+0050|IMEI/N. serie: {0}
+0051|Stato: {0}
+0052|Priorità: {0}
+0053|Tecnico: {0}
+0054|Consegna prev.: {0}
+0055|STATO DEL DISPOSITIVO ALL'INGRESSO
+0056|Verifiche
+0057|Non eseguite
+0058|Danni preesistenti
+0059|Accessori consegnati
+0060|DESCRIZIONE DEL GUASTO
+0061|NOTE DEL TECNICO
+0062|Ricambio / Servizio
+0063|Prezzo unit.
+0064|Subtotale
+0065|TOTALE:
+0066|Prezzo stimato:
+0067|Firma del cliente
+0068|Firma del tecnico
+0069|CONDIZIONI DI RIPARAZIONE
+0070|CONDIZIONI DI RITIRO
+0071|Stato: {0}  |  Prio: {1}
+0072|STATO ALL'INGRESSO
+0073|Danni: {0}
+0074|Accessori: {0}
+0075|DESCRIZIONE
+0076|NOTE TECNICO
+0077|RICAMBI / SERVIZI
+0078|Imponibile:
+0079|PREVENTIVO:
+0080|Firma cliente
+0081|Firma tecnico
+0082|SCONTRINO DI VENDITA
+0083|Metodo di pagamento: {0}
+0084|Fattura: {0}
+0085|Sconto:
+0086|Note: {0}
+0087|Vedi scontrino digitale
+0088|Pagamento: {0}
+0089|ORDINE D'ACQUISTO
+0090|FORNITORE
+0091|Prodotto
+0092|Costo unit.
+0093|P. IVA: {0}
+0094|Data: {0}
+0095|Bagnato?
+0096|Nessun danno visibile
+0097|Nessuno
+0098|Ricevuto
+0099|Diagnosticato
+0100|In riparazione
+0101|Riparato
+0102|Consegnato
+0103|Non riparabile
+0104|La sua riparazione {0} è pronta per il ritiro — {1}
+0105|Il suo dispositivo è pronto, {0}
+0106|La sua riparazione {0} è stata completata e la aspetta nel nostro negozio.
+0107|Dispositivo:
+0108|Importo da pagare:
+0109|Orari: dal lunedì al venerdì 10:00–14:00 e 16:00–20:00
+0110|Telefono:
+0111|Cordiali saluti,
+0112|Totale: {0}€
+0113|Preventivo: {0}€
+0114|Vedi stato:
+0115|Ciao {0}, il tuo {1} {2} è pronto per il ritiro (Ordine: {3})
+0116|Schermo
+0117|Touch
+0118|Fotocamere
+0119|Altoparlante
+0120|Microfono
+0121|Ricarica
+0122|Tasti
+0123|Face ID / impronta
+0124|WiFi / dati
+0125|Colpi
+0126|Graffi
+0127|Vetro rotto
+0128|Telaio piegato
+0129|Cover
+0130|Caricatore
+0131|Scheda SIM
+0132|Scheda SD
+0133|Scatola
+0134|Sì
+0135|No
+0136|Non si sa
+0137|Funziona
+0138|Non funziona
+0139|Non verificabile
+0140|Smartphone
+0141|Tablet
+0142|Portatile
+0143|Computer
+0144|Console
+0145|Smartwatch
+0146|Altro
+0147|Alta
+0148|Normale
+0149|Bassa
+0150|Urgente
+0151|contanti
+0152|carta
+0153|bonifico
+0154|bizum
+0155|misto

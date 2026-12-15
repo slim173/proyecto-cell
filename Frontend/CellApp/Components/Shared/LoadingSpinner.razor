@@ -2,11 +2,11 @@
 {
     <div class="d-flex justify-content-center align-items-center py-5">
         <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Cargando...</span>
+            <span class="visually-hidden">@L["Cargando..."]</span>
         </div>
         @if (!string.IsNullOrEmpty(Texto))
         {
-            <span class="ms-3 text-muted">@Texto</span>
+            <span class="ms-3 text-muted">@L.T(Texto)</span>
         }
     </div>
 }

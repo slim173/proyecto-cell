@@ -16,6 +16,8 @@ public class AuthResponseDto
     public DateTime Expiration { get; set; }
     public string   Schema     { get; set; } = "public";
     public int?     EmpresaId  { get; set; }
+    public string?  Idioma        { get; set; }
+    public string   IdiomaEmpresa { get; set; } = "es";
 }
 
 public class UsuarioAdminDto
@@ -53,6 +55,7 @@ public class PerfilDto
     public string  Nombre            { get; set; } = string.Empty;
     public string? Email             { get; set; }
     public bool    TieneSmtpPassword { get; set; }
+    public string? Idioma            { get; set; }
 }
 
 public class UpdatePerfilDto
@@ -102,6 +105,8 @@ public class EmpresaDto
     public bool    TicketMostrarQr    { get; set; } = true;
     public string? LogoUrl            { get; set; }
     public string? UrlPublica         { get; set; }
+    public string  Idioma            { get; set; } = "es";
+    public string? Pais              { get; set; }
     public string? UrlPortal          { get; set; }
 }
 
@@ -141,6 +146,8 @@ public class UpdateEmpresaDto
     public string? ClausulaRecogida   { get; set; }
     public bool    TicketMostrarQr    { get; set; } = true;
     public string? UrlPublica         { get; set; }
+    public string  Idioma            { get; set; } = "es";
+    public string? Pais              { get; set; }
     public string? UrlPortal          { get; set; }
 }
 
@@ -793,6 +800,8 @@ public class EmpresaTenantDto
 
 public class CreateEmpresaTenantDto
 {
+    public string? Pais          { get; set; } = "ES";
+    public string  Idioma        { get; set; } = "es";
     public string  Nombre        { get; set; } = "";
     public string  AdminUsername { get; set; } = "";
     public string  AdminPassword { get; set; } = "";

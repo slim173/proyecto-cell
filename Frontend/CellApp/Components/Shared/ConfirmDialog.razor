@@ -5,16 +5,16 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">
-                        <i class="fas fa-question-circle text-warning me-2"></i>@Titulo
+                        <i class="fas fa-question-circle text-warning me-2"></i>@L.T(Titulo)
                     </h5>
                 </div>
-                <div class="modal-body">@Mensaje</div>
+                <div class="modal-body">@L.T(Mensaje)</div>
                 <div class="modal-footer">
                     <button class="btn btn-secondary" @onclick="Cancelar">
-                        <i class="fas fa-times me-1"></i>Cancelar
+                        <i class="fas fa-times me-1"></i>@L["Cancelar"]
                     </button>
                     <button class="btn btn-danger" @onclick="Confirmar">
-                        <i class="fas fa-check me-1"></i>Confirmar
+                        <i class="fas fa-check me-1"></i>@L["Confirmar"]
                     </button>
                 </div>
             </div>

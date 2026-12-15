@@ -56,6 +56,8 @@ public class ConfiguracionController : ControllerBase
         dto.Nombre        = (dto.Nombre ?? "").Trim();
         dto.Cif           = L(dto.Cif)?.ToUpperInvariant().Replace(" ", "").Replace("-", "");
         dto.Email         = L(dto.Email);
+        dto.Idioma        = L(dto.Idioma)?.ToLowerInvariant() ?? Textos.PorDefecto;
+        dto.Pais          = L(dto.Pais)?.ToUpperInvariant();
         dto.SmtpUsuario   = L(dto.SmtpUsuario);
         dto.SmtpFromName  = L(dto.SmtpFromName);
         dto.SmtpFromEmail = L(dto.SmtpFromEmail);
@@ -69,6 +71,9 @@ public class ConfiguracionController : ControllerBase
         if (dto.IvaPorcentaje is < 0 or > 100)              errores.Add("El IVA debe estar entre 0 y 100.");
         if (dto.SmtpPuerto is < 1 or > 65535)               errores.Add("El puerto SMTP no es válido (normalmente 587 o 465).");
         if (dto.RecordatorioDias is < 1 or > 365)           errores.Add("Los días del recordatorio deben estar entre 1 y 365.");
+        if (!Textos.Disponibles.Contains(dto.Idioma ?? ""))    errores.Add("Idioma no disponible.");
+        if (dto.Pais != null && !System.Text.RegularExpressions.Regex.IsMatch(dto.Pais, "^[A-Z]{2}$"))
+                                                            errores.Add("País no válido.");
         if (dto.TicketFormato is not ("a4" or "ticket_80mm" or "ticket_58mm"))
                                                             errores.Add("Formato de impresión no válido.");
         // El usuario SMTP no se valida: algunos servidores usan un nombre que no es un email
@@ -113,7 +118,22 @@ public class ConfiguracionController : ControllerBase
             ["ticket_mostrar_qr"]         = dto.TicketMostrarQr.ToString().ToLower(),
             ["empresa_url_publica"]       = dto.UrlPublica       ?? "",
             ["empresa_url_portal"]        = dto.UrlPortal        ?? "",
+            ["idioma"]                    = dto.Idioma!,
+            ["empresa_pais"]              = dto.Pais             ?? "",
         };
+
+        // Al cambiar de idioma, los textos de ejemplo que nadie ha tocado pasan al idioma nuevo
+        var anterior       = await _repo.GetAllAsync();
+        var idiomaAnterior = Textos.Normalizar(anterior.GetValueOrDefault("idioma"));
+        if (idiomaAnterior != dto.Idioma)
+        {
+            static string Igualar(string s) => s.Replace("\r\n", "\n").Trim();
+            var viejos = Textos.TextosDeEjemplo(idiomaAnterior, anterior.GetValueOrDefault("empresa_nombre", dto.Nombre));
+            var nuevos = Textos.TextosDeEjemplo(dto.Idioma, dto.Nombre);
+            foreach (var (clave, viejo) in viejos)
+                if (valores.TryGetValue(clave, out var actual) && Igualar(actual) == Igualar(viejo))
+                    valores[clave] = nuevos[clave];
+        }
 
         if (!string.IsNullOrWhiteSpace(dto.SmtpPassword))
             valores["smtp_password"] = dto.SmtpPassword;
@@ -121,6 +141,7 @@ public class ConfiguracionController : ControllerBase
             valores["twilio_auth_token"] = dto.TwilioAuthToken;
 
         await _repo.SetMultipleAsync(valores);
+        Textos.OlvidarIdiomaDeEmpresa(HttpContext.RequestServices);
         var cfg = await _repo.GetAllAsync();
         return Ok(ApiResponse<EmpresaDto>.Ok(MapToDto(cfg), "Configuración guardada correctamente."));
     }
@@ -195,7 +216,8 @@ public class ConfiguracionController : ControllerBase
             email    = cfg.GetValueOrDefault("empresa_email",    ""),
             web      = cfg.GetValueOrDefault("empresa_web",      ""),
             ciudad   = cfg.GetValueOrDefault("empresa_ciudad",   ""),
-            logoUrl  = cfg.GetValueOrDefault("empresa_logo",     "")
+            logoUrl  = cfg.GetValueOrDefault("empresa_logo",     ""),
+            idioma   = Textos.Normalizar(cfg.GetValueOrDefault("idioma"))
         }));
     }
 
@@ -229,6 +251,8 @@ public class ConfiguracionController : ControllerBase
         return new EmpresaDto
         {
             Nombre           = cfg.GetValueOrDefault("empresa_nombre",    "CellShop"),
+            Idioma           = Textos.Normalizar(cfg.GetValueOrDefault("idioma")),
+            Pais             = cfg.GetValueOrDefault("empresa_pais", ""),
             Cif              = cfg.GetValueOrDefault("empresa_cif",       ""),
             Direccion        = cfg.GetValueOrDefault("empresa_direccion", ""),
             Ciudad           = cfg.GetValueOrDefault("empresa_ciudad",    ""),
@@ -303,6 +327,10 @@ public class EmpresaDto
     public string? LogoUrl            { get; set; }
     public string? UrlPublica         { get; set; }
     public string? UrlPortal          { get; set; }
+    /// <summary>Idioma de los documentos y del portal del cliente, y el inicial de los usuarios.</summary>
+    public string? Idioma             { get; set; } = "es";
+    /// <summary>Código ISO del país (ES, FR, MA…).</summary>
+    public string? Pais               { get; set; }
 }
 
 public class UpdateEmpresaDto
@@ -340,4 +368,8 @@ public class UpdateEmpresaDto
     public bool    TicketMostrarQr    { get; set; } = true;
     public string? UrlPublica         { get; set; }
     public string? UrlPortal          { get; set; }
+    /// <summary>Idioma de los documentos y del portal del cliente, y el inicial de los usuarios.</summary>
+    public string? Idioma             { get; set; } = "es";
+    /// <summary>Código ISO del país (ES, FR, MA…).</summary>
+    public string? Pais               { get; set; }
 }

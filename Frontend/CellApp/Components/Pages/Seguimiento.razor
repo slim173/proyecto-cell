@@ -6,26 +6,26 @@
 @inject NavigationManager Nav
 @layout CellApp.Components.Layout.BlankLayout
 
-<PageTitle>Seguimiento de Reparación — CellShop</PageTitle>
+<PageTitle>@L["Seguimiento de Reparación — CellShop"]</PageTitle>
 
 <div class="seguimiento-bg min-vh-100 d-flex align-items-center justify-content-center py-4">
     <div class="container" style="max-width:600px">
 
         <div class="text-center mb-4">
             <div class="display-6 fw-bold text-primary">
-                <i class="fas fa-tools me-2"></i>CellShop
+                <i class="fas fa-tools me-2"></i>@L["CellShop"]
             </div>
-            <p class="text-muted">Seguimiento de reparación</p>
+            <p class="text-muted">@L["Seguimiento de reparación"]</p>
         </div>
 
         @if (!_buscado)
         {
             <div class="card shadow-sm border-0 rounded-4 p-4">
-                <h5 class="fw-bold mb-3">Consulta tu reparación</h5>
+                <h5 class="fw-bold mb-3">@L["Consulta tu reparación"]</h5>
                 <div class="input-group input-group-lg">
                     <input @bind="_numero" @bind:event="oninput" @onkeydown="OnKeyDown"
                            class="form-control rounded-start-4"
-                           placeholder="Ej: R-20260001" maxlength="20" />
+                           placeholder="@L["Ej: R-20260001"]" maxlength="20" />
                     <button class="btn btn-primary rounded-end-4 px-4"
                             @onclick="Buscar" disabled="@_cargando">
                         @if (_cargando) { <span class="spinner-border spinner-border-sm"></span> }
@@ -35,7 +35,7 @@
                 @if (_error != null)
                 {
                     <div class="alert alert-danger mt-3 mb-0 rounded-3">
-                        <i class="fas fa-exclamation-circle me-1"></i>@_error
+                        <i class="fas fa-exclamation-circle me-1"></i>@L.T(_error)
                     </div>
                 }
             </div>
@@ -45,11 +45,11 @@
             <div class="card shadow-sm border-0 rounded-4 p-4 mb-3">
                 <div class="d-flex justify-content-between align-items-start mb-3">
                     <div>
-                        <h5 class="fw-bold mb-0">@_data.NumeroOrden</h5>
-                        <small class="text-muted">@_data.Dispositivo</small>
+                        <h5 class="fw-bold mb-0">@L.T(_data.NumeroOrden)</h5>
+                        <small class="text-muted">@L.T(_data.Dispositivo)</small>
                     </div>
                     <span class="badge rounded-pill fs-6 @EstadoBadge(_data.Estado)">
-                        @_data.EstadoLabel
+                        @L.T(_data.EstadoLabel)
                     </span>
                 </div>
 
@@ -69,9 +69,9 @@
                                     @(i <= _data.PasoActual ? "bg-primary text-white border-primary" : "bg-light text-muted")"
                                      style="width:32px;height:32px;font-size:12px">
                                     @if (i < _data.PasoActual) { <i class="fas fa-check"></i> }
-                                    else { <span>@(i+1)</span> }
+                                    else { <span>@L.T(i+1)</span> }
                                 </div>
-                                <div class="text-muted" style="font-size:10px">@PasoLabel(paso)</div>
+                                <div class="text-muted" style="font-size:10px">@L.T(PasoLabel(paso))</div>
                             </div>
                         }
                     </div>
@@ -80,7 +80,7 @@
                 {
                     <div class="alert alert-warning rounded-3">
                         <i class="fas fa-times-circle me-1"></i>
-                        Lo sentimos, este dispositivo no ha podido ser reparado.
+                        @L["Lo sentimos, este dispositivo no ha podido ser reparado."]
                     </div>
                 }
 
@@ -89,34 +89,34 @@
                 <div class="row g-2 small text-muted">
                     <div class="col-6">
                         <i class="fas fa-calendar me-1"></i>
-                        Recibido: <strong>@_data.FechaRecepcion.ToString("dd/MM/yyyy")</strong>
+                        @L["Recibido:"] <strong>@L.T(_data.FechaRecepcion.ToString("dd/MM/yyyy"))</strong>
                     </div>
                     @if (_data.FechaEntrega.HasValue)
                     {
                         <div class="col-6">
                             <i class="fas fa-clock me-1"></i>
-                            Entrega est.: <strong>@_data.FechaEntrega.Value.ToString("dd/MM/yyyy")</strong>
+                            @L["Entrega est.:"] <strong>@L.T(_data.FechaEntrega.Value.ToString("dd/MM/yyyy"))</strong>
                         </div>
                     }
                     @if (_data.Presupuesto.HasValue)
                     {
                         <div class="col-6">
                             <i class="fas fa-euro-sign me-1"></i>
-                            Presupuesto: <strong>@_data.Presupuesto.Value.ToString("F2") €</strong>
+                            @L["Presupuesto:"] <strong>@L.T(_data.Presupuesto.Value.ToString("F2")) €</strong>
                         </div>
                     }
                     @if (_data.Total.HasValue)
                     {
                         <div class="col-6">
                             <i class="fas fa-receipt me-1"></i>
-                            Total: <strong class="text-success">@_data.Total.Value.ToString("F2") €</strong>
+                            @L["Total:"] <strong class="text-success">@L.T(_data.Total.Value.ToString("F2")) €</strong>
                         </div>
                     }
                     @if (!string.IsNullOrEmpty(_data.Solucion))
                     {
                         <div class="col-12 mt-2">
                             <i class="fas fa-wrench me-1"></i>
-                            <strong>Solución:</strong> @_data.Solucion
+                            <strong>@L["Solución:"]</strong> @L.T(_data.Solucion)
                         </div>
                     }
                 </div>
@@ -124,7 +124,7 @@
 
             <button class="btn btn-outline-secondary w-100 rounded-3"
                     @onclick="() => { _buscado = false; _data = null; _numero = string.Empty; }">
-                <i class="fas fa-search me-1"></i>Consultar otra orden
+                <i class="fas fa-search me-1"></i>@L["Consultar otra orden"]
             </button>
         }
     </div>

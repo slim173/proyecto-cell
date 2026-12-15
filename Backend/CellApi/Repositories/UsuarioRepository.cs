@@ -81,6 +81,26 @@ public class UsuarioRepository : IUsuarioRepository
             new { u.Id, u.Nombre, u.Email, u.Rol, u.Activo, u.PasswordHash, ContextoPeticion.Schema });
     }
 
+    public async Task SetIdiomaAsync(string username, string? idioma)
+    {
+        using var conn = _db.CreateMasterConnection();
+        await conn.ExecuteAsync("UPDATE public.usuarios SET idioma = @Idioma WHERE username = @Username",
+            new { Idioma = idioma, Username = username });
+    }
+
+    /// <summary>Idioma configurado en una empresa (clave "idioma" de su configuración).</summary>
+    public async Task<string> GetIdiomaEmpresaAsync(string schema)
+    {
+        if (!ContextoPeticion.EsSchemaValido(schema)) return "es";
+        using var conn = _db.CreateMasterConnection();
+        try
+        {
+            return await conn.ExecuteScalarAsync<string?>(
+                $"SELECT valor FROM \"{schema}\".configuracion WHERE clave = 'idioma'") ?? "es";
+        }
+        catch { return "es"; }
+    }
+
     public async Task UpdatePerfilAsync(string username, string nombre, string? email, string? passwordHash)
     {
         using var conn = _db.CreateMasterConnection();

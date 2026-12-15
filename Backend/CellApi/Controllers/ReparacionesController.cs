@@ -1,3 +1,4 @@
+using static CellApi.Services.Textos;
 using CellApi.DTOs;
 using CellApi.Models;
 using CellApi.Repositories;
@@ -200,21 +201,20 @@ public class ReparacionesController : ControllerBase
 
         var pdfBytes = await _pdf.GenerarOrdenReparacionPdfAsync(rep);
         var nombre   = $"Orden_{rep.NumeroOrden.Replace("/", "-")}.pdf";
-        var asunto   = $"Orden de reparación {rep.NumeroOrden}";
+        var asunto   = F("Orden de reparación {0}", rep.NumeroOrden);
         var lineaPrecio = rep.Total.HasValue
-            ? $"<p><strong>Total a pagar:</strong> {rep.Total:F2} € (IVA incluido)</p>"
+            ? $"<p><strong>{T("Total a pagar:")}</strong> {F("{0} € (IVA incluido)", rep.Total.Value.ToString("F2"))}</p>"
             : rep.PrecioEstimado.HasValue
-                ? $"<p><strong>Presupuesto estimado:</strong> {rep.PrecioEstimado:F2} €</p>"
+                ? $"<p><strong>{T("Presupuesto estimado:")}</strong> {rep.PrecioEstimado:F2} €</p>"
                 : "";
 
         var cuerpo = $@"
-            <p>Estimado/a {rep.ClienteNombreCompleto},</p>
-            <p>Adjunto encontrará la orden de reparación <strong>{rep.NumeroOrden}</strong>
-               correspondiente a su <strong>{rep.Dispositivo} {rep.Marca} {rep.Modelo}</strong>.</p>
-            <p><strong>Descripción de la falla:</strong> {rep.DescripcionFalla}</p>
+            <p>{F("Estimado/a {0},", rep.ClienteNombreCompleto)}</p>
+            <p>{F("Adjunto encontrará la orden de reparación {0} correspondiente a su {1}.", $"<strong>{rep.NumeroOrden}</strong>", $"<strong>{T(rep.Dispositivo)} {rep.Marca} {rep.Modelo}</strong>")}</p>
+            <p><strong>{T("Descripción de la falla:")}</strong> {rep.DescripcionFalla}</p>
             {lineaPrecio}
-            <p>Cualquier consulta, no dude en contactarnos.</p>
-            <p>Un saludo.</p>";
+            <p>{T("Cualquier consulta, no dude en contactarnos.")}</p>
+            <p>{T("Un saludo.")}</p>";
 
         if (await _email.SendAsync(dest, asunto, cuerpo, "orden_reparacion", "reparacion", id, pdfBytes, nombre) is { } error)
             return StatusCode(502, ApiResponse.Fail($"Email no enviado. {error}"));

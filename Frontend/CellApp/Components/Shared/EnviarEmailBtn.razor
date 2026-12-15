@@ -2,9 +2,9 @@
 <div class="d-inline-flex align-items-center align-middle gap-1">
     @if (!_expandido)
     {
-        <button class="btn btn-outline-info btn-sm" @onclick="Expandir" title="Enviar por email"
+        <button class="btn btn-outline-info btn-sm" @onclick="Expandir" title="@L["Enviar por email"]"
                 disabled="@Enviando">
-            <i class="fas fa-envelope me-1"></i>Email
+            <i class="fas fa-envelope me-1"></i>@L["Email"]
         </button>
     }
     else

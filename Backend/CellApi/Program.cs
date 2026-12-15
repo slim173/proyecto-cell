@@ -42,6 +42,10 @@ DefaultTypeMap.MatchNamesWithUnderscores = true;
 
 // ── QuestPDF: licencia Community (gratuita) ──────────────────────
 QuestPDF.Settings.License = LicenseType.Community;
+// Fuente con letras árabes para los documentos en árabe (los contenedores Linux no traen fuentes)
+foreach (var ttf in Directory.Exists(Path.Combine(AppContext.BaseDirectory, "Fonts"))
+             ? Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "Fonts"), "*.ttf") : [])
+    using (var f = File.OpenRead(ttf)) QuestPDF.Drawing.FontManager.RegisterFont(f);
 
 // ── Configuración local (fuera de git): contraseña de la BD en desarrollo ──
 builder.Configuration
@@ -238,6 +242,8 @@ app.Use(async (ctx, next) =>
         ContextoPeticion.Schema  = ctx.User.FindFirst("schema")?.Value ?? ContextoPeticion.SchemaRaiz;
         ContextoPeticion.Usuario = ctx.User.Identity.Name ?? "sistema";
     }
+    // Documentos y emails en el idioma de la empresa
+    Textos.Usar(await Textos.IdiomaDeEmpresaAsync(ctx.RequestServices));
     await next();
 });
 app.UseAuthorization();

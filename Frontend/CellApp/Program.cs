@@ -26,6 +26,11 @@ builder.Services.AddRazorComponents()
 // ── Auth State (scoped por circuit Blazor) ───────────────────────
 builder.Services.AddScoped<AuthStateService>();
 
+// ── Idiomas: textos traducidos (compartidos) e idioma de cada sesión ─
+builder.Services.AddSingleton<Traducciones>();
+builder.Services.AddScoped<IdiomaService>();
+builder.Services.AddScoped<Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler, CulturaCircuitHandler>();
+
 // ── Auth Header Handler (agrega JWT a peticiones HTTP) ───────────
 builder.Services.AddScoped<AuthHeaderHandler>();
 

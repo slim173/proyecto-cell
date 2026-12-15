@@ -1,3 +1,4 @@
+using static CellApi.Services.Textos;
 using CellApi.DTOs;
 using CellApi.Security;
 using CellApi.Services;
@@ -108,13 +109,13 @@ public class FacturasController : ControllerBase
         catch { return BadRequest(ApiResponse.Fail("El PDF de esta factura no está disponible todavía.")); }
 
         var nombre = $"Factura_{factura.NumeroFactura.Replace("/", "-")}.pdf";
-        var asunto = $"Factura {factura.NumeroFactura}";
+        // En el idioma de la empresa (lo fija el middleware de Program.cs)
+        var asunto = F("Factura {0}", factura.NumeroFactura);
         var cuerpo = $@"
-            <p>Estimado/a {factura.ClienteNombreCompleto},</p>
-            <p>Adjunto encontrará la factura <strong>{factura.NumeroFactura}</strong>
-               de fecha {factura.FechaEmision:dd/MM/yyyy}.</p>
-            <p><strong>Total:</strong> {factura.Total:F2} € (IVA {factura.PorcentajeIva:0}% incluido)</p>
-            <p>Quedo a su disposición para cualquier consulta.</p>";
+            <p>{F("Estimado/a {0},", factura.ClienteNombreCompleto)}</p>
+            <p>{F("Adjunto encontrará la factura {0} de fecha {1}.", $"<strong>{factura.NumeroFactura}</strong>", factura.FechaEmision.ToString("dd/MM/yyyy"))}</p>
+            <p><strong>{T("Total:")}</strong> {F("{0} € (IVA {1}% incluido)", factura.Total.ToString("F2"), factura.PorcentajeIva.ToString("0"))}</p>
+            <p>{T("Quedo a su disposición para cualquier consulta.")}</p>";
 
         if (await _email.SendAsync(dest, asunto, cuerpo, "factura", "factura", id, pdfBytes, nombre) is { } error)
             return StatusCode(502, ApiResponse.Fail($"Email no enviado. {error}"));

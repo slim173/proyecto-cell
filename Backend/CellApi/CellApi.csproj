@@ -27,6 +27,12 @@
     <PackageReference Include="ZXing.Net" Version="0.16.9" />
   </ItemGroup>
 
+  <!-- Traducciones de los documentos y letra árabe para los PDF -->
+  <ItemGroup>
+    <None Include="i18n\*.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="Fonts\*.ttf" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <!-- Configuración de cada equipo, con contraseñas: está en .gitignore y no se publica -->
   <ItemGroup>
     <Content Update="appsettings.Local.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />

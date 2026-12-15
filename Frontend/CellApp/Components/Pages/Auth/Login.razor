@@ -5,7 +5,7 @@
 @inject AuthStateService AuthState
 @inject NavigationManager Nav
 
-<PageTitle>Iniciar sesión — CellShop ERP</PageTitle>
+<PageTitle>@L["Iniciar sesión — CellShop ERP"]</PageTitle>
 
 <style>
 .lp-root {
@@ -183,24 +183,24 @@
     <div class="lp-left">
         <div>
             <div class="lp-brand-icon"><i class="fas fa-mobile-alt"></i></div>
-            <div class="lp-title">CellShop<br /><span>ERP</span></div>
-            <div class="lp-subtitle">Sistema integral de gestión para tiendas de telefonía y reparación.</div>
+            <div class="lp-title">@L["CellShop"]<br /><span>@L["ERP"]</span></div>
+            <div class="lp-subtitle">@L["Sistema integral de gestión para tiendas de telefonía y reparación."]</div>
             <div class="lp-features">
                 <div class="lp-feature">
                     <div class="lp-feature-dot"><i class="fas fa-tools"></i></div>
-                    Gestión de reparaciones y garantías
+                    @L["Gestión de reparaciones y garantías"]
                 </div>
                 <div class="lp-feature">
                     <div class="lp-feature-dot"><i class="fas fa-cash-register"></i></div>
-                    Ventas, caja y facturación
+                    @L["Ventas, caja y facturación"]
                 </div>
                 <div class="lp-feature">
                     <div class="lp-feature-dot"><i class="fas fa-boxes"></i></div>
-                    Inventario y alertas de stock
+                    @L["Inventario y alertas de stock"]
                 </div>
                 <div class="lp-feature">
                     <div class="lp-feature-dot"><i class="fas fa-chart-line"></i></div>
-                    Dashboard con KPIs en tiempo real
+                    @L["Dashboard con KPIs en tiempo real"]
                 </div>
             </div>
         </div>
@@ -209,21 +209,24 @@
     <!-- Right form -->
     <div class="lp-right">
         <div class="lp-card">
+            <div class="d-flex justify-content-end gap-1 mb-2">
+                <SelectorIdioma Compacto="true" />
+            </div>
             <div class="lp-card-header">
                 <div class="lp-card-logo"><i class="fas fa-mobile-alt"></i></div>
-                <div class="lp-card-title">Bienvenido</div>
-                <div class="lp-card-sub">Inicia sesión en tu cuenta</div>
+                <div class="lp-card-title">@L["Bienvenido"]</div>
+                <div class="lp-card-sub">@L["Inicia sesión en tu cuenta"]</div>
             </div>
 
             <div style="margin-bottom:18px;">
-                <label class="lp-label"><i class="fas fa-user me-1" style="opacity:.6;"></i>Usuario</label>
-                <input class="lp-input" type="text" placeholder="Tu nombre de usuario"
+                <label class="lp-label"><i class="fas fa-user me-1" style="opacity:.6;"></i>@L["Usuario"]</label>
+                <input class="lp-input" type="text" placeholder="@L["Tu nombre de usuario"]"
                        @bind="_username" @onkeydown="OnKeyDown"
                        autocomplete="username" />
             </div>
 
             <div style="margin-bottom:22px;">
-                <label class="lp-label"><i class="fas fa-lock me-1" style="opacity:.6;"></i>Contraseña</label>
+                <label class="lp-label"><i class="fas fa-lock me-1" style="opacity:.6;"></i>@L["Contraseña"]</label>
                 <input class="lp-input" type="password" placeholder="••••••••"
                        @bind="_password" @onkeydown="OnKeyDown"
                        autocomplete="current-password" />
@@ -232,7 +235,7 @@
             @if (!string.IsNullOrEmpty(_error))
             {
                 <div class="lp-error">
-                    <i class="fas fa-exclamation-circle"></i>@_error
+                    <i class="fas fa-exclamation-circle"></i>@L.T(_error)
                 </div>
             }
 
@@ -240,12 +243,12 @@
                 @if (_cargando)
                 {
                     <span class="spinner-border spinner-border-sm"></span>
-                    <span>Verificando...</span>
+                    <span>@L["Verificando..."]</span>
                 }
                 else
                 {
                     <i class="fas fa-arrow-right-to-bracket"></i>
-                    <span>Iniciar sesión</span>
+                    <span>@L["Iniciar sesión"]</span>
                 }
             </button>
 
@@ -293,7 +296,9 @@
 
         if (ok && data != null)
         {
+            AuthState.SetIdiomas(data.Idioma, data.IdiomaEmpresa);
             AuthState.SetUser(data.Username, data.Nombre, data.Token, data.Rol, data.Schema, data.EmpresaId);
+            L.Cambiar(data.Idioma ?? data.IdiomaEmpresa);
             Nav.NavigateTo("/", forceLoad: false);
         }
         else

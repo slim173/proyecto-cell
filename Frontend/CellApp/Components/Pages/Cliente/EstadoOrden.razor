@@ -1,8 +1,9 @@
 @page "/cliente"
+@inject AuthStateService AuthState
 @layout CellApp.Components.Layout.BlankLayout
 @inject HttpClient Http
 
-<PageTitle>@_empresa.Nombre — Seguimiento de reparación</PageTitle>
+<PageTitle>@L.F("{0} — Seguimiento de reparación", _empresa.Nombre)</PageTitle>
 
 <style>
 .pg-c *, .pg-c *::before, .pg-c *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -421,11 +422,11 @@
 <nav class="c-nav">
     <a class="c-brand" href="/cliente">
         <div class="c-brand-ico"><i class="fas fa-stethoscope"></i></div>
-        <div class="c-brand-name">@_empresa.Nombre</div>
+        <div class="c-brand-name">@L.T(_empresa.Nombre)</div>
     </a>
     <div class="c-status">
         <span class="c-status-dot"></span>
-        Abierto ahora
+        @L["Abierto ahora"]
     </div>
 </nav>
 
@@ -439,22 +440,22 @@
     <div class="c-hero-inner">
         <div class="c-tag">
             <i class="fas fa-satellite-dish"></i>
-            Seguimiento en tiempo real
+            @L["Seguimiento en tiempo real"]
         </div>
 
         <h1>
-            ¿Cómo va<br />tu <span class="c-hi">reparación?</span>
+            @L["¿Cómo va"]<br />@L["tu"] <span class="c-hi">@L["reparación?"]</span>
         </h1>
         <p class="c-hero-sub">
-            Introduce tu número de orden y consulta el estado actualizado de tu dispositivo al instante.
+            @L["Introduce tu número de orden y consulta el estado actualizado de tu dispositivo al instante."]
         </p>
 
         <!-- BUSCADOR -->
         <div class="c-search">
-            <div class="c-search-lbl">número de orden</div>
+            <div class="c-search-lbl">@L["número de orden"]</div>
             <div class="c-search-row">
                 <input class="c-search-inp"
-                       placeholder="Ej: REP/2024/001"
+                       placeholder="@L["Ej: REP/2024/001"]"
                        @bind="_numero"
                        @bind:event="oninput"
                        @onkeydown="OnKeyDown"
@@ -469,21 +470,21 @@
                     {
                         <i class="fas fa-search"></i>
                     }
-                    <span>Consultar</span>
+                    <span>@L["Consultar"]</span>
                 </button>
             </div>
             @if (_error != null)
             {
                 <div class="c-warn">
-                    <i class="fas fa-exclamation-circle"></i> @_error
+                    <i class="fas fa-exclamation-circle"></i> @L.T(_error)
                 </div>
             }
         </div>
 
         <div class="c-trust">
-            <span class="c-trust-item"><i class="fas fa-lock"></i> Consulta segura y privada</span>
-            <span class="c-trust-item"><i class="fas fa-bolt"></i> Actualización en tiempo real</span>
-            <span class="c-trust-item"><i class="fas fa-shield-alt"></i> Garantía incluida</span>
+            <span class="c-trust-item"><i class="fas fa-lock"></i> @L["Consulta segura y privada"]</span>
+            <span class="c-trust-item"><i class="fas fa-bolt"></i> @L["Actualización en tiempo real"]</span>
+            <span class="c-trust-item"><i class="fas fa-shield-alt"></i> @L["Garantía incluida"]</span>
         </div>
     </div>
 </section>
@@ -497,12 +498,12 @@
             <!-- Cabecera -->
             <div class="c-res-head">
                 <div>
-                    <div class="c-res-order">@_resultado.NumeroOrden</div>
-                    <div class="c-res-device"><i class="fas fa-mobile-alt"></i>@_resultado.Dispositivo</div>
+                    <div class="c-res-order">@L.T(_resultado.NumeroOrden)</div>
+                    <div class="c-res-device"><i class="fas fa-mobile-alt"></i>@L.T(_resultado.Dispositivo)</div>
                 </div>
                 <span class="c-badge b-@_resultado.Estado">
                     <i class="@IconoEstado(_resultado.Estado)"></i>
-                    @_resultado.EstadoLabel
+                    @L.T(_resultado.EstadoLabel)
                 </span>
             </div>
 
@@ -530,8 +531,8 @@
                                     <div class="c-tl-line"></div>
                                 </div>
                                 <div class="c-tl-body">
-                                    <div class="c-tl-name">@label</div>
-                                    <div class="c-tl-desc">@desc</div>
+                                    <div class="c-tl-name">@L.T(label)</div>
+                                    <div class="c-tl-desc">@L.T(desc)</div>
                                 </div>
                             </div>
                         }
@@ -542,7 +543,7 @@
             {
                 <div class="c-no-rep">
                     <i class="fas fa-times-circle fa-lg"></i>
-                    <div><strong>Equipo no reparable.</strong> Pásate por la tienda para más información.</div>
+                    <div><strong>@L["Equipo no reparable."]</strong> @L["Pásate por la tienda para más información."]</div>
                 </div>
             }
 
@@ -551,50 +552,50 @@
                 @if (_resultado.FechaRecepcion.HasValue)
                 {
                     <div class="c-info-row">
-                        <span class="c-info-label"><i class="fas fa-calendar-plus"></i>Fecha de entrada</span>
-                        <span class="c-info-val">@_resultado.FechaRecepcion.Value.ToString("dd/MM/yyyy")</span>
+                        <span class="c-info-label"><i class="fas fa-calendar-plus"></i>@L["Fecha de entrada"]</span>
+                        <span class="c-info-val">@L.T(_resultado.FechaRecepcion.Value.ToString("dd/MM/yyyy"))</span>
                     </div>
                 }
                 @if (_resultado.FechaEntrega.HasValue)
                 {
                     <div class="c-info-row">
-                        <span class="c-info-label"><i class="fas fa-calendar-check"></i>Entrega estimada</span>
-                        <span class="c-info-val">@_resultado.FechaEntrega.Value.ToString("dd/MM/yyyy")</span>
+                        <span class="c-info-label"><i class="fas fa-calendar-check"></i>@L["Entrega estimada"]</span>
+                        <span class="c-info-val">@L.T(_resultado.FechaEntrega.Value.ToString("dd/MM/yyyy"))</span>
                     </div>
                 }
                 @if (_resultado.FechaEntregaReal.HasValue)
                 {
                     <div class="c-info-row">
-                        <span class="c-info-label"><i class="fas fa-handshake"></i>Entregado el</span>
-                        <span class="c-info-val">@_resultado.FechaEntregaReal.Value.ToString("dd/MM/yyyy")</span>
+                        <span class="c-info-label"><i class="fas fa-handshake"></i>@L["Entregado el"]</span>
+                        <span class="c-info-val">@L.T(_resultado.FechaEntregaReal.Value.ToString("dd/MM/yyyy"))</span>
                     </div>
                 }
                 @if (_resultado.Presupuesto.HasValue)
                 {
                     <div class="c-info-row">
-                        <span class="c-info-label"><i class="fas fa-file-invoice-dollar"></i>Presupuesto</span>
-                        <span class="c-info-val">@_resultado.Presupuesto.Value.ToString("N2") €</span>
+                        <span class="c-info-label"><i class="fas fa-file-invoice-dollar"></i>@L["Presupuesto"]</span>
+                        <span class="c-info-val">@L.T(_resultado.Presupuesto.Value.ToString("N2")) €</span>
                     </div>
                 }
                 @if (_resultado.Total.HasValue)
                 {
                     <div class="c-info-row">
-                        <span class="c-info-label"><i class="fas fa-receipt"></i>Total reparación</span>
-                        <span class="c-info-val total">@_resultado.Total.Value.ToString("N2") €</span>
+                        <span class="c-info-label"><i class="fas fa-receipt"></i>@L["Total reparación"]</span>
+                        <span class="c-info-val total">@L.T(_resultado.Total.Value.ToString("N2")) €</span>
                     </div>
                 }
                 @if (!string.IsNullOrWhiteSpace(_resultado.Solucion))
                 {
                     <div class="c-info-row" style="flex-direction:column;align-items:flex-start;gap:.4rem">
-                        <span class="c-info-label"><i class="fas fa-tools"></i>Solución aplicada</span>
-                        <span class="c-info-val">@_resultado.Solucion</span>
+                        <span class="c-info-label"><i class="fas fa-tools"></i>@L["Solución aplicada"]</span>
+                        <span class="c-info-val">@L.T(_resultado.Solucion)</span>
                     </div>
                 }
             </div>
 
             <div class="c-res-foot">
                 <i class="fas fa-shield-alt"></i>
-                Garantía de 3 meses en mano de obra y piezas
+                @L["Garantía de 3 meses en mano de obra y piezas"]
             </div>
         </div>
     </div>
@@ -605,74 +606,74 @@
 
     <!-- Stats -->
     <div class="c-stats">
-        <div class="c-stat"><div class="c-stat-n">+5.000</div><div class="c-stat-l">Reparaciones</div></div>
-        <div class="c-stat"><div class="c-stat-n">24h</div><div class="c-stat-l">Entrega media</div></div>
-        <div class="c-stat"><div class="c-stat-n">98%</div><div class="c-stat-l">Satisfacción</div></div>
-        <div class="c-stat"><div class="c-stat-n">3M</div><div class="c-stat-l">Garantía</div></div>
+        <div class="c-stat"><div class="c-stat-n">+5.000</div><div class="c-stat-l">@L["Reparaciones"]</div></div>
+        <div class="c-stat"><div class="c-stat-n">@L["24h"]</div><div class="c-stat-l">@L["Entrega media"]</div></div>
+        <div class="c-stat"><div class="c-stat-n">98%</div><div class="c-stat-l">@L["Satisfacción"]</div></div>
+        <div class="c-stat"><div class="c-stat-n">@L["3M"]</div><div class="c-stat-l">@L["Garantía"]</div></div>
     </div>
 
     <!-- Servicios -->
     <div class="c-sh" id="servicios">
-        <h2>Nuestros <em>servicios</em></h2>
-        <p>Todo lo que necesita tu dispositivo, con piezas de calidad y garantía incluida</p>
+        <h2>@L["Nuestros"] <em>@L["servicios"]</em></h2>
+        <p>@L["Todo lo que necesita tu dispositivo, con piezas de calidad y garantía incluida"]</p>
     </div>
     <div class="c-svcs">
-        <div class="c-svc"><div class="c-svc-i si1"><i class="fas fa-mobile-alt"></i></div><h6>Pantallas rotas</h6><p>Sustitución de pantallas originales para todos los modelos</p></div>
-        <div class="c-svc"><div class="c-svc-i si2"><i class="fas fa-battery-full"></i></div><h6>Cambio de batería</h6><p>Baterías de alta capacidad con instalación incluida</p></div>
-        <div class="c-svc"><div class="c-svc-i si3"><i class="fas fa-camera"></i></div><h6>Cámaras y sensores</h6><p>Cámaras traseras, frontales y módulo flash</p></div>
-        <div class="c-svc"><div class="c-svc-i si4"><i class="fas fa-laptop"></i></div><h6>Portátiles y tablets</h6><p>Diagnóstico, formateo, placas base y conectores</p></div>
-        <div class="c-svc"><div class="c-svc-i si5"><i class="fas fa-tint"></i></div><h6>Daños por agua</h6><p>Limpieza ultrasónica y recuperación de datos</p></div>
-        <div class="c-svc"><div class="c-svc-i si6"><i class="fas fa-hdd"></i></div><h6>Recuperación de datos</h6><p>Fotos, contactos y archivos importantes</p></div>
+        <div class="c-svc"><div class="c-svc-i si1"><i class="fas fa-mobile-alt"></i></div><h6>@L["Pantallas rotas"]</h6><p>@L["Sustitución de pantallas originales para todos los modelos"]</p></div>
+        <div class="c-svc"><div class="c-svc-i si2"><i class="fas fa-battery-full"></i></div><h6>@L["Cambio de batería"]</h6><p>@L["Baterías de alta capacidad con instalación incluida"]</p></div>
+        <div class="c-svc"><div class="c-svc-i si3"><i class="fas fa-camera"></i></div><h6>@L["Cámaras y sensores"]</h6><p>@L["Cámaras traseras, frontales y módulo flash"]</p></div>
+        <div class="c-svc"><div class="c-svc-i si4"><i class="fas fa-laptop"></i></div><h6>@L["Portátiles y tablets"]</h6><p>@L["Diagnóstico, formateo, placas base y conectores"]</p></div>
+        <div class="c-svc"><div class="c-svc-i si5"><i class="fas fa-tint"></i></div><h6>@L["Daños por agua"]</h6><p>@L["Limpieza ultrasónica y recuperación de datos"]</p></div>
+        <div class="c-svc"><div class="c-svc-i si6"><i class="fas fa-hdd"></i></div><h6>@L["Recuperación de datos"]</h6><p>@L["Fotos, contactos y archivos importantes"]</p></div>
     </div>
 
     <!-- Promo -->
     <div class="c-promo">
         <div class="c-promo-icon">🔧</div>
         <div class="c-promo-body">
-            <h3>¡Trae tu móvil hoy y llévalo reparado!</h3>
-            <p>Diagnóstico gratuito · Sin coste si no lo reparamos · Recogida a domicilio disponible</p>
+            <h3>@L["¡Trae tu móvil hoy y llévalo reparado!"]</h3>
+            <p>@L["Diagnóstico gratuito · Sin coste si no lo reparamos · Recogida a domicilio disponible"]</p>
         </div>
-        <div class="c-promo-pill">¡Diagnóstico GRATIS!</div>
+        <div class="c-promo-pill">@L["¡Diagnóstico GRATIS!"]</div>
     </div>
 
     <!-- Por qué -->
     <div class="c-sh">
-        <h2>¿Por qué <em>elegirnos?</em></h2>
-        <p>Técnicos certificados con más de 10 años de experiencia</p>
+        <h2>@L["¿Por qué"] <em>@L["elegirnos?"]</em></h2>
+        <p>@L["Técnicos certificados con más de 10 años de experiencia"]</p>
     </div>
     <div class="c-why">
-        <div class="c-why-c"><div class="c-why-n">01</div><div><h6>Garantía de 3 meses</h6><p>Mano de obra y piezas garantizadas en todas las reparaciones.</p></div></div>
-        <div class="c-why-c"><div class="c-why-n">02</div><div><h6>Piezas originales</h6><p>Componentes certificados para garantizar el mejor rendimiento.</p></div></div>
-        <div class="c-why-c"><div class="c-why-n">03</div><div><h6>Entrega en 24 horas</h6><p>La mayoría de reparaciones se realizan el mismo día.</p></div></div>
-        <div class="c-why-c"><div class="c-why-n">04</div><div><h6>Sin letra pequeña</h6><p>Solo pagas si aceptas el presupuesto. Sin sorpresas.</p></div></div>
+        <div class="c-why-c"><div class="c-why-n">01</div><div><h6>@L["Garantía de 3 meses"]</h6><p>@L["Mano de obra y piezas garantizadas en todas las reparaciones."]</p></div></div>
+        <div class="c-why-c"><div class="c-why-n">02</div><div><h6>@L["Piezas originales"]</h6><p>@L["Componentes certificados para garantizar el mejor rendimiento."]</p></div></div>
+        <div class="c-why-c"><div class="c-why-n">03</div><div><h6>@L["Entrega en 24 horas"]</h6><p>@L["La mayoría de reparaciones se realizan el mismo día."]</p></div></div>
+        <div class="c-why-c"><div class="c-why-n">04</div><div><h6>@L["Sin letra pequeña"]</h6><p>@L["Solo pagas si aceptas el presupuesto. Sin sorpresas."]</p></div></div>
     </div>
 
 </div>
 
 <!-- FOOTER -->
 <footer class="c-footer">
-    <div class="c-f-logo">@_empresa.Nombre</div>
-    <div class="c-f-sub">Tu tienda de confianza para móviles y reparaciones</div>
+    <div class="c-f-logo">@L.T(_empresa.Nombre)</div>
+    <div class="c-f-sub">@L["Tu tienda de confianza para móviles y reparaciones"]</div>
     <div class="c-f-links">
-        <a href="/cliente"><i class="fas fa-search"></i>Mi reparación</a>
+        <a href="/cliente"><i class="fas fa-search"></i>@L["Mi reparación"]</a>
         @if (!string.IsNullOrWhiteSpace(_empresa.Telefono))
         {
-            <a href="tel:@_empresa.Telefono"><i class="fas fa-phone"></i>Llámanos</a>
+            <a href="tel:@_empresa.Telefono"><i class="fas fa-phone"></i>@L["Llámanos"]</a>
         }
         @if (!string.IsNullOrWhiteSpace(_empresa.Email))
         {
-            <a href="mailto:@_empresa.Email"><i class="fas fa-envelope"></i>Escríbenos</a>
+            <a href="mailto:@_empresa.Email"><i class="fas fa-envelope"></i>@L["Escríbenos"]</a>
         }
-        <a href="#servicios"><i class="fas fa-tools"></i>Servicios</a>
+        <a href="#servicios"><i class="fas fa-tools"></i>@L["Servicios"]</a>
     </div>
-    <div class="c-f-copy">© @DateTime.Now.Year <span>@_empresa.Nombre</span> · Todos los derechos reservados</div>
+    <div class="c-f-copy">© @L.T(DateTime.Now.Year) <span>@L.T(_empresa.Nombre)</span> @L["· Todos los derechos reservados"]</div>
 </footer>
 
 <!-- BOTÓN WHATSAPP FLOTANTE -->
 @if (!string.IsNullOrWhiteSpace(_empresa.Telefono))
 {
     var waTel = new string(_empresa.Telefono.Where(c => char.IsDigit(c) || c == '+').ToArray()).TrimStart('+');
-    <a class="c-wa" href="https://wa.me/@waTel" target="_blank" title="Contáctanos por WhatsApp">
+    <a class="c-wa" href="https://wa.me/@waTel" target="_blank" title="@L["Contáctanos por WhatsApp"]">
         <i class="fab fa-whatsapp"></i>
     </a>
 }
@@ -697,7 +698,11 @@
             var opts = new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true };
             var resp = await Http.GetFromJsonAsync<ApiWrapEmpresa>("api/configuracion/empresa-publica", opts);
             if (resp?.Success == true && resp.Data != null)
+            {
                 _empresa = resp.Data;
+                // El cliente ve el portal en el idioma de la tienda (un empleado con sesión, en el suyo)
+                if (!AuthState.IsAuthenticated) L.Cambiar(_empresa.Idioma);
+            }
         }
         catch { }
     }
@@ -743,6 +748,7 @@
         public string Web      { get; set; } = "";
         public string Ciudad   { get; set; } = "";
         public string LogoUrl  { get; set; } = "";
+        public string Idioma   { get; set; } = "es";
     }
 
     sealed class SeguimientoDto

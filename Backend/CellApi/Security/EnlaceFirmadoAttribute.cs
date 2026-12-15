@@ -1,4 +1,5 @@
 using CellApi.Data;
+using CellApi.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
@@ -26,6 +27,7 @@ public sealed class EnlaceFirmadoAttribute(string tipo) : Attribute, IAsyncActio
             var schema  = enlaces.Validar(tipo, id, token);
             if (schema == null) { context.Result = new NotFoundResult(); return; }
             ContextoPeticion.Schema = schema;
+            Textos.Usar(await Textos.IdiomaDeEmpresaAsync(http.RequestServices));
         }
         else if (!PermitirSinToken && http.User.Identity?.IsAuthenticated != true)
         {

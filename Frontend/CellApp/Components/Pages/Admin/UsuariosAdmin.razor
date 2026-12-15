@@ -5,7 +5,7 @@
 @inject NavigationManager Nav
 @inject NotificacionService Notif
 
-<PageTitle>Usuarios — CellShop</PageTitle>
+<PageTitle>@L["Usuarios — CellShop"]</PageTitle>
 
 <style>
 /* ── User cards ─────────────────────────────────────── */
@@ -110,11 +110,11 @@
 <!-- Header -->
 <div class="page-header">
     <div>
-        <h4><i class="fas fa-users-cog me-2 text-primary"></i>Gestión de usuarios</h4>
+        <h4><i class="fas fa-users-cog me-2 text-primary"></i>@L["Gestión de usuarios"]</h4>
         <div class="text-muted small mt-1">@_usuarios.Count usuario@(_usuarios.Count != 1 ? "s" : "") registrado@(_usuarios.Count != 1 ? "s" : "")</div>
     </div>
     <button class="btn btn-primary" @onclick="AbrirNuevo">
-        <i class="fas fa-user-plus me-1"></i>Nuevo usuario
+        <i class="fas fa-user-plus me-1"></i>@L["Nuevo usuario"]
     </button>
 </div>
 
@@ -124,8 +124,8 @@
 {
     <div class="alert alert-danger">
         <i class="fas fa-exclamation-circle mt-1"></i>
-        <span class="flex-grow-1">No se han podido cargar los usuarios. @_errorCarga</span>
-        <button class="btn btn-sm btn-outline-danger" @onclick="Cargar">Reintentar</button>
+        <span class="flex-grow-1">@L.F("No se han podido cargar los usuarios. {0}", _errorCarga)</span>
+        <button class="btn btn-sm btn-outline-danger" @onclick="Cargar">@L["Reintentar"]</button>
     </div>
 }
 else if (!_cargando)
@@ -133,7 +133,7 @@ else if (!_cargando)
     <!-- Búsqueda -->
     <div class="uc-search">
         <span class="uc-search-icon"><i class="fas fa-search"></i></span>
-        <input class="form-control" placeholder="Buscar por nombre, usuario o email…"
+        <input class="form-control" placeholder="@L["Buscar por nombre, usuario o email…"]"
                @bind="_busqueda" @bind:event="oninput" />
     </div>
 
@@ -141,8 +141,8 @@ else if (!_cargando)
     {
         <div class="uc-empty">
             <i class="fas fa-users"></i>
-            <p class="fw-600">No se encontraron usuarios</p>
-            <p class="small text-muted mt-1">Prueba con otra búsqueda o crea un nuevo usuario.</p>
+            <p class="fw-600">@L["No se encontraron usuarios"]</p>
+            <p class="small text-muted mt-1">@L["Prueba con otra búsqueda o crea un nuevo usuario."]</p>
         </div>
     }
     else
@@ -153,34 +153,34 @@ else if (!_cargando)
                 <div class="uc-card @(u.Activo ? "" : "uc-inactivo")">
                     <div class="uc-card-top">
                         <div class="uc-avatar @u.Rol">
-                            @InicialesTotales(u.Nombre)
+                            @L.T(InicialesTotales(u.Nombre))
                             <div class="uc-status-dot @(u.Activo ? "activo" : "inactivo")"></div>
                         </div>
-                        <div class="uc-fullname">@u.Nombre @if (EsYo(u)) { <span class="badge bg-primary ms-1">Tú</span> }</div>
+                        <div class="uc-fullname">@L.T(u.Nombre) @if (EsYo(u)) { <span class="badge bg-primary ms-1">@L["Tú"]</span> }</div>
                         <div class="uc-username">@@@u.Username</div>
                         <div class="uc-badges">
                             <span class="uc-role-badge @u.Rol">
                                 <i class="fas @(u.Rol == "admin" ? "fa-shield-alt" : "fa-user-tie")"></i>
-                                @(u.Rol == "admin" ? "Administrador" : "Empleado")
+                                @L.T(u.Rol == "admin" ? "Administrador" : "Empleado")
                             </span>
                             <span class="uc-status-badge @(u.Activo ? "activo" : "inactivo")">
                                 <i class="fas @(u.Activo ? "fa-circle" : "fa-minus-circle")" style="font-size:.55rem;"></i>
-                                @(u.Activo ? "Activo" : "Inactivo")
+                                @L.T(u.Activo ? "Activo" : "Inactivo")
                             </span>
                         </div>
                     </div>
                     <div class="uc-card-bottom">
-                        <span class="uc-email" title="@u.Email">
+                        <span class="uc-email" title="@L.T(u.Email)">
                             @if (!string.IsNullOrEmpty(u.Email))
                             {
-                                <i class="fas fa-envelope me-1 opacity-50"></i>@u.Email
+                                <i class="fas fa-envelope me-1 opacity-50"></i>@L.T(u.Email)
                             }
                             else
                             {
-                                <span class="text-muted fst-italic">Sin email</span>
+                                <span class="text-muted fst-italic">@L["Sin email"]</span>
                             }
                         </span>
-                        <button class="btn btn-sm btn-outline-primary" @onclick="() => AbrirEditar(u)" title="Editar usuario">
+                        <button class="btn btn-sm btn-outline-primary" @onclick="() => AbrirEditar(u)" title="@L["Editar usuario"]">
                             <i class="fas fa-pen"></i>
                         </button>
                     </div>
@@ -203,10 +203,10 @@ else if (!_cargando)
                         </div>
                         <div>
                             <div class="fw-700" style="font-size:.95rem;">
-                                @(_editando == null ? "Nuevo usuario" : $"Editar: {_editando.Username}")
+                                @L.T(_editando == null ? "Nuevo usuario" : $"Editar: {_editando.Username}")
                             </div>
                             <div class="text-muted" style="font-size:.75rem;">
-                                @(_editando == null ? "Rellena los datos del nuevo usuario" : "Modifica los datos del usuario")
+                                @L.T(_editando == null ? "Rellena los datos del nuevo usuario" : "Modifica los datos del usuario")
                             </div>
                         </div>
                     </div>
@@ -217,75 +217,75 @@ else if (!_cargando)
                     @if (_editando == null)
                     {
                         <div class="mb-3">
-                            <label class="form-label">Usuario <span class="text-danger">*</span></label>
+                            <label class="form-label">@L["Usuario"] <span class="text-danger">*</span></label>
                             <input class="form-control" @bind="_crear.Username" maxlength="50"
-                                   placeholder="ej: juan.garcia" autocomplete="off" />
-                            <div class="form-text">Sin espacios. Es el nombre con el que iniciará sesión.</div>
+                                   placeholder="@L["ej: juan.garcia"]" autocomplete="off" />
+                            <div class="form-text">@L["Sin espacios. Es el nombre con el que iniciará sesión."]</div>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">Nombre completo <span class="text-danger">*</span></label>
-                            <input class="form-control" @bind="_crear.Nombre" placeholder="Juan García" />
+                            <label class="form-label">@L["Nombre completo"] <span class="text-danger">*</span></label>
+                            <input class="form-control" @bind="_crear.Nombre" placeholder="@L["Juan García"]" />
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">Email</label>
+                            <label class="form-label">@L["Email"]</label>
                             <input class="form-control" type="email" @bind="_crear.Email"
                                    placeholder="juan@tienda.com" />
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">Contraseña <span class="text-danger">*</span></label>
+                            <label class="form-label">@L["Contraseña"] <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <input class="form-control" type="@(_verClave ? "text" : "password")" @bind="_crear.Password"
-                                       placeholder="Mínimo 6 caracteres" autocomplete="new-password" />
-                                <button class="btn btn-outline-secondary" type="button" title="Mostrar u ocultar"
+                                       placeholder="@L["Mínimo 6 caracteres"]" autocomplete="new-password" />
+                                <button class="btn btn-outline-secondary" type="button" title="@L["Mostrar u ocultar"]"
                                         @onclick="() => _verClave = !_verClave">
                                     <i class="fas @(_verClave ? "fa-eye-slash" : "fa-eye")"></i>
                                 </button>
                             </div>
                         </div>
                         <div class="mb-0">
-                            <label class="form-label">Rol</label>
+                            <label class="form-label">@L["Rol"]</label>
                             <select class="form-select" @bind="_crear.Rol">
-                                <option value="empleado">Empleado</option>
-                                <option value="admin">Administrador</option>
+                                <option value="empleado">@L["Empleado"]</option>
+                                <option value="admin">@L["Administrador"]</option>
                             </select>
                         </div>
                     }
                     else
                     {
                         <div class="mb-3">
-                            <label class="form-label">Nombre completo <span class="text-danger">*</span></label>
+                            <label class="form-label">@L["Nombre completo"] <span class="text-danger">*</span></label>
                             <input class="form-control" @bind="_editar.Nombre" />
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">Email</label>
+                            <label class="form-label">@L["Email"]</label>
                             <input class="form-control" type="email" @bind="_editar.Email" />
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">Nueva contraseña</label>
+                            <label class="form-label">@L["Nueva contraseña"]</label>
                             <div class="input-group">
                                 <input class="form-control" type="@(_verClave ? "text" : "password")" @bind="_editar.PasswordNueva"
-                                       placeholder="Vacío = no cambiar" autocomplete="new-password" />
-                                <button class="btn btn-outline-secondary" type="button" title="Mostrar u ocultar"
+                                       placeholder="@L["Vacío = no cambiar"]" autocomplete="new-password" />
+                                <button class="btn btn-outline-secondary" type="button" title="@L["Mostrar u ocultar"]"
                                         @onclick="() => _verClave = !_verClave">
                                     <i class="fas @(_verClave ? "fa-eye-slash" : "fa-eye")"></i>
                                 </button>
                             </div>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">Rol</label>
+                            <label class="form-label">@L["Rol"]</label>
                             <select class="form-select" @bind="_editar.Rol" disabled="@EsYo(_editando)">
-                                <option value="empleado">Empleado</option>
-                                <option value="admin">Administrador</option>
+                                <option value="empleado">@L["Empleado"]</option>
+                                <option value="admin">@L["Administrador"]</option>
                             </select>
                         </div>
                         <div class="mb-0">
                             <div class="form-check form-switch">
                                 <input class="form-check-input" type="checkbox" @bind="_editar.Activo" id="chkActivo" disabled="@EsYo(_editando)" />
-                                <label class="form-check-label" for="chkActivo">Usuario activo</label>
+                                <label class="form-check-label" for="chkActivo">@L["Usuario activo"]</label>
                             </div>
                             @if (EsYo(_editando))
                             {
-                                <div class="form-text">No puedes cambiar tu propio rol ni desactivarte.</div>
+                                <div class="form-text">@L["No puedes cambiar tu propio rol ni desactivarte."]</div>
                             }
                         </div>
                     }
@@ -293,16 +293,16 @@ else if (!_cargando)
                     @if (!string.IsNullOrEmpty(_modalError))
                     {
                         <div class="alert alert-danger py-2 small mt-3 mb-0">
-                            <i class="fas fa-times-circle me-1"></i>@_modalError
+                            <i class="fas fa-times-circle me-1"></i>@L.T(_modalError)
                         </div>
                     }
                 </div>
 
                 <div class="modal-footer">
-                    <button class="btn btn-outline-secondary btn-sm" @onclick="CerrarModal">Cancelar</button>
+                    <button class="btn btn-outline-secondary btn-sm" @onclick="CerrarModal">@L["Cancelar"]</button>
                     <button class="btn btn-primary btn-sm" @onclick="Guardar" disabled="@_guardando">
                         @if (_guardando) { <span class="spinner-border spinner-border-sm me-1"></span> }
-                        <i class="fas fa-save me-1"></i>Guardar
+                        <i class="fas fa-save me-1"></i>@L["Guardar"]
                     </button>
                 </div>
             </div>

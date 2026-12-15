@@ -5,17 +5,17 @@
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 
-<PageTitle>Ventas — CellShop</PageTitle>
+<PageTitle>@L["Ventas — CellShop"]</PageTitle>
 
 <div class="page-header d-flex justify-content-between align-items-center">
-    <h4><i class="fas fa-cash-register me-2 text-primary"></i>Ventas</h4>
+    <h4><i class="fas fa-cash-register me-2 text-primary"></i>@L["Ventas"]</h4>
     <div class="d-flex gap-2">
         <button class="btn btn-outline-success btn-sm" @onclick="ExportarCsv" disabled="@_exportando">
             @if (_exportando) { <span class="spinner-border spinner-border-sm me-1"></span> }
-            <i class="fas fa-file-csv me-1"></i>Exportar CSV
+            <i class="fas fa-file-csv me-1"></i>@L["Exportar CSV"]
         </button>
         <a href="/ventas/nueva" class="btn btn-primary">
-            <i class="fas fa-plus me-1"></i>Nueva venta
+            <i class="fas fa-plus me-1"></i>@L["Nueva venta"]
         </a>
     </div>
 </div>
@@ -26,20 +26,20 @@
             <div class="col-md-4">
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-search"></i></span>
-                    <input class="form-control" placeholder="Buscar por nº venta o cliente..."
+                    <input class="form-control" placeholder="@L["Buscar por nº venta o cliente..."]"
                            @bind="_busqueda" @bind:event="oninput" />
                 </div>
             </div>
             <div class="col-md-3">
                 <select class="form-select" @bind="_filtroEstado">
-                    <option value="">Todos los estados</option>
-                    <option value="pendiente">Pendiente</option>
-                    <option value="cobrada">Cobrada</option>
-                    <option value="anulada">Anulada</option>
+                    <option value="">@L["Todos los estados"]</option>
+                    <option value="pendiente">@L["Pendiente"]</option>
+                    <option value="cobrada">@L["Cobrada"]</option>
+                    <option value="anulada">@L["Anulada"]</option>
                 </select>
             </div>
             <div class="col-md-3 text-end">
-                <small class="text-muted">@VentasFiltradas.Count() ventas · Total: @VentasFiltradas.Sum(v => v.Total).ToString("N2") €</small>
+                <small class="text-muted">@L.F("{0} ventas · Total: {1} €", VentasFiltradas.Count(), VentasFiltradas.Sum(v => v.Total).ToString("N2"))</small>
             </div>
         </div>
     </div>
@@ -54,40 +54,40 @@
             <table class="table table-hover align-middle mb-0">
                 <thead>
                     <tr>
-                        <th>Nº Venta</th><th>Cliente</th><th>Fecha</th>
-                        <th class="text-end">Base imp.</th><th class="text-end">IVA</th>
-                        <th class="text-end">Total</th><th>Estado</th><th>Factura</th><th></th>
+                        <th>@L["Nº Venta"]</th><th>@L["Cliente"]</th><th>@L["Fecha"]</th>
+                        <th class="text-end">@L["Base imp."]</th><th class="text-end">@L["IVA"]</th>
+                        <th class="text-end">@L["Total"]</th><th>@L["Estado"]</th><th>@L["Factura"]</th><th></th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var v in VentasFiltradas)
                     {
                         <tr>
-                            <td><code class="text-primary">@v.NumeroVenta</code></td>
-                            <td>@v.ClienteNombreCompleto</td>
-                            <td>@v.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
-                            <td class="text-end">@v.BaseImponible.ToString("N2") €</td>
-                            <td class="text-end text-muted">@v.ImporteIva.ToString("N2") €</td>
-                            <td class="text-end fw-bold">@v.Total.ToString("N2") €</td>
-                            <td><span class="badge-estado estado-@v.Estado">@v.Estado</span></td>
+                            <td><code class="text-primary">@L.T(v.NumeroVenta)</code></td>
+                            <td>@L.T(v.ClienteNombreCompleto)</td>
+                            <td>@L.T(v.Fecha.ToString("dd/MM/yyyy HH:mm"))</td>
+                            <td class="text-end">@L.T(v.BaseImponible.ToString("N2")) €</td>
+                            <td class="text-end text-muted">@L.T(v.ImporteIva.ToString("N2")) €</td>
+                            <td class="text-end fw-bold">@L.T(v.Total.ToString("N2")) €</td>
+                            <td><span class="badge-estado estado-@v.Estado">@L.T(v.Estado)</span></td>
                             <td>
                                 @if (v.FacturaEnviada)
                                 {
-                                    <span class="badge bg-success"><i class="fas fa-check me-1"></i>Enviada</span>
+                                    <span class="badge bg-success"><i class="fas fa-check me-1"></i>@L["Enviada"]</span>
                                 }
                                 else
                                 {
-                                    <span class="badge bg-light text-muted">Pendiente</span>
+                                    <span class="badge bg-light text-muted">@L["Pendiente"]</span>
                                 }
                             </td>
                             <td>
                                 <div class="d-flex gap-1">
-                                    <a href="/ventas/@v.Id" class="btn btn-sm btn-outline-primary" title="Ver detalle">
+                                    <a href="/ventas/@v.Id" class="btn btn-sm btn-outline-primary" title="@L["Ver detalle"]">
                                         <i class="fas fa-eye"></i>
                                     </a>
                                     @if (!v.FacturaEnviada && v.Estado == "cobrada")
                                     {
-                                        <button class="btn btn-sm btn-outline-success" title="Enviar factura"
+                                        <button class="btn btn-sm btn-outline-success" title="@L["Enviar factura"]"
                                                 @onclick="() => EnviarFactura(v.Id)">
                                             <i class="fas fa-envelope"></i>
                                         </button>
@@ -98,7 +98,7 @@
                     }
                     @if (!VentasFiltradas.Any())
                     {
-                        <tr><td colspan="9" class="text-center text-muted py-4">No se encontraron ventas.</td></tr>
+                        <tr><td colspan="9" class="text-center text-muted py-4">@L["No se encontraron ventas."]</td></tr>
                     }
                 </tbody>
             </table>

@@ -31,6 +31,14 @@ public class CreateEmpresaTenantDto
 
     [MaxLength(200)]
     public string? EmailContacto  { get; set; }
+
+    /// <summary>País (ISO, p. ej. ES, FR, MA). Sugiere el idioma.</summary>
+    [MaxLength(2)]
+    public string? Pais           { get; set; }
+
+    /// <summary>Idioma de la empresa: es, en, fr, it o ar.</summary>
+    [MaxLength(5)]
+    public string? Idioma         { get; set; }
 }
 
 public class UpdateEmpresaTenantDto

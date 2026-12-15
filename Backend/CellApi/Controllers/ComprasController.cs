@@ -1,3 +1,4 @@
+using static CellApi.Services.Textos;
 using CellApi.DTOs;
 using CellApi.Security;
 using CellApi.Services;
@@ -85,13 +86,12 @@ public class ComprasController : ControllerBase
 
         var pdfBytes = await _pdf.GenerarOrdenCompraPdfAsync(compra);
         var nombre   = $"Compra_{compra.NumeroCompra.Replace("/", "-")}.pdf";
-        var asunto   = $"Orden de compra {compra.NumeroCompra}";
+        var asunto   = F("Orden de compra {0}", compra.NumeroCompra);
         var cuerpo   = $@"
-            <p>Estimado proveedor {compra.ProveedorNombre},</p>
-            <p>Adjunto encontrará la orden de compra <strong>{compra.NumeroCompra}</strong>
-               del {compra.Fecha:dd/MM/yyyy}.</p>
-            <p><strong>Total:</strong> {compra.Total:F2} €</p>
-            <p>Quedo a su disposición para cualquier consulta.</p>";
+            <p>{F("Estimado proveedor {0},", compra.ProveedorNombre)}</p>
+            <p>{F("Adjunto encontrará la orden de compra {0} del {1}.", $"<strong>{compra.NumeroCompra}</strong>", compra.Fecha.ToString("dd/MM/yyyy"))}</p>
+            <p><strong>{T("Total:")}</strong> {compra.Total:F2} €</p>
+            <p>{T("Quedo a su disposición para cualquier consulta.")}</p>";
 
         if (await _email.SendAsync(dest, asunto, cuerpo, "orden_compra", "compra", id, pdfBytes, nombre) is { } error)
             return StatusCode(502, ApiResponse.Fail($"Email no enviado. {error}"));

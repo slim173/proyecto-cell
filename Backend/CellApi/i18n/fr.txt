@@ -1,0 +1,156 @@
+# Documents en français. Numéro|texte (mêmes numéros que es.txt).
+0001|Bon de commande {0}
+0002|Cher fournisseur {0},
+0003|Veuillez trouver ci-joint le bon de commande {0} du {1}.
+0004|Total :
+0005|Je reste à votre disposition pour toute question.
+0006|Facture {0}
+0007|Madame, Monsieur {0},
+0008|Veuillez trouver ci-joint la facture {0} du {1}.
+0009|{0} € (TVA {1}% incluse)
+0010|Ordre de réparation {0}
+0011|Montant à payer :
+0012|{0} € (TVA incluse)
+0013|Devis estimé :
+0014|Veuillez trouver ci-joint l'ordre de réparation {0} concernant votre {1}.
+0015|Description de la panne :
+0016|Pour toute question, n'hésitez pas à nous contacter.
+0017|Cordialement.
+0018|Ticket de vente {0}
+0019|Veuillez trouver ci-joint le ticket de la vente {0} du {1}.
+0020|Merci pour votre achat.
+0021|Merci de votre confiance envers {0}
+0022|Bonjour {nombre} ! Nous avons bien reçu votre {dispositivo}. Ordre n°{orden}.\n🔗 Suivi : {link_portal}
+0023|Bonjour {nombre} ! Votre {dispositivo} est prêt. Ordre n°{orden} · {precio}€.\n🔗 Voir le suivi : {link_portal}
+0024|Bonjour {nombre}, votre {dispositivo} (Ordre n°{orden}) vous attend. Montant : {precio}€.\n🔗 Voir le suivi : {link_portal}
+0025|FACTURE ANNULÉE
+0026|FACTURE
+0027|QR fiscal :
+0028|VERI*FACTU
+0029|Facture vérifiable sur le site de l'AEAT (administration fiscale espagnole)
+0030|COORDONNÉES DU CLIENT
+0031|N° fiscal : {0}
+0032|Description
+0033|Qté
+0034|Prix TTC
+0035|Total TTC
+0036|Base imposable :
+0037|TVA ({0}%) :
+0038|TOTAL (TVA incluse) :
+0039|OBSERVATIONS
+0040|Voir la facture numérique
+0041|CLIENT
+0042|N° fiscal : {0}
+0043|TVA {0}% :
+0044|TOTAL (TTC) :
+0045|ORDRE DE RÉPARATION
+0046|Tél : {0}
+0047|APPAREIL
+0048|Type : {0}
+0049|Marque/Modèle : {0} {1}
+0050|IMEI/N° série : {0}
+0051|État : {0}
+0052|Priorité : {0}
+0053|Technicien : {0}
+0054|Livraison prévue : {0}
+0055|ÉTAT DE L'APPAREIL À LA RÉCEPTION
+0056|Vérifications
+0057|Non effectuées
+0058|Dommages existants
+0059|Accessoires remis
+0060|DESCRIPTION DE LA PANNE
+0061|OBSERVATIONS DU TECHNICIEN
+0062|Pièce / Service
+0063|Prix unit.
+0064|Sous-total
+0065|TOTAL :
+0066|Prix estimé :
+0067|Signature du client
+0068|Signature du technicien
+0069|CONDITIONS DE RÉPARATION
+0070|CONDITIONS DE RETRAIT
+0071|État : {0}  |  Prio : {1}
+0072|ÉTAT À LA RÉCEPTION
+0073|Dommages : {0}
+0074|Accessoires : {0}
+0075|DESCRIPTION
+0076|OBS. TECHNICIEN
+0077|PIÈCES / SERVICES
+0078|Base :
+0079|DEVIS :
+0080|Signature client
+0081|Signature technicien
+0082|TICKET DE VENTE
+0083|Mode de paiement : {0}
+0084|Facture : {0}
+0085|Remise :
+0086|Observations : {0}
+0087|Voir le ticket numérique
+0088|Paiement : {0}
+0089|BON DE COMMANDE
+0090|FOURNISSEUR
+0091|Produit
+0092|Coût unit.
+0093|N° fiscal : {0}
+0094|Date : {0}
+0095|Mouillé ?
+0096|Aucun dommage visible
+0097|Aucun
+0098|Reçu
+0099|Diagnostiqué
+0100|En réparation
+0101|Réparé
+0102|Livré
+0103|Non réparable
+0104|Votre réparation {0} est prête à être retirée — {1}
+0105|Votre appareil est prêt, {0}
+0106|Votre réparation {0} est terminée et vous attend dans notre boutique.
+0107|Appareil :
+0108|Montant à payer :
+0109|Nos horaires : du lundi au vendredi 10h00–14h00 et 16h00–20h00
+0110|Téléphone :
+0111|Cordialement,
+0112|Total : {0}€
+0113|Devis : {0}€
+0114|Voir le suivi :
+0115|Bonjour {0}, votre {1} {2} est prêt à être retiré (Ordre : {3})
+0116|Écran
+0117|Tactile
+0118|Caméras
+0119|Haut-parleur
+0120|Microphone
+0121|Charge
+0122|Boutons
+0123|Face ID / empreinte
+0124|WiFi / données
+0125|Chocs
+0126|Rayures
+0127|Vitre cassée
+0128|Châssis tordu
+0129|Coque
+0130|Chargeur
+0131|Carte SIM
+0132|Carte SD
+0133|Boîte
+0134|Oui
+0135|Non
+0136|Inconnu
+0137|Fonctionne
+0138|Ne fonctionne pas
+0139|Non vérifiable
+0140|Smartphone
+0141|Tablette
+0142|Ordinateur portable
+0143|Ordinateur
+0144|Console
+0145|Montre connectée
+0146|Autre
+0147|Haute
+0148|Normale
+0149|Basse
+0150|Urgente
+0151|espèces
+0152|carte
+0153|virement
+0154|bizum
+0155|mixte

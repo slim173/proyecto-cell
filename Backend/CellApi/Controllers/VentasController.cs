@@ -1,3 +1,4 @@
+using static CellApi.Services.Textos;
 using CellApi.DTOs;
 using CellApi.Security;
 using CellApi.Services;
@@ -112,13 +113,12 @@ public class VentasController : ControllerBase
 
         var pdfBytes = await _pdf.GenerarTicketVentaPdfAsync(venta);
         var nombre   = $"Ticket_{venta.NumeroVenta.Replace("/", "-")}.pdf";
-        var asunto   = $"Ticket de venta {venta.NumeroVenta}";
+        var asunto   = F("Ticket de venta {0}", venta.NumeroVenta);
         var cuerpo   = $@"
-            <p>Estimado/a {venta.ClienteNombreCompleto},</p>
-            <p>Adjunto encontrará el ticket de la venta <strong>{venta.NumeroVenta}</strong>
-               del {venta.Fecha:dd/MM/yyyy}.</p>
-            <p><strong>Total:</strong> {venta.Total:F2} € (IVA incluido)</p>
-            <p>Gracias por su compra.</p>";
+            <p>{F("Estimado/a {0},", venta.ClienteNombreCompleto)}</p>
+            <p>{F("Adjunto encontrará el ticket de la venta {0} del {1}.", $"<strong>{venta.NumeroVenta}</strong>", venta.Fecha.ToString("dd/MM/yyyy"))}</p>
+            <p><strong>{T("Total:")}</strong> {F("{0} € (IVA incluido)", venta.Total.ToString("F2"))}</p>
+            <p>{T("Gracias por su compra.")}</p>";
 
         if (await _email.SendAsync(dest, asunto, cuerpo, "ticket_venta", "venta", id, pdfBytes, nombre) is { } error)
             return StatusCode(502, ApiResponse.Fail($"Email no enviado. {error}"));

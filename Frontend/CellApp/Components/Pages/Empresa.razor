@@ -6,10 +6,10 @@
 @inject AuthStateService AuthState
 @inject NavigationManager Nav
 
-<PageTitle>Información de la empresa — CellShop</PageTitle>
+<PageTitle>@L["Información de la empresa — CellShop"]</PageTitle>
 
 <div class="page-header d-flex justify-content-between align-items-center">
-    <h4><i class="fas fa-building me-2 text-primary"></i>Información de la empresa</h4>
+    <h4><i class="fas fa-building me-2 text-primary"></i>@L["Información de la empresa"]</h4>
 </div>
 
 <LoadingSpinner Cargando="_cargando" />
@@ -17,8 +17,8 @@
 @if (!_cargando && _empresaOriginal == null)
 {
     <div class="alert alert-danger d-flex align-items-center justify-content-between">
-        <span><i class="fas fa-exclamation-triangle me-2"></i>No se pudieron cargar los datos de la empresa. Comprueba la conexión con el servidor.</span>
-        <button class="btn btn-sm btn-outline-danger" @onclick="Recargar">Reintentar</button>
+        <span><i class="fas fa-exclamation-triangle me-2"></i>@L["No se pudieron cargar los datos de la empresa. Comprueba la conexión con el servidor."]</span>
+        <button class="btn btn-sm btn-outline-danger" @onclick="Recargar">@L["Reintentar"]</button>
     </div>
 }
 else if (!_cargando)
@@ -26,7 +26,7 @@ else if (!_cargando)
     @if (!AuthState.IsAdmin)
     {
         <div class="alert alert-info py-2 small">
-            <i class="fas fa-lock me-1"></i>Solo un administrador puede cambiar estos datos. Puedes consultarlos.
+            <i class="fas fa-lock me-1"></i>@L["Solo un administrador puede cambiar estos datos. Puedes consultarlos."]
         </div>
     }
     <fieldset disabled="@(!AuthState.IsAdmin)">
@@ -35,49 +35,73 @@ else if (!_cargando)
         <div class="col-lg-6">
             <div class="card shadow-sm h-100">
                 <div class="card-header fw-semibold">
-                    <i class="fas fa-store me-2 text-primary"></i>Datos de la empresa
+                    <i class="fas fa-store me-2 text-primary"></i>@L["Datos de la empresa"]
                 </div>
                 <div class="card-body">
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Nombre comercial <span class="text-danger">*</span></label>
-                        <input class="form-control" @bind="_dto.Nombre" placeholder="CellShop" />
+                        <label class="form-label fw-semibold">@L["Nombre comercial"] <span class="text-danger">*</span></label>
+                        <input class="form-control" @bind="_dto.Nombre" placeholder="@L["CellShop"]" />
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">CIF / NIF</label>
-                            <input class="form-control" @bind="_dto.Cif" placeholder="B12345678" />
+                            <label class="form-label fw-semibold">@L["CIF / NIF"]</label>
+                            <input class="form-control" @bind="_dto.Cif" placeholder="@L["B12345678"]" />
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Teléfono</label>
+                            <label class="form-label fw-semibold">@L["Teléfono"]</label>
                             <input class="form-control" @bind="_dto.Telefono" placeholder="+34 91 000 00 00" />
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Dirección</label>
-                        <input class="form-control" @bind="_dto.Direccion" placeholder="Calle Mayor, 1" />
+                        <label class="form-label fw-semibold">@L["Dirección"]</label>
+                        <input class="form-control" @bind="_dto.Direccion" placeholder="@L["Calle Mayor, 1"]" />
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-md-4">
-                            <label class="form-label fw-semibold">Código postal</label>
+                            <label class="form-label fw-semibold">@L["Código postal"]</label>
                             <input class="form-control" @bind="_dto.CodigoPostal" placeholder="28001" />
                         </div>
                         <div class="col-md-8">
-                            <label class="form-label fw-semibold">Ciudad</label>
-                            <input class="form-control" @bind="_dto.Ciudad" placeholder="Madrid" />
+                            <label class="form-label fw-semibold">@L["Ciudad"]</label>
+                            <input class="form-control" @bind="_dto.Ciudad" placeholder="@L["Madrid"]" />
                         </div>
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Email de empresa</label>
+                            <label class="form-label fw-semibold">@L["Email de empresa"]</label>
                             <input class="form-control" type="email" @bind="_dto.Email" placeholder="info@cellshop.es" />
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Sitio web</label>
-                            <input class="form-control" @bind="_dto.Web" placeholder="www.cellshop.es" />
+                            <label class="form-label fw-semibold">@L["Sitio web"]</label>
+                            <input class="form-control" @bind="_dto.Web" placeholder="@L["www.cellshop.es"]" />
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">@L["País"]</label>
+                            <select class="form-select" value="@(_dto.Pais ?? "")" @onchange="CambiarPais">
+                                <option value="">@L["— Seleccionar —"]</option>
+                                @foreach (var p in Idiomas.Paises.OrderBy(p => L[p.Nombre]))
+                                {
+                                    <option value="@p.Codigo">@L[p.Nombre]</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">@L["Idioma de la empresa"]</label>
+                            <select class="form-select" @bind="_dto.Idioma">
+                                @foreach (var i in Idiomas.Todos)
+                                {
+                                    <option value="@i.Codigo">@i.Bandera @i.Nombre</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <small class="text-muted">@L["Idioma de facturas, tickets, órdenes, emails y portal del cliente. También es el idioma inicial de los usuarios."]</small>
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">IVA por defecto (%)</label>
+                        <label class="form-label fw-semibold">@L["IVA por defecto (%)"]</label>
                         <div class="input-group" style="max-width:160px">
                             <input class="form-control" type="number" min="0" max="100" step="1"
                                    @bind="_dto.IvaPorcentaje" />
@@ -85,10 +109,10 @@ else if (!_cargando)
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Texto pie de factura</label>
+                        <label class="form-label fw-semibold">@L["Texto pie de factura"]</label>
                         <textarea class="form-control" rows="2" @bind="_dto.PieFactura"
-                                  placeholder="Gracias por su confianza. CellShop - Servicio Técnico"></textarea>
-                        <small class="text-muted">Aparece al final de todas las facturas PDF.</small>
+                                  placeholder="@L["Gracias por su confianza. CellShop - Servicio Técnico"]"></textarea>
+                        <small class="text-muted">@L["Aparece al final de todas las facturas PDF."]</small>
                     </div>
                 </div>
             </div>
@@ -98,20 +122,19 @@ else if (!_cargando)
         <div class="col-lg-6">
             <div class="card shadow-sm mb-4">
                 <div class="card-header fw-semibold">
-                    <i class="fas fa-envelope me-2 text-success"></i>Correo saliente (SMTP)
+                    <i class="fas fa-envelope me-2 text-success"></i>@L["Correo saliente (SMTP)"]
                 </div>
                 <div class="card-body">
                     <p class="text-muted small mb-3">
-                        Configuración para el envío de facturas y notificaciones por correo electrónico.
-                        Con Gmail usa una <strong>contraseña de aplicación</strong> (no la contraseña normal).
+                        @L["Configuración para el envío de facturas y notificaciones por correo electrónico. Con Gmail usa una"] <strong>@L["contraseña de aplicación"]</strong> @L["(no la contraseña normal)."]
                     </p>
                     <div class="row g-2 mb-3">
                         <div class="col-md-8">
-                            <label class="form-label fw-semibold">Servidor SMTP</label>
-                            <input class="form-control" @bind="_dto.SmtpHost" placeholder="smtp.gmail.com" />
+                            <label class="form-label fw-semibold">@L["Servidor SMTP"]</label>
+                            <input class="form-control" @bind="_dto.SmtpHost" placeholder="@L["smtp.gmail.com"]" />
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-semibold">Puerto</label>
+                            <label class="form-label fw-semibold">@L["Puerto"]</label>
                             <input class="form-control" type="number" @bind="_dto.SmtpPuerto" placeholder="587" />
                         </div>
                     </div>
@@ -120,34 +143,34 @@ else if (!_cargando)
                             <input class="form-check-input" type="checkbox" id="chkSsl"
                                    @bind="_dto.SmtpSsl" />
                             <label class="form-check-label" for="chkSsl">
-                                Usar TLS/SSL (recomendado)
+                                @L["Usar TLS/SSL (recomendado)"]
                             </label>
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Usuario SMTP (email)</label>
+                        <label class="form-label fw-semibold">@L["Usuario SMTP (email)"]</label>
                         <input class="form-control" type="email" @bind="_dto.SmtpUsuario"
                                placeholder="tucorreo@gmail.com" autocomplete="off" />
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold">
-                            Contraseña SMTP
+                            @L["Contraseña SMTP"]
                             @if (_empresaOriginal?.TieneSmtpPassword == true)
                             {
-                                <span class="badge bg-success ms-2 fw-normal small">Configurada</span>
+                                <span class="badge bg-success ms-2 fw-normal small">@L["Configurada"]</span>
                             }
                         </label>
                         <input class="form-control" type="password" @bind="_dto.SmtpPassword"
-                               placeholder="@(_empresaOriginal?.TieneSmtpPassword == true ? "••••••••  (dejar vacío para no cambiar)" : "Contraseña de aplicación")"
+                               placeholder="@L.T(_empresaOriginal?.TieneSmtpPassword == true ? "••••••••  (dejar vacío para no cambiar)" : "Contraseña de aplicación")"
                                autocomplete="new-password" />
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Nombre remitente</label>
-                            <input class="form-control" @bind="_dto.SmtpFromName" placeholder="CellShop" />
+                            <label class="form-label fw-semibold">@L["Nombre remitente"]</label>
+                            <input class="form-control" @bind="_dto.SmtpFromName" placeholder="@L["CellShop"]" />
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Email remitente</label>
+                            <label class="form-label fw-semibold">@L["Email remitente"]</label>
                             <input class="form-control" type="email" @bind="_dto.SmtpFromEmail"
                                    placeholder="tucorreo@gmail.com" />
                         </div>
@@ -158,24 +181,24 @@ else if (!_cargando)
             <!-- Vista previa factura -->
             <div class="card shadow-sm border-primary">
                 <div class="card-header fw-semibold text-primary">
-                    <i class="fas fa-eye me-2"></i>Vista previa en facturas
+                    <i class="fas fa-eye me-2"></i>@L["Vista previa en facturas"]
                 </div>
                 <div class="card-body py-3" style="font-size:0.85rem;font-family:monospace;background:#dfe6f0">
-                    <div class="fw-bold fs-5 text-primary">@(string.IsNullOrEmpty(_dto.Nombre) ? "CellShop" : _dto.Nombre)</div>
+                    <div class="fw-bold fs-5 text-primary">@L.T(string.IsNullOrEmpty(_dto.Nombre) ? "CellShop" : _dto.Nombre)</div>
                     @if (!string.IsNullOrEmpty(_dto.Cif))
-                    { <div class="text-muted">CIF: @_dto.Cif</div> }
+                    { <div class="text-muted">@L.F("CIF: {0}", _dto.Cif)</div> }
                     @if (!string.IsNullOrEmpty(_dto.Direccion))
-                    { <div class="text-muted">@_dto.Direccion</div> }
+                    { <div class="text-muted">@L.T(_dto.Direccion)</div> }
                     @if (!string.IsNullOrEmpty(_dto.CodigoPostal) || !string.IsNullOrEmpty(_dto.Ciudad))
-                    { <div class="text-muted">@_dto.CodigoPostal @_dto.Ciudad</div> }
+                    { <div class="text-muted">@L.T(_dto.CodigoPostal) @L.T(_dto.Ciudad)</div> }
                     @if (!string.IsNullOrEmpty(_dto.Telefono))
-                    { <div class="text-muted">Tel: @_dto.Telefono</div> }
+                    { <div class="text-muted">@L.F("Tel: {0}", _dto.Telefono)</div> }
                     @if (!string.IsNullOrEmpty(_dto.Email))
-                    { <div class="text-muted">@_dto.Email</div> }
+                    { <div class="text-muted">@L.T(_dto.Email)</div> }
                     @if (!string.IsNullOrEmpty(_dto.PieFactura))
                     {
                         <hr class="my-2" />
-                        <div class="text-muted fst-italic small">@_dto.PieFactura</div>
+                        <div class="text-muted fst-italic small">@L.T(_dto.PieFactura)</div>
                     }
                 </div>
             </div>
@@ -185,12 +208,11 @@ else if (!_cargando)
     <!-- ── Logo de la empresa ── -->
     <div class="card shadow-sm mt-4">
         <div class="card-header fw-semibold">
-            <i class="fas fa-image me-2 text-primary"></i>Logo de la empresa
+            <i class="fas fa-image me-2 text-primary"></i>@L["Logo de la empresa"]
         </div>
         <div class="card-body">
             <p class="text-muted small mb-3">
-                El logo aparece en el encabezado de todos los documentos PDF (facturas, tickets, órdenes de reparación).
-                Formatos admitidos: JPG, PNG, WebP. Tamaño máximo: 5 MB.
+                @L["El logo aparece en el encabezado de todos los documentos PDF (facturas, tickets, órdenes de reparación). Formatos admitidos: JPG, PNG, WebP. Tamaño máximo: 5 MB."]
             </p>
             <div class="d-flex flex-wrap align-items-start gap-4">
                 <!-- Vista previa del logo actual -->
@@ -200,13 +222,13 @@ else if (!_cargando)
                         @if (!string.IsNullOrEmpty(_logoUrl))
                         {
                             <img src="@(_apiBase + "/" + _logoUrl!.TrimStart('/') + "?t=" + _logoTs)"
-                                 alt="Logo empresa"
+                                 alt="@L["Logo empresa"]"
                                  style="max-width:100%;max-height:100%;object-fit:contain;" />
                         }
                         else
                         {
                             <span class="text-muted small text-center">
-                                <i class="fas fa-image fa-2x d-block mb-1 opacity-50"></i>Sin logo
+                                <i class="fas fa-image fa-2x d-block mb-1 opacity-50"></i>@L["Sin logo"]
                             </span>
                         }
                     </div>
@@ -214,26 +236,26 @@ else if (!_cargando)
                     {
                         <button class="btn btn-sm btn-outline-danger mt-2 w-100"
                                 @onclick="EliminarLogo" disabled="@_subiendoLogo">
-                            <i class="fas fa-trash me-1"></i>Eliminar logo
+                            <i class="fas fa-trash me-1"></i>@L["Eliminar logo"]
                         </button>
                     }
                 </div>
 
                 <!-- Subir logo -->
                 <div class="flex-grow-1" style="min-width:220px;">
-                    <label class="form-label fw-semibold">Subir nuevo logo</label>
+                    <label class="form-label fw-semibold">@L["Subir nuevo logo"]</label>
                     <InputFile OnChange="OnLogoSeleccionado" accept=".jpg,.jpeg,.png,.webp,.gif"
                                class="form-control mb-2" />
                     @if (_subiendoLogo)
                     {
                         <div class="d-flex align-items-center gap-2 text-muted small">
-                            <span class="spinner-border spinner-border-sm"></span>Subiendo…
+                            <span class="spinner-border spinner-border-sm"></span>@L["Subiendo…"]
                         </div>
                     }
                     @if (!string.IsNullOrEmpty(_logoError))
                     {
                         <div class="text-danger small mt-1">
-                            <i class="fas fa-times-circle me-1"></i>@_logoError
+                            <i class="fas fa-times-circle me-1"></i>@L.T(_logoError)
                         </div>
                     }
                 </div>
@@ -244,7 +266,7 @@ else if (!_cargando)
     <!-- ── Configuración de impresión ── -->
     <div class="card shadow-sm mt-4">
         <div class="card-header fw-semibold">
-            <i class="fas fa-print me-2 text-primary"></i>Configuración de impresión / tickets
+            <i class="fas fa-print me-2 text-primary"></i>@L["Configuración de impresión / tickets"]
         </div>
         <div class="card-body">
 
@@ -254,9 +276,9 @@ else if (!_cargando)
 
                     <!-- Formato de impresión -->
                     <div class="mb-4">
-                        <label class="form-label fw-semibold">Formato de impresión</label>
+                        <label class="form-label fw-semibold">@L["Formato de impresión"]</label>
                         <p class="text-muted small mb-2">
-                            Elige el formato para órdenes de reparación y tickets de venta.
+                            @L["Elige el formato para órdenes de reparación y tickets de venta."]
                         </p>
                         <div class="d-flex flex-wrap gap-3">
                             <div class="form-check">
@@ -264,7 +286,7 @@ else if (!_cargando)
                                        value="a4" checked="@(_dto.TicketFormato == "a4")"
                                        @onchange='() => _dto.TicketFormato = "a4"' />
                                 <label class="form-check-label" for="fmtA4">
-                                    <i class="fas fa-file me-1 text-primary"></i>A4 — folio estándar
+                                    <i class="fas fa-file me-1 text-primary"></i>@L["A4 — folio estándar"]
                                 </label>
                             </div>
                             <div class="form-check">
@@ -272,7 +294,7 @@ else if (!_cargando)
                                        value="ticket_80mm" checked="@(_dto.TicketFormato == "ticket_80mm")"
                                        @onchange='() => _dto.TicketFormato = "ticket_80mm"' />
                                 <label class="form-check-label" for="fmt80">
-                                    <i class="fas fa-receipt me-1 text-success"></i>Ticket 80 mm
+                                    <i class="fas fa-receipt me-1 text-success"></i>@L["Ticket 80 mm"]
                                 </label>
                             </div>
                             <div class="form-check">
@@ -280,7 +302,7 @@ else if (!_cargando)
                                        value="ticket_58mm" checked="@(_dto.TicketFormato == "ticket_58mm")"
                                        @onchange='() => _dto.TicketFormato = "ticket_58mm"' />
                                 <label class="form-check-label" for="fmt58">
-                                    <i class="fas fa-receipt me-1 text-warning"></i>Ticket 58 mm
+                                    <i class="fas fa-receipt me-1 text-warning"></i>@L["Ticket 58 mm"]
                                 </label>
                             </div>
                         </div>
@@ -292,35 +314,34 @@ else if (!_cargando)
                             <input class="form-check-input" type="checkbox" id="chkQr"
                                    @bind="_dto.TicketMostrarQr" />
                             <label class="form-check-label fw-semibold" for="chkQr">
-                                <i class="fas fa-qrcode me-1"></i>Incluir QR en órdenes de reparación
+                                <i class="fas fa-qrcode me-1"></i>@L["Incluir QR en órdenes de reparación"]
                             </label>
                         </div>
                         <small class="text-muted ms-4">
-                            El QR codifica el número de orden (o la URL digital si está configurada).
+                            @L["El QR codifica el número de orden (o la URL digital si está configurada)."]
                         </small>
                     </div>
 
                     <!-- URL portal cliente (QR en PDFs) -->
                     <div class="mb-3">
                         <label class="form-label fw-semibold">
-                            <i class="fas fa-qrcode me-1 text-primary"></i>URL portal cliente (QR en PDFs)
+                            <i class="fas fa-qrcode me-1 text-primary"></i>@L["URL portal cliente (QR en PDFs)"]
                         </label>
                         <input class="form-control" @bind="_dto.UrlPortal"
-                               placeholder="https://doctormovil.es" />
+                               placeholder="@L["https://doctormovil.es"]" />
                         <small class="text-muted">
-                            URL del <strong>frontend</strong>. Los QR de reparaciones y facturas llevarán al cliente
-                            a ver el estado en tiempo real. Ej: <code>https://doctormovil.es</code>
+                            @L["URL del"] <strong>@L["frontend"]</strong>@L[". Los QR de reparaciones y facturas llevarán al cliente a ver el estado en tiempo real. Ej:"] <code>@L["https://doctormovil.es"]</code>
                         </small>
                     </div>
                     <!-- URL pública backend (links WhatsApp) -->
                     <div class="mb-0">
                         <label class="form-label fw-semibold">
-                            <i class="fas fa-link me-1 text-secondary"></i>URL backend (links WhatsApp PDF)
+                            <i class="fas fa-link me-1 text-secondary"></i>@L["URL backend (links WhatsApp PDF)"]
                         </label>
                         <input class="form-control" @bind="_dto.UrlPublica"
-                               placeholder="https://proyecto-cell-production-0215.up.railway.app" />
+                               placeholder="@L["https://proyecto-cell-production-0215.up.railway.app"]" />
                         <small class="text-muted">
-                            URL del backend. Se usa para el link de descarga de PDF en mensajes de WhatsApp.
+                            @L["URL del backend. Se usa para el link de descarga de PDF en mensajes de WhatsApp."]
                         </small>
                     </div>
                 </div>
@@ -329,29 +350,28 @@ else if (!_cargando)
                 <div class="col-lg-4">
                     <div class="border rounded p-3 bg-light text-center h-100 d-flex flex-column align-items-center justify-content-center">
                         <div class="fw-semibold mb-2">
-                            <i class="fab fa-whatsapp text-success me-1"></i>QR de contacto WhatsApp
+                            <i class="fab fa-whatsapp text-success me-1"></i>@L["QR de contacto WhatsApp"]
                         </div>
                         <small class="text-muted mb-3">
-                            Escanea para abrir WhatsApp con el teléfono de la tienda.
-                            Aparece en los tickets si se activa.
+                            @L["Escanea para abrir WhatsApp con el teléfono de la tienda. Aparece en los tickets si se activa."]
                         </small>
                         @if (!string.IsNullOrEmpty(_dto.Telefono))
                         {
                             <img src="@(_apiBase + "/api/configuracion/qr-contacto?t=" + _qrTs)"
-                                 alt="QR WhatsApp"
+                                 alt="@L["QR WhatsApp"]"
                                  style="width:140px;height:140px;object-fit:contain;"
                                  class="border rounded bg-white p-1 mb-2" />
-                            <small class="text-muted">@_dto.Telefono</small>
+                            <small class="text-muted">@L.T(_dto.Telefono)</small>
                             <button type="button" class="btn btn-outline-secondary btn-sm mt-2"
                                     @onclick="() => _qrTs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()">
-                                <i class="fas fa-sync me-1"></i>Actualizar QR
+                                <i class="fas fa-sync me-1"></i>@L["Actualizar QR"]
                             </button>
                         }
                         else
                         {
                             <div class="text-muted small py-3">
                                 <i class="fas fa-phone-slash fa-2x d-block mb-2 opacity-25"></i>
-                                Configura el teléfono de la empresa para generar el QR
+                                @L["Configura el teléfono de la empresa para generar el QR"]
                             </div>
                         }
                     </div>
@@ -364,36 +384,36 @@ else if (!_cargando)
             <div class="row g-3">
                 <div class="col-md-6">
                     <label class="form-label fw-semibold">
-                        <i class="fas fa-gavel me-1 text-danger"></i>Cláusula de reparación
+                        <i class="fas fa-gavel me-1 text-danger"></i>@L["Cláusula de reparación"]
                     </label>
                     <textarea class="form-control font-monospace" rows="4" @bind="_dto.ClausulaReparacion"
-                              placeholder="La tienda no se hace responsable por daños adicionales, pérdida de datos..."></textarea>
+                              placeholder="@L["La tienda no se hace responsable por daños adicionales, pérdida de datos..."]"></textarea>
                     <div class="d-flex justify-content-between mt-1">
-                        <small class="text-muted">Al pie de cada orden de reparación.</small>
+                        <small class="text-muted">@L["Al pie de cada orden de reparación."]</small>
                         <small class="@((_dto.ClausulaReparacion?.Length ?? 0) > 500 ? "text-danger" : "text-muted")">
-                            @(_dto.ClausulaReparacion?.Length ?? 0) car.
+                            @L.F("{0} car.", _dto.ClausulaReparacion?.Length ?? 0)
                         </small>
                     </div>
                     <button type="button" class="btn btn-outline-secondary btn-sm mt-1"
                             @onclick="RellenarClausulaReparacion">
-                        <i class="fas fa-magic me-1"></i>Rellenar ejemplo
+                        <i class="fas fa-magic me-1"></i>@L["Rellenar ejemplo"]
                     </button>
                 </div>
                 <div class="col-md-6">
                     <label class="form-label fw-semibold">
-                        <i class="fas fa-box-open me-1 text-warning"></i>Condiciones de recogida
+                        <i class="fas fa-box-open me-1 text-warning"></i>@L["Condiciones de recogida"]
                     </label>
                     <textarea class="form-control font-monospace" rows="4" @bind="_dto.ClausulaRecogida"
-                              placeholder="El cliente dispone de 30 días desde la notificación para recoger su dispositivo..."></textarea>
+                              placeholder="@L["El cliente dispone de 30 días desde la notificación para recoger su dispositivo..."]"></textarea>
                     <div class="d-flex justify-content-between mt-1">
-                        <small class="text-muted">A continuación de la cláusula anterior.</small>
+                        <small class="text-muted">@L["A continuación de la cláusula anterior."]</small>
                         <small class="@((_dto.ClausulaRecogida?.Length ?? 0) > 500 ? "text-danger" : "text-muted")">
-                            @(_dto.ClausulaRecogida?.Length ?? 0) car.
+                            @L.F("{0} car.", _dto.ClausulaRecogida?.Length ?? 0)
                         </small>
                     </div>
                     <button type="button" class="btn btn-outline-secondary btn-sm mt-1"
                             @onclick="RellenarClausulaRecogida">
-                        <i class="fas fa-magic me-1"></i>Rellenar ejemplo
+                        <i class="fas fa-magic me-1"></i>@L["Rellenar ejemplo"]
                     </button>
                 </div>
             </div>
@@ -404,12 +424,11 @@ else if (!_cargando)
     <!-- ── WhatsApp API (Twilio) ── -->
     <div class="card shadow-sm mt-4">
         <div class="card-header fw-semibold">
-            <i class="fab fa-whatsapp me-2 text-success"></i>WhatsApp API — Credenciales Twilio
+            <i class="fab fa-whatsapp me-2 text-success"></i>@L["WhatsApp API — Credenciales Twilio"]
         </div>
         <div class="card-body">
             <p class="text-muted small mb-3">
-                Configura tu cuenta de <strong>Twilio</strong> para enviar mensajes de WhatsApp automáticos.
-                Necesitas una cuenta en <em>twilio.com</em> con el sandbox de WhatsApp activado.
+                @L["Configura tu cuenta de"] <strong>@L["Twilio"]</strong> @L["para enviar mensajes de WhatsApp automáticos. Necesitas una cuenta en"] <em>@L["twilio.com"]</em> @L["con el sandbox de WhatsApp activado."]
             </p>
             <div class="row g-3">
                 <div class="col-12">
@@ -417,62 +436,62 @@ else if (!_cargando)
                         <input class="form-check-input" type="checkbox" id="chkWaActivo"
                                @bind="_dto.WhatsappActivo" />
                         <label class="form-check-label fw-semibold" for="chkWaActivo">
-                            <i class="fab fa-whatsapp text-success me-1"></i>Activar envíos por WhatsApp
+                            <i class="fab fa-whatsapp text-success me-1"></i>@L["Activar envíos por WhatsApp"]
                         </label>
                     </div>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label fw-semibold">Account SID</label>
+                    <label class="form-label fw-semibold">@L["Account SID"]</label>
                     <input class="form-control" @bind="_dto.TwilioAccountSid"
-                           placeholder="ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" autocomplete="off" />
+                           placeholder="@L["ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]" autocomplete="off" />
                 </div>
                 <div class="col-md-6">
                     <label class="form-label fw-semibold">
-                        Auth Token
+                        @L["Auth Token"]
                         @if (_empresaOriginal?.TieneTwilioAuthToken == true)
                         {
-                            <span class="badge bg-success ms-2 fw-normal small">Configurado</span>
+                            <span class="badge bg-success ms-2 fw-normal small">@L["Configurado"]</span>
                         }
                     </label>
                     <input class="form-control" type="password" @bind="_dto.TwilioAuthToken"
-                           placeholder="@(_empresaOriginal?.TieneTwilioAuthToken == true ? "••••••••  (vacío = no cambiar)" : "Auth token de Twilio")"
+                           placeholder="@L.T(_empresaOriginal?.TieneTwilioAuthToken == true ? "••••••••  (vacío = no cambiar)" : "Auth token de Twilio")"
                            autocomplete="new-password" />
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label fw-semibold">Número remitente WhatsApp</label>
+                    <label class="form-label fw-semibold">@L["Número remitente WhatsApp"]</label>
                     <input class="form-control" @bind="_dto.TwilioWhatsappFrom"
-                           placeholder="whatsapp:+14155238886" />
-                    <small class="text-muted">Formato: whatsapp:+[número del sandbox]</small>
+                           placeholder="@L["whatsapp:+14155238886"]" />
+                    <small class="text-muted">@L["Formato: whatsapp:+[número del sandbox]"]</small>
                 </div>
                 <div class="col-12">
-                    <label class="form-label fw-semibold">ContentSid (plantilla aprobada)</label>
+                    <label class="form-label fw-semibold">@L["ContentSid (plantilla aprobada)"]</label>
                     <input class="form-control" @bind="_dto.TwilioContentSid"
-                           placeholder="HXb5b62575e6e4ff6129ad7c8efe1f983e" />
+                           placeholder="@L["HXb5b62575e6e4ff6129ad7c8efe1f983e"]" />
                     <small class="text-muted">
-                        ID de la plantilla de Twilio Content API. Si está vacío se envía texto libre (solo funciona en sandbox).
+                        @L["ID de la plantilla de Twilio Content API. Si está vacío se envía texto libre (solo funciona en sandbox)."]
                     </small>
                 </div>
             </div>
 
             <hr class="my-4" />
 
-            <h6 class="fw-semibold mb-3"><i class="fas fa-bell me-1 text-warning"></i>Recordatorios automáticos</h6>
+            <h6 class="fw-semibold mb-3"><i class="fas fa-bell me-1 text-warning"></i>@L["Recordatorios automáticos"]</h6>
             <div class="row g-3">
                 <div class="col-12">
                     <div class="form-check form-switch">
                         <input class="form-check-input" type="checkbox" id="chkRecActivo"
                                @bind="_dto.RecordatorioActivo" />
                         <label class="form-check-label fw-semibold" for="chkRecActivo">
-                            Enviar recordatorio a clientes con reparación lista sin recoger
+                            @L["Enviar recordatorio a clientes con reparación lista sin recoger"]
                         </label>
                     </div>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label fw-semibold">Días sin recoger para avisar</label>
+                    <label class="form-label fw-semibold">@L["Días sin recoger para avisar"]</label>
                     <div class="input-group" style="max-width:160px">
                         <input class="form-control" type="number" min="1" max="30"
                                @bind="_dto.RecordatorioDias" />
-                        <span class="input-group-text">días</span>
+                        <span class="input-group-text">@L["días"]</span>
                     </div>
                 </div>
             </div>
@@ -482,41 +501,40 @@ else if (!_cargando)
     <!-- ── Mensajes WhatsApp ── -->
     <div class="card shadow-sm mt-4">
         <div class="card-header fw-semibold">
-            <i class="fab fa-whatsapp me-2 text-success"></i>Mensajes de WhatsApp
+            <i class="fab fa-whatsapp me-2 text-success"></i>@L["Mensajes de WhatsApp"]
         </div>
         <div class="card-body">
             <p class="text-muted small mb-3">
-                Variables disponibles:
-                <code>{nombre}</code> <code>{dispositivo}</code> <code>{orden}</code>
-                <code>{tienda}</code> <code>{total}</code> <code>{precio}</code> <code>{estado}</code>
-                <code>{link_ticket}</code> <code>{link_portal}</code>
+                @L["Variables disponibles:"]
+                <code>{@L["nombre"]}</code> <code>{@L["dispositivo"]}</code> <code>{@L["orden"]}</code>
+                <code>{@L["tienda"]}</code> <code>{@L["total"]}</code> <code>{@L["precio"]}</code> <code>{@L["estado"]}</code>
+                <code>{@L["link_ticket"]}</code> <code>{@L["link_portal"]}</code>
             </p>
             <div class="alert alert-info py-2 small">
                 <i class="fas fa-info-circle me-1"></i>
-                <strong>{link_portal}</strong> enlace al estado de la reparación en tiempo real (recomendado).
-                <strong>{link_ticket}</strong> enlace directo al PDF.
-                Ambos requieren configurar la <em>URL pública</em> en «Configuración de impresión» (arriba).
+                <strong>{@L["link_portal"]}</strong> @L["enlace al estado de la reparación en tiempo real (recomendado)."]
+                <strong>{@L["link_ticket"]}</strong> @L["enlace directo al PDF. Ambos requieren configurar la"] <em>@L["URL pública"]</em> @L["en «Configuración de impresión» (arriba)."]
             </div>
             <div class="mb-3">
                 <label class="form-label fw-semibold">
-                    <i class="fas fa-sign-in-alt me-1 text-info"></i>Entrada registrada
+                    <i class="fas fa-sign-in-alt me-1 text-info"></i>@L["Entrada registrada"]
                 </label>
                 <textarea class="form-control" rows="2" @bind="_dto.WaMsgEntrada"
-                          placeholder="¡Hola {nombre}! Hemos recibido tu {dispositivo} en {tienda}..."></textarea>
+                          placeholder="@L["¡Hola {nombre}! Hemos recibido tu {dispositivo} en {tienda}..."]"></textarea>
             </div>
             <div class="mb-3">
                 <label class="form-label fw-semibold">
-                    <i class="fas fa-check-circle me-1 text-success"></i>Listo para recoger
+                    <i class="fas fa-check-circle me-1 text-success"></i>@L["Listo para recoger"]
                 </label>
                 <textarea class="form-control" rows="2" @bind="_dto.WaMsgListo"
-                          placeholder="¡Hola {nombre}! Tu {dispositivo} ya está listo..."></textarea>
+                          placeholder="@L["¡Hola {nombre}! Tu {dispositivo} ya está listo..."]"></textarea>
             </div>
             <div class="mb-3">
                 <label class="form-label fw-semibold">
-                    <i class="fas fa-bell me-1 text-warning"></i>Recordatorio de recogida
+                    <i class="fas fa-bell me-1 text-warning"></i>@L["Recordatorio de recogida"]
                 </label>
                 <textarea class="form-control" rows="2" @bind="_dto.WaMsgRecordatorio"
-                          placeholder="Hola {nombre}, te recordamos que tienes el {dispositivo} pendiente de recoger..."></textarea>
+                          placeholder="@L["Hola {nombre}, te recordamos que tienes el {dispositivo} pendiente de recoger..."]"></textarea>
             </div>
         </div>
     </div>
@@ -524,7 +542,7 @@ else if (!_cargando)
     @if (!string.IsNullOrEmpty(_error))
     {
         <div class="alert alert-danger mt-3">
-            <i class="fas fa-times-circle me-2"></i>@_error
+            <i class="fas fa-times-circle me-2"></i>@L.T(_error)
         </div>
     }
 
@@ -541,7 +559,7 @@ else if (!_cargando)
                 {
                     <i class="fas fa-save me-2"></i>
                 }
-                Guardar configuración
+                @L["Guardar configuración"]
             </button>
         </div>
     }
@@ -618,6 +636,8 @@ else if (!_cargando)
                     ClausulaRecogida   = _empresaOriginal.ClausulaRecogida,
                     TicketMostrarQr    = _empresaOriginal.TicketMostrarQr,
                     UrlPublica         = _empresaOriginal.UrlPublica,
+                    Idioma             = _empresaOriginal.Idioma,
+                    Pais               = _empresaOriginal.Pais,
                     // SmtpPassword se deja vacío intencionalmente
                 };
             }
@@ -686,6 +706,12 @@ else if (!_cargando)
         }
     }
 
+    void CambiarPais(ChangeEventArgs e)
+    {
+        _dto.Pais = string.IsNullOrEmpty(e.Value?.ToString()) ? null : e.Value!.ToString();
+        if (_dto.Pais != null) _dto.Idioma = Idiomas.IdiomaDePais(_dto.Pais);
+    }
+
     void RellenarClausulaReparacion()
     {
         _dto.ClausulaReparacion = "El presente documento constituye la aceptación de los trabajos de reparación descritos. " +
@@ -723,6 +749,9 @@ else if (!_cargando)
                 Notif.Success("Configuración de empresa guardada correctamente.");
                 _empresaOriginal = await Svc.GetAsync() ?? _empresaOriginal;
                 _dto.Cif             = _empresaOriginal.Cif;
+                AuthState.SetIdiomas(AuthState.IdiomaUsuario, _empresaOriginal.Idioma);
+                if (AuthState.IdiomaUsuario == null && L.Codigo != _empresaOriginal.Idioma)
+                    L.Cambiar(_empresaOriginal.Idioma);
                 _dto.UrlPortal       = _empresaOriginal.UrlPortal;
                 _dto.UrlPublica      = _empresaOriginal.UrlPublica;
                 _dto.SmtpPassword    = null; // limpiar después de guardar

@@ -7,10 +7,10 @@
 @inject AuthStateService AuthState
 @implements IAsyncDisposable
 
-<PageTitle>Editar producto — CellShop</PageTitle>
+<PageTitle>@L["Editar producto — CellShop"]</PageTitle>
 
 <div class="page-header">
-    <h4><i class="fas fa-edit me-2 text-primary"></i>Editar producto</h4>
+    <h4><i class="fas fa-edit me-2 text-primary"></i>@L["Editar producto"]</h4>
 </div>
 
 <LoadingSpinner Cargando="_cargando" />
@@ -23,74 +23,74 @@
                 <div class="card-body p-4">
                     <div class="row g-3">
                         <div class="col-md-4">
-                            <label class="form-label fw-semibold">Código / SKU</label>
+                            <label class="form-label fw-semibold">@L["Código / SKU"]</label>
                             <div class="input-group">
                                 <input class="form-control" @bind="_dto.Codigo" />
                                 <button class="btn btn-outline-secondary" type="button"
-                                        title="Escanear código de barras con la cámara"
+                                        title="@L["Escanear código de barras con la cámara"]"
                                         @onclick="AbrirEscaner">
                                     <i class="fas fa-barcode"></i>
                                 </button>
                             </div>
                         </div>
                         <div class="col-md-8">
-                            <label class="form-label fw-semibold">Nombre <span class="text-danger">*</span></label>
+                            <label class="form-label fw-semibold">@L["Nombre"] <span class="text-danger">*</span></label>
                             <input class="form-control" @bind="_dto.Nombre" />
                         </div>
                         <div class="col-12">
-                            <label class="form-label fw-semibold">Descripción</label>
+                            <label class="form-label fw-semibold">@L["Descripción"]</label>
                             <textarea class="form-control" @bind="_dto.Descripcion" rows="2"></textarea>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Categoría</label>
+                            <label class="form-label fw-semibold">@L["Categoría"]</label>
                             <select class="form-select" @bind="_dto.CategoriaId">
-                                <option value="">— Sin categoría —</option>
+                                <option value="">@L["— Sin categoría —"]</option>
                                 @foreach (var c in _categorias)
                                 {
-                                    <option value="@c.Id">@c.Nombre</option>
+                                    <option value="@c.Id">@L.T(c.Nombre)</option>
                                 }
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Unidad de medida</label>
+                            <label class="form-label fw-semibold">@L["Unidad de medida"]</label>
                             <select class="form-select" @bind="_dto.UnidadMedida">
-                                <option value="unidad">Unidad</option>
-                                <option value="par">Par</option>
-                                <option value="caja">Caja</option>
+                                <option value="unidad">@L["Unidad"]</option>
+                                <option value="par">@L["Par"]</option>
+                                <option value="caja">@L["Caja"]</option>
                             </select>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-semibold">Precio venta (€)</label>
+                            <label class="form-label fw-semibold">@L["Precio venta (€)"]</label>
                             <input class="form-control" type="number" step="0.01" min="0" @bind="_dto.PrecioVenta" />
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-semibold">Costo (€)</label>
+                            <label class="form-label fw-semibold">@L["Costo (€)"]</label>
                             <input class="form-control" type="number" step="0.01" min="0" @bind="_dto.Costo" />
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-semibold">Stock mínimo</label>
+                            <label class="form-label fw-semibold">@L["Stock mínimo"]</label>
                             <input class="form-control" type="number" min="0" @bind="_dto.StockMinimo" />
                         </div>
                         <div class="col-12">
                             <div class="form-check form-switch">
                                 <input class="form-check-input" type="checkbox" @bind="_dto.Activo" id="chkActivo" />
-                                <label class="form-check-label" for="chkActivo">Producto activo</label>
+                                <label class="form-check-label" for="chkActivo">@L["Producto activo"]</label>
                             </div>
                         </div>
                     </div>
 
                     @if (!string.IsNullOrEmpty(_error))
                     {
-                        <div class="alert alert-danger mt-3"><i class="fas fa-times-circle me-2"></i>@_error</div>
+                        <div class="alert alert-danger mt-3"><i class="fas fa-times-circle me-2"></i>@L.T(_error)</div>
                     }
 
                     <div class="d-flex gap-2 justify-content-end mt-4">
                         <a href="/productos" class="btn btn-outline-secondary">
-                            <i class="fas fa-arrow-left me-1"></i>Cancelar
+                            <i class="fas fa-arrow-left me-1"></i>@L["Cancelar"]
                         </a>
                         <button class="btn btn-primary" @onclick="Guardar" disabled="@_guardando">
                             @if (_guardando) { <span class="spinner-border spinner-border-sm me-1"></span> }
-                            <i class="fas fa-save me-1"></i>Guardar cambios
+                            <i class="fas fa-save me-1"></i>@L["Guardar cambios"]
                         </button>
                     </div>
                 </div>
@@ -107,7 +107,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h6 class="modal-title fw-semibold">
-                        <i class="fas fa-camera me-2 text-primary"></i>Escanear código de barras
+                        <i class="fas fa-camera me-2 text-primary"></i>@L["Escanear código de barras"]
                     </h6>
                     <button type="button" class="btn-close" @onclick="CerrarEscaner"></button>
                 </div>
@@ -116,15 +116,15 @@
                     @if (!string.IsNullOrEmpty(_escanerError))
                     {
                         <div class="alert alert-danger mt-2 py-2 small">
-                            <i class="fas fa-exclamation-triangle me-1"></i>@_escanerError
+                            <i class="fas fa-exclamation-triangle me-1"></i>@L.T(_escanerError)
                         </div>
                     }
                     <p class="text-muted text-center small mt-2 mb-0">
-                        <i class="fas fa-info-circle me-1"></i>Apunta la cámara al código de barras
+                        <i class="fas fa-info-circle me-1"></i>@L["Apunta la cámara al código de barras"]
                     </p>
                 </div>
                 <div class="modal-footer py-2">
-                    <button class="btn btn-outline-secondary btn-sm" @onclick="CerrarEscaner">Cancelar</button>
+                    <button class="btn btn-outline-secondary btn-sm" @onclick="CerrarEscaner">@L["Cancelar"]</button>
                 </div>
             </div>
         </div>

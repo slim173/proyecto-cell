@@ -655,3 +655,9 @@ body {
     .cl-result-head { padding: 1.25rem 1rem; }
     .cl-no-rep { margin: 1rem; }
 }
+
+/* ── Árabe (derecha a izquierda) ─────────────────────────────── */
+[dir="rtl"] .cl-device i { margin-right: 0; margin-left: .3rem; }
+[dir="rtl"] .cl-stat { border-right: none; border-left: 1px solid rgba(255,255,255,.05); }
+[dir="rtl"] .cl-stat:last-child { border-left: none; }
+@media (max-width: 640px) { [dir="rtl"] .cl-stat { border-left: none; } }

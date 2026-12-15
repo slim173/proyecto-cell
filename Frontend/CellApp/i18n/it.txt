@@ -1,0 +1,1279 @@
+# Italiano. Numero|testo (stessi numeri di es.txt). Le righe mancanti si vedono in spagnolo.
+0001|Pagina non trovata
+0002|L'indirizzo richiesto non esiste.
+0003|Vai alla home
+0004|CellShop ERP
+0005|Gestione negozio
+0006|Dashboard
+0007|Gestione
+0008|Clienti
+0009|Prodotti
+0010|Operazioni
+0011|Appuntamenti
+0012|Vendite
+0013|Riparazioni
+0014|Tecnici
+0015|Acquisti
+0016|Garanzie
+0017|Cassa / POS
+0018|Magazzino
+0019|Movimenti di magazzino
+0020|Avvisi scorte
+0021|Fatturazione
+0022|Fatture
+0023|Avvisi WhatsApp
+0024|Impostazioni
+0025|Azienda
+0026|Utenti
+0027|Portale
+0028|Portale clienti
+0029|Super amministratore
+0030|Aziende
+0031|Esci
+0032|Avvisi scorte
+0033|Apri il portale clienti
+0034|Amministratore
+0035|Dipendente
+0036|Informazioni aziendali — CellShop
+0037|Informazioni aziendali
+0038|Impossibile caricare i dati dell'azienda. Controlla la connessione al server.
+0039|Riprova
+0040|Solo un amministratore può modificare questi dati. Puoi consultarli.
+0041|Dati dell'azienda
+0042|Nome commerciale
+0043|P. IVA / Cod. fiscale
+0044|Telefono
+0045|Indirizzo
+0046|Via Roma, 1
+0047|CAP
+0048|Città
+0049|Roma
+0050|Email aziendale
+0051|Sito web
+0052|Paese
+0053|— Seleziona —
+0054|Lingua dell'azienda
+0055|Lingua di fatture, scontrini, ordini, email e portale clienti. È anche la lingua iniziale degli utenti.
+0056|IVA predefinita (%)
+0057|Testo a piè di fattura
+0058|Grazie per la fiducia. CellShop - Assistenza tecnica
+0059|Compare in fondo a tutte le fatture PDF.
+0060|Posta in uscita (SMTP)
+0061|Configurazione per l'invio di fatture e notifiche via email. Con Gmail usa una
+0062|password per le app
+0063|(non la password normale).
+0064|Server SMTP
+0065|Porta
+0066|Usa TLS/SSL (consigliato)
+0067|Utente SMTP (email)
+0068|Password SMTP
+0069|Configurata
+0070|Nome mittente
+0071|Email mittente
+0072|Anteprima nelle fatture
+0073|Logo aziendale
+0074|Il logo compare nell'intestazione di tutti i documenti PDF (fatture, scontrini, ordini di riparazione). Formati ammessi: JPG, PNG, WebP. Dimensione massima: 5 MB.
+0075|Logo aziendale
+0076|Nessun logo
+0077|Elimina logo
+0078|Carica nuovo logo
+0079|Caricamento…
+0080|Impostazioni di stampa / scontrini
+0081|Formato di stampa
+0082|Scegli il formato per ordini di riparazione e scontrini di vendita.
+0083|A4 — foglio standard
+0084|Scontrino 80 mm
+0085|Scontrino 58 mm
+0086|Includi QR negli ordini di riparazione
+0087|Il QR contiene il numero d'ordine (o l'URL digitale se configurato).
+0088|URL portale clienti (QR nei PDF)
+0089|URL del
+0090|URL backend (link PDF WhatsApp)
+0091|URL del backend. Serve per il link di download del PDF nei messaggi WhatsApp.
+0092|QR di contatto WhatsApp
+0093|Scansiona per aprire WhatsApp con il telefono del negozio. Compare sugli scontrini se attivato.
+0094|QR WhatsApp
+0095|Aggiorna QR
+0096|Imposta il telefono dell'azienda per generare il QR
+0097|Condizioni di riparazione
+0098|Il negozio non è responsabile di danni aggiuntivi, perdita di dati...
+0099|In fondo a ogni ordine di riparazione.
+0100|Compila esempio
+0101|Condizioni di ritiro
+0102|Il cliente ha 30 giorni dalla notifica per ritirare il dispositivo...
+0103|Dopo la clausola precedente.
+0104|API WhatsApp — Credenziali Twilio
+0105|Configura il tuo account
+0106|Twilio
+0107|per inviare messaggi WhatsApp automatici. Ti serve un account su
+0108|con la sandbox di WhatsApp attiva.
+0109|Attiva gli invii WhatsApp
+0113|Configurato
+0114|Numero mittente WhatsApp
+0116|Formato: whatsapp:+[numero della sandbox]
+0117|ContentSid (modello approvato)
+0119|ID del modello della Content API di Twilio. Se vuoto si invia testo libero (funziona solo in sandbox).
+0120|Promemoria automatici
+0121|Invia un promemoria ai clienti con riparazione pronta e non ritirata
+0122|Giorni senza ritiro prima dell'avviso
+0123|giorni
+0124|Messaggi WhatsApp
+0125|Variabili disponibili:
+0126|link allo stato della riparazione in tempo reale (consigliato).
+0127|link diretto al PDF. Entrambi richiedono di configurare
+0128|l'URL pubblico
+0129|in «Impostazioni di stampa» (sopra).
+0130|Ingresso registrato
+0131|Ciao {nombre}! Abbiamo ricevuto il tuo {dispositivo} presso {tienda}...
+0132|Pronto per il ritiro
+0133|Ciao {nombre}! Il tuo {dispositivo} è pronto...
+0134|Promemoria di ritiro
+0135|Ciao {nombre}, ti ricordiamo che il tuo {dispositivo} ti aspetta...
+0136|Salva impostazioni
+0137|P. IVA: {0}
+0138|Tel: {0}
+0139|{0} car.
+0140|Il file supera il limite di 5 MB.
+0141|Logo caricato correttamente.
+0142|Errore:
+0143|Logo eliminato.
+0151|Il nome dell'azienda è obbligatorio.
+0152|L'IVA deve essere tra 0 e 100.
+0153|La porta SMTP non è valida (di solito 587 o 465).
+0154|I giorni del promemoria devono essere tra 1 e 365.
+0155|Impostazioni aziendali salvate.
+0156|Errore durante il salvataggio:
+0157|•••••••• (lascia vuoto per non cambiare)
+0158|Password per le app
+0159|•••••••• (vuoto = nessuna modifica)
+0160|Auth token di Twilio
+0161|Dashboard — CellShop
+0162|Aggiorna
+0163|Vendite oggi
+0164|Caricamento...
+0165|Vendite del mese
+0166|Riparazioni aperte
+0167|Nuova vendita
+0168|Nuova riparazione
+0169|Nuovo cliente
+0170|Nuovo acquisto
+0171|Vedi avvisi
+0172|Caricamento dati...
+0173|Vendite ultimi 7 giorni
+0174|Riparazioni per stato
+0175|Ultime vendite
+0176|Vedi tutte
+0177|N.
+0178|Cliente
+0179|Totale
+0180|Stato
+0181|Nessuna vendita registrata
+0182|Ultime riparazioni
+0183|Ordine
+0184|Dispositivo
+0185|Nessuna riparazione recente
+0186|Richiedono attenzione urgente
+0187|Vedi riparazioni
+0188|Priorità
+0189|Scorte basse
+0190|Vedi magazzino
+0191|Prodotto
+0192|Categoria
+0193|Attuale
+0194|Minimo
+0195|Mancano
+0196|{0} transazioni
+0197|{0} vendite · scontrino medio {1} €
+0198|Consegnate oggi: {0}
+0199|{0} € totali
+0200|{0} ordini
+0201|{0} pz.
+0202|Ricevuto
+0203|Diagnosticato
+0204|In riparazione
+0205|Riparato
+0206|Consegnato
+0207|Non riparabile
+0208|Buongiorno
+0209|Buon pomeriggio
+0210|Buonasera
+0211|Prodotti sotto il minimo
+0212|Scorte in ordine ✓
+0213|Urgente
+0214|Alta
+0215|Il mio profilo — CellShop
+0216|Email
+0217|Sessione attiva
+0218|Dati dell'account
+0219|Nome, email e password
+0220|Nome completo
+0221|Il tuo nome completo
+0222|Email personale
+0223|Contatto personale dell'utente, non influisce sull'email del sistema.
+0224|Cambia password
+0225|Lascia i campi vuoti se non vuoi cambiarla.
+0226|Password attuale
+0227|Nuova password
+0228|Almeno 6 caratteri
+0229|Conferma password
+0230|Ripeti la nuova password
+0231|Salva dati
+0232|Lingua
+0233|La lingua con cui lavori in CellShop. Fatture, scontrini e portale clienti sono nella lingua dell'azienda.
+0234|Password per inviare email e fatture
+0235|Password SMTP configurata.
+0236|Nessuna password SMTP — le email non funzioneranno.
+0237|Nuova password della posta
+0238|Ripeti la password
+0239|Server, porta e utente SMTP si configurano in
+0240|Salva password SMTP
+0241|Accessi rapidi
+0242|Sezioni collegate al tuo account
+0243|Impostazioni aziendali
+0244|Nome, indirizzo, SMTP, fatturazione
+0245|Gestione utenti
+0246|Crea, modifica e gestisci gli account del sistema
+0247|Portale clienti
+0248|Vedi la pagina pubblica come la vede il cliente
+0249|Prodotti da riordinare
+0250|Quella dell'azienda ({0})
+0251|Impossibile salvare la lingua.
+0252|Lingua salvata.
+0253|Il nome è obbligatorio.
+0254|Le nuove password non coincidono.
+0255|Dati dell'account aggiornati.
+0256|Inserisci la nuova password della posta.
+0257|Le password della posta non coincidono.
+0258|Password della posta aggiornata.
+0259|Vuoto = nessuna modifica
+0260|Password per le app di Gmail...
+0261|Stato riparazione — CellShop
+0262|Stato della riparazione
+0263|Controlla la tua riparazione
+0264|Es.: R-20260001
+0265|Ci dispiace, non è stato possibile riparare questo dispositivo.
+0266|Ricevuto:
+0267|Consegna prev.:
+0268|Preventivo:
+0269|Totale:
+0270|Soluzione:
+0271|Controlla un altro ordine
+0272|Inserisci il numero d'ordine.
+0273|Ordine non trovato. Controlla il numero.
+0274|Impossibile connettersi. Riprova.
+0275|Invio
+0276|Diagnosi
+0277|In riparazione
+0278|Pronto
+0279|Aziende — CellShop Admin
+0280|Accesso limitato
+0281|Solo l'amministratore dell'azienda principale può gestire le aziende.
+0282|Torna alla home
+0283|Gestione aziende
+0284|Ogni azienda ha il proprio database indipendente
+0285|Ricarica
+0286|Nuova azienda
+0287|Totale aziende
+0288|Attive
+0289|Inattive
+0290|Utenti attivi
+0291|Cerca per nome o email…
+0292|Schema (DB)
+0293|Email di contatto
+0294|Creata
+0295|Azioni
+0296|Principale
+0297|Vedi utenti
+0298|Attiva
+0299|Inattiva
+0300|Utenti e password
+0301|Modifica
+0302|Nessuna azienda registrata
+0303|Disattiva azienda
+0304|Verrà creato un database indipendente con tutte le tabelle, configurazione propria e un utente amministratore.
+0305|Schema:
+0306|(non modificabile). I dati di fatture e scontrini li modifica ogni azienda nella sua sezione
+0307|Nome dell'azienda *
+0308|Es.: Riparazioni Rossi
+0309|Email di contatto
+0310|La lingua viene scelta in base al paese; puoi cambiarla. È quella di fatture, scontrini e portale clienti, e quella con cui entreranno i suoi utenti (ognuno può scegliere la propria).
+0311|Amministratore dell'azienda
+0312|Utente admin *
+0313|Senza spazi. Salvato in minuscolo.
+0314|Password *
+0315|Min. 6 caratteri
+0316|Email dell'admin
+0317|Annulla
+0318|Questa azienda non ha utenti.
+0319|Se qualcuno di questa azienda ha dimenticato la password, impostane una nuova qui e comunicagliela. Per aggiungere o togliere utenti, entra con l'amministratore dell'azienda in
+0320|Utente
+0321|Nome
+0322|Ruolo
+0323|Password
+0324|Attivo
+0325|Inattivo
+0326|Nuova (min. 6)
+0327|Cambia
+0328|Chiudi
+0329|Nessuna azienda corrisponde a «{0}»
+0330|Utenti di {0}
+0331|Azienda «{0}» creata. Utente amministratore: {1}
+0332|«{0}» attivata.
+0333|«{0}» disattivata.
+0334|Password di «{0}» cambiata. Comunicala all'utente.
+0335|L'email di contatto non è valida.
+0336|L'utente amministratore deve avere almeno 3 caratteri e nessuno spazio.
+0337|La password deve avere almeno 6 caratteri.
+0338|L'email dell'amministratore non è valida.
+0339|Azienda aggiornata.
+0340|Disattiva
+0341|Attiva
+0342|Tutti gli utenti di «{0}» perderanno subito l'accesso e non verranno più inviati i suoi promemoria e registri VeriFactu. I dati vengono conservati e puoi riattivarla quando vuoi.
+0343|Modifica azienda
+0344|Nascondi
+0345|Mostra
+0346|Creazione dell'azienda e del database...
+0347|Salvataggio...
+0348|Crea azienda
+0349|Salva modifiche
+0350|Utenti — CellShop
+0351|Nuovo utente
+0352|Cerca per nome, utente o email…
+0353|Nessun utente trovato
+0354|Prova un'altra ricerca o crea un nuovo utente.
+0355|Tu
+0356|Senza email
+0357|Modifica utente
+0358|es.: mario.rossi
+0359|Senza spazi. È il nome con cui accederà.
+0360|Mario Rossi
+0361|Mostra o nascondi
+0362|Utente attivo
+0363|Non puoi cambiare il tuo ruolo né disattivarti.
+0364|Salva
+0365|Impossibile caricare gli utenti. {0}
+0366|Utente, nome e password sono obbligatori.
+0367|Utente creato correttamente.
+0368|Utente aggiornato.
+0369|Modifica: {0}
+0370|Compila i dati del nuovo utente
+0371|Modifica i dati dell'utente
+0372|VeriFactu — CellShop
+0373|VeriFactu — invio fatture all'AEAT
+0374|Attivazione
+0375|Il codice fiscale dell'azienda (
+0376|) non è valido. Correggilo in
+0377|prima di attivare VeriFactu.
+0378|Registra e invia le fatture all'AEAT
+0379|Ambiente
+0380|Test (preproduzione AEAT, senza validità fiscale)
+0381|Produzione (invio reale al fisco)
+0382|Per i test usa un'azienda di prova: la catena di registri di test non deve mescolarsi con quella di produzione.
+0383|Una volta usato VeriFactu, le fatture devono continuare a essere inviate all'AEAT. Disattivalo solo se stai facendo test.
+0384|Ogni nuova fattura genera un registro con impronta SHA-256 concatenata alla precedente.
+0385|La fattura riporta il
+0386|QR fiscale
+0387|e la dicitura
+0389|Gli annullamenti generano un registro di annullamento.
+0390|I registri vengono inviati da soli ogni minuto (l'AEAT richiede un'attesa tra gli invii).
+0391|Certificato digitale
+0392|Senza certificato, le fatture vengono registrate ma restano
+0393|in attesa di invio
+0394|File .pfx / .p12 (con chiave privata)
+0395|Password del certificato
+0396|Salva certificato
+0397|Certificato dell'azienda (persona fisica o rappresentante della società), o di un delegato / collaboratore sociale autorizzato dall'AEAT.
+0398|Registri di fatturazione
+0399|Invia ora i pendenti
+0400|Nessun registro.
+0401|Fattura
+0402|Tipo
+0403|Data
+0404|Importo
+0405|Impronta
+0406|Invio
+0407|Annullamento
+0408|Ultimo errore di invio: {0}
+0409|Emissione {0}
+0410|CSV {0}
+0411|Attenzione: da ora le fatture vengono inviate davvero al fisco.
+0412|Il file è troppo grande.
+0413|Accettato
+0414|Accettato con avvisi
+0415|Rifiutato
+0416|In attesa
+0417|vuoto
+0418|Tutti
+0419|In attesa
+0420|Accettati
+0421|Con avvisi
+0422|Rifiutati
+0423|Accedi — CellShop ERP
+0424|Sistema gestionale completo per negozi di telefonia e riparazioni.
+0425|Gestione di riparazioni e garanzie
+0426|Vendite, cassa e fatturazione
+0427|Magazzino e avvisi scorte
+0428|Dashboard con KPI in tempo reale
+0429|Benvenuto
+0430|Accedi al tuo account
+0431|Il tuo nome utente
+0432|Verifica...
+0433|Accedi
+0434|Inserisci utente e password.
+0435|Utente o password errati.
+0436|Cassa / POS — CellShop
+0437|La cassa è chiusa
+0438|Inserisci il fondo cassa iniziale per aprire la sessione di cassa.
+0439|Contanti in cassa all'apertura
+0440|Note (facoltative)
+0441|Apri cassa
+0442|Incasso rapido — Scanner prodotti
+0443|Scansiona codice EAN o cerca per nome…
+0444|Quantità
+0445|Prezzo
+0446|Subtotale
+0447|TOTALE
+0448|— Seleziona cliente —
+0449|Metodo di pagamento
+0450|Contanti
+0451|Carta
+0452|Bizum
+0453|Bonifico
+0454|Svuota
+0455|Scansiona un codice a barre o cerca un prodotto per nome
+0456|Altro
+0457|Contanti reali
+0458|Movimenti
+0459|Ora
+0460|Causale
+0461|Metodo
+0462|Nessun movimento registrato.
+0463|Registra movimento
+0464|Entrata
+0465|Uscita
+0466|Causale *
+0467|Registra
+0468|Apertura:
+0469|Contanti all'apertura:
+0470|Aperta da:
+0471|Chiudi cassa
+0472|Contanti contati alla chiusura
+0473|Note di chiusura
+0474|Cassa aperta — {0}
+0475|(IVA {0}% incl.)
+0476|Incassa {0} €
+0477|{0} voci
+0478|Prodotto non trovato: "{0}"
+0479|Incasso registrato — {0} €
+0480|Seleziona un cliente per procedere all'incasso.
+0481|Cassa aperta correttamente.
+0482|Inserisci la causale.
+0483|L'importo deve essere maggiore di 0.
+0484|Movimento registrato.
+0485|Cassa chiusa correttamente.
+0486|Vendita
+0487|Reso
+0488|Appuntamenti — CellShop
+0489|Agenda e gestione appuntamenti
+0490|Calendario
+0491|Elenco
+0492|Nuovo appuntamento
+0493|Seleziona un giorno del calendario
+0494|Nessun appuntamento in questo giorno
+0495|Aggiungi appuntamento
+0496|Completa
+0497|Chiama
+0498|Elimina
+0499|Aggiungi un altro appuntamento
+0500|Cerca cliente...
+0501|Tutti gli stati
+0502|Confermato
+0503|Completato
+0504|Annullato
+0505|Data e ora
+0506|Servizio
+0507|Note
+0508|Nessun appuntamento
+0509|Cliente *
+0510|Seleziona cliente...
+0511|Data *
+0512|Ora *
+0513|Servizio *
+0514|🔍 Diagnosi gratuita
+0515|📱 Riparazione schermo
+0516|🔋 Sostituzione batteria
+0517|💾 Recupero dati
+0518|📦 Consegna riparazione
+0519|⚙️ Altro
+0520|Note per il cliente
+0521|Informazioni visibili al cliente...
+0522|Note interne
+0523|Solo per il team...
+0524|Crea appuntamento
+0525|{0} risultato/i
+0526|Appuntamento segnato come {0}.
+0529|Seleziona un cliente.
+0530|Appuntamento creato correttamente.
+0531|Appuntamento eliminato.
+0532|🔍 Diagnosi
+0533|📱 Schermo
+0534|🔋 Batteria
+0535|📦 Consegna
+0536|Aperto ora
+0537|Monitoraggio in tempo reale
+0538|Come va la tua
+0539|riparazione?
+0540|Inserisci il numero d'ordine e consulta subito lo stato aggiornato del tuo dispositivo.
+0541|numero d'ordine
+0542|Es.: REP/2024/001
+0543|Consulta
+0544|Consultazione sicura e privata
+0545|Aggiornamento in tempo reale
+0546|Garanzia inclusa
+0547|Dispositivo non riparabile.
+0548|Passa in negozio per maggiori informazioni.
+0549|Data di ingresso
+0550|Consegna prevista
+0551|Consegnato il
+0552|Preventivo
+0553|Totale riparazione
+0554|Soluzione applicata
+0555|Garanzia di 3 mesi su manodopera e ricambi
+0556|Tempo medio
+0557|Soddisfazione
+0558|Garanzia
+0559|I nostri
+0560|Tutto ciò che serve al tuo dispositivo, con ricambi di qualità e garanzia inclusa
+0561|Schermi rotti
+0562|Sostituzione di schermi originali per tutti i modelli
+0563|Sostituzione batteria
+0564|Batterie ad alta capacità con installazione inclusa
+0565|Fotocamere e sensori
+0566|Fotocamere posteriori, frontali e modulo flash
+0567|Portatili e tablet
+0568|Diagnosi, formattazione, schede madri e connettori
+0569|Danni da acqua
+0570|Pulizia a ultrasuoni e recupero dati
+0571|Recupero dati
+0572|Foto, contatti e file importanti
+0573|Porta il tuo telefono oggi e riportalo a casa riparato!
+0574|Diagnosi gratuita · Nessun costo se non lo ripariamo · Ritiro a domicilio disponibile
+0575|Diagnosi GRATIS!
+0576|Perché
+0577|Tecnici certificati con oltre 10 anni di esperienza
+0578|Garanzia di 3 mesi
+0579|Manodopera e ricambi garantiti su tutte le riparazioni.
+0580|Ricambi originali
+0581|Componenti certificati per garantire le migliori prestazioni.
+0582|Consegna in 24 ore
+0583|La maggior parte delle riparazioni si fa in giornata.
+0584|Niente clausole nascoste
+0585|Paghi solo se accetti il preventivo. Senza sorprese.
+0586|Il tuo negozio di fiducia per telefoni e riparazioni
+0587|La mia riparazione
+0588|Chiamaci
+0589|Scrivici
+0590|Servizi
+0591|· Tutti i diritti riservati
+0592|Contattaci su WhatsApp
+0593|{0} — Stato della riparazione
+0594|Dispositivo in negozio
+0595|Verifica completata
+0596|Tecnico al lavoro sul tuo dispositivo
+0597|Dispositivo consegnato al cliente
+0598|Nessun ordine trovato con questo numero.
+0599|Ordine non trovato. Controlla il numero e riprova.
+0600|Il mio negozio
+0601|Nuovo cliente — CellShop
+0602|Cognome
+0603|Documento / Cod. fiscale
+0604|Via, numero civico, piano...
+0605|CAP
+0606|Note
+0607|Salva cliente
+0608|Cliente creato correttamente.
+0609|Scheda cliente — CellShop
+0610|Scheda del cliente
+0611|Indietro
+0612|Dati personali
+0613|Documento / Cod. fiscale
+0614|Consegnate
+0615|In corso
+0616|Totale speso
+0617|N. vendita
+0618|Pagamento
+0619|Questo cliente non ha ancora riparazioni.
+0620|N. ordine
+0621|Guasto
+0622|Ingresso
+0623|Consegna
+0624|Cod. fiscale: {0}
+0625|Cliente dal {0}
+0626|{0} riparazione/i in corso:
+0627|Ultimi acquisti ({0})
+0628|Storico riparazioni ({0})
+0629|L'email è obbligatoria.
+0630|Cliente aggiornato correttamente.
+0631|Modifica cliente — CellShop
+0632|Modifica cliente
+0633|Cliente attivo
+0634|Nome ed email sono obbligatori.
+0635|Cliente aggiornato.
+0636|Clienti — CellShop
+0637|Esporta CSV
+0638|Cerca per nome, email o codice fiscale...
+0639|Solo attivi
+0640|Vedi scheda
+0641|Nessun cliente trovato.
+0642|Disattiva cliente
+0643|{0} clienti
+0644|Disattivare il cliente '{0}'?
+0647|Sì
+0648|No
+0649|Dettaglio acquisto — CellShop
+0650|Dettaglio acquisto
+0651|Informazioni
+0652|Numero
+0653|Fornitore
+0654|Prodotti ricevuti
+0655|Q.tà
+0656|Costo unit.
+0657|Riepilogo
+0658|Righe
+0659|Unità
+0660|Salve {0}, le confermiamo l'ordine d'acquisto {1}
+0661|per un totale di {0}€.
+0662|Per favore ci confermi la ricezione. Grazie, {0}
+0663|Ricevuto
+0664|Parziale
+0665|Acquisti — CellShop
+0666|Acquisti dai fornitori
+0667|Cerca per fornitore o numero...
+0668|Nessun acquisto registrato.
+0669|N. acquisto
+0670|{0} acquisto/i — Totale: {1} €
+0671|Nuovo acquisto — CellShop
+0672|— Seleziona fornitore —
+0673|Nuovo fornitore
+0674|Nome *
+0675|Note sull'acquisto (facoltativo)
+0676|Prodotti da acquistare
+0677|Aggiungi riga
+0678|— Seleziona prodotto —
+0679|Unità totali
+0680|Registra acquisto
+0681|Fornitore creato.
+0682|Seleziona un fornitore.
+0683|Aggiungi almeno un prodotto.
+0684|Tutte le righe devono avere un prodotto.
+0685|Il costo unitario deve essere maggiore di 0.
+0686|Acquisto registrato. Magazzino aggiornato.
+0687|Errore durante il salvataggio dell'acquisto:
+0688|Nuova fattura — CellShop
+0689|Nuova fattura manuale
+0690|Cliente esistente
+0691|Inserisci dati (nuovo cliente)
+0692|Cerca cliente
+0693|— Seleziona un cliente —
+0694|Seleziona un cliente o inserisci i dati di uno nuovo.
+0695|Puoi modificare i dati qui sotto: cambiano solo in questa fattura, non nella scheda del cliente.
+0696|Nome o ragione sociale
+0697|Codice fiscale (NIF / CIF / NIE)
+0698|Indirizzo completo
+0699|Via, numero, CAP, città
+0700|Il cliente verrà salvato in Clienti alla creazione della fattura.
+0701|Senza codice fiscale la fattura sarà semplificata (scontrino).
+0702|Dati della fattura
+0703|Data di emissione
+0704|Deve essere una data di quest'anno e non futura.
+0705|(compaiono in fattura)
+0706|Metodo di pagamento, garanzia, riferimenti…
+0707|Righe della fattura
+0708|Aggiungi riga
+0709|Descrizione
+0710|Prezzo unit.
+0711|(IVA esclusa)
+0712|Descrizione del servizio o prodotto
+0713|Aggiungi almeno una riga alla fattura.
+0714|Imponibile
+0715|Nuovo cliente
+0716|Crea fattura e genera PDF
+0717|Verrà assegnato il successivo numero di fattura progressivo.
+0718|IVA ({0}%)
+0719|(ordinaria)
+0720|(ridotta)
+0721|(super ridotta)
+0722|(esente)
+0723|Fatture — CellShop
+0724|Fatture emesse
+0725|Nuova fattura
+0726|N°, cliente, cod. fiscale...
+0727|Mese
+0728|Trim.
+0729|Anno
+0730|Tutto
+0731|Tutte le origini
+0732|Solo vendite
+0733|Solo riparazioni
+0734|Solo manuali
+0735|Mostra annullate
+0736|PDF:
+0737|Totale fatturato
+0738|Totale IVA
+0739|Fatture valide
+0740|Annullate
+0741|Nessuna fattura con i filtri applicati.
+0742|Origine
+0743|Riparazione
+0744|Manuale
+0745|ANNULLATA
+0746|Valida
+0747|Vedi PDF
+0748|Scarica PDF
+0749|Annulla
+0750|Totali (escluse annullate):
+0751|25 / pag.
+0752|50 / pag.
+0753|100 / pag.
+0754|Annulla fattura
+0755|Confermi l'annullamento di
+0756|Motivo
+0757|Descrivi il motivo dell'annullamento...
+0758|Impossibile caricare le fatture. {0}
+0759|N. fattura {0}
+0760|Cliente {0}
+0761|Data {0}
+0762|Imponibile {0}
+0763|Totale {0}
+0764|{0} fattura/e
+0765|({0}, {1} €)? L'operazione è irreversibile.
+0768|Fattura —
+0769|N. fattura;Cliente;Cod. fiscale;Data;Origine;Imponibile;IVA;Totale;Stato
+0770|Annullata
+0772|Errore durante il download del PDF.
+0773|Il motivo è obbligatorio.
+0774|Fattura annullata correttamente.
+0775|Garanzie — CellShop
+0776|Nuova garanzia
+0777|Cerca per cliente o prodotto...
+0778|Reclamata
+0779|Scaduta
+0780|Tutti i tipi
+0781|N. garanzia
+0782|Prodotto / Descrizione
+0783|Inizio
+0784|Fine
+0785|Segna come reclamata
+0786|Nessuna garanzia registrata.
+0787|ID di riferimento (Vendita/Riparazione)
+0788|Es.: 42
+0789|Descrizione del prodotto/servizio
+0790|Es.: iPhone 13 - Sostituzione batteria
+0791|Data inizio
+0792|Mesi di garanzia
+0793|{0} garanzie
+0794|{0} g rimanenti
+0795|Inserisci l'ID di riferimento.
+0796|Descrivi il prodotto.
+0797|Garanzia registrata correttamente.
+0798|Stato aggiornato.
+0799|Errore durante l'aggiornamento dello stato.
+0800|Avvisi di magazzino — CellShop
+0801|Avvisi di scorte basse
+0802|Tutto in ordine!
+0803|Al momento non ci sono prodotti con scorte basse.
+0804|Codice
+0805|Giacenza attuale
+0806|Scorta minima
+0807|Rettifica rapida
+0808|{0} prodotto/i
+0809|Giacenza rettificata a {0} unità.
+0810|Rifornimento manuale dagli avvisi
+0811|Scheda di magazzino — CellShop
+0812|Scheda di magazzino
+0813|Tutti i prodotti
+0814|Dal
+0815|Al
+0816|Filtra
+0817|Cerca nei risultati...
+0818|Nessun movimento con i filtri selezionati.
+0819|Giac. prec.
+0820|Giac. succ.
+0821|Riferimento
+0822|{0} movimento/i
+0823|Errore durante il caricamento dei movimenti:
+0824|Rettifica
+0825|Acquisto
+0826|Stato della tua riparazione
+0827|Caricamento stato...
+0828|Logo
+0829|Ordine di riparazione
+0830|Lavoro eseguito
+0831|Prezzo (IVA inclusa)
+0832|(stimato)
+0833|Data di consegna stimata
+0834|Chiama {0}
+0835|Aggiornato: {0}
+0836|Riparazione non trovata.
+0837|Impossibile caricare le informazioni. Riprova.
+0838|Nuovo prodotto — CellShop
+0839|Nuovo prodotto
+0840|Codice / SKU
+0841|PROD-001
+0842|Scansiona il codice a barre con la fotocamera
+0843|Nome del prodotto
+0844|— Senza categoria —
+0845|Unità di misura
+0846|Unità
+0847|Paio
+0848|Scatola
+0849|Prezzo di vendita (€)
+0850|Costo (€)
+0851|Margine
+0852|Giacenza iniziale
+0853|Genera un avviso quando la giacenza scende sotto questo valore
+0854|Salva prodotto
+0855|Scansiona codice a barre
+0856|Inquadra il codice a barre con la fotocamera
+0857|Prodotto creato correttamente.
+0858|Modifica prodotto — CellShop
+0859|Modifica prodotto
+0860|Prodotto attivo
+0861|Prodotto aggiornato.
+0862|Prodotti — CellShop
+0866|Cerca per codice o nome...
+0867|Prezzo di vendita
+0868|Costo
+0869|Giacenza
+0870|Min.
+0871|Rettifica giacenza
+0872|Nessun prodotto trovato.
+0873|Prodotto:
+0874|Nuova giacenza
+0875|Motivo della rettifica...
+0876|Etichette ({0})
+0877|{0} prodotti
+0879|Errore durante la generazione delle etichette:
+0880|Giacenza aggiornata.
+0881|Codice;Nome;Categoria;Prezzo di vendita;Costo;Giacenza;Scorta minima;Attivo
+0882|Dettaglio riparazione — CellShop
+0883|Stampa / vedi PDF dell'ordine
+0884|Stampa
+0885|Etichetta con codice QR
+0886|Etichetta QR
+0887|Bassa
+0888|Normale
+0889|Tipo di dispositivo
+0890|Smartphone
+0891|Tablet
+0892|Portatile
+0893|Smartwatch
+0894|Console
+0895|Altro
+0896|Marca
+0897|Samsung, Apple...
+0898|Modello
+0899|Galaxy S24...
+0900|IMEI / Numero di serie
+0901|IMEI o N/S
+0902|Tecnico assegnato
+0903|Nome del tecnico
+0904|Sblocco del dispositivo
+0905|Password / PIN dello schermo
+0906|PIN o password (facoltativo)
+0907|Solo uso interno: non compare nei documenti del cliente.
+0908|Sequenza di sblocco
+0909|Stato del dispositivo all'ingresso
+0910|Descrizione del guasto
+0911|Descrivi il problema segnalato...
+0912|Prezzo stimato (€, IVA inclusa)
+0913|IMEI / N/S
+0914|Tecnico
+0915|Password / PIN
+0916|Sequenza
+0917|Note del tecnico
+0918|Consegna effettiva
+0919|Fotografie del dispositivo
+0920|Elimina fotografia
+0921|Nessuna fotografia registrata
+0922|Aggiungi fotografie
+0923|Dispositivo rientrato!
+0924|Data ingresso
+0925|Problema
+0926|Soluzione
+0927|Ricambi e manodopera
+0928|Aggiungi
+0929|Prodotto (facoltativo)
+0930|— Riga libera —
+0931|Descrizione *
+0932|Prezzo (€)
+0933|Nessun ricambio registrato
+0934|Stampa / Documenti
+0935|Chiusura
+0936|Riparazione chiusa. Visualizza o stampa i documenti.
+0937|Vedi / stampa ordine
+0938|Vedi / stampa fattura
+0939|Etichetta QR (90×55 mm)
+0940|Invia scontrino via WhatsApp
+0941|Totali
+0942|Prezzo stimato
+0943|Il totale verrà calcolato alla chiusura della riparazione
+0944|Cambia stato
+0945|Nuovo stato
+0946|Preventivo stimato (€, IVA inclusa)
+0947|Descrivi cosa è stato fatto per risolvere il problema...
+0948|Prezzo finale (€, IVA inclusa)
+0949|La fattura viene generata automaticamente all'applicazione. Se è gratuita (garanzia), inserisci 0.
+0950|Avvisa il cliente
+0951|WA — Ingresso registrato
+0952|WA — Pronto per il ritiro
+0953|WA — Promemoria ritiro
+0954|Il cliente non ha un telefono registrato.
+0955|Invia email di notifica
+0956|Fattura inviata
+0957|Modifica ordine di riparazione — {0}
+0958|{0} immagine/i
+0959|Carica {0} immagine/i
+0960|— {0} visita/e precedente/i con lo stesso IMEI/N/S
+0961|Lascia vuoto per mantenere quello attuale ({0} €)
+0962|Ha già la fattura {0} di {1} €
+0963|Applica — {0}
+0964|Stato aggiornato. Fattura {0} generata.
+0968|Seleziona il tipo di dispositivo.
+0969|La descrizione del guasto è obbligatoria.
+0970|Ordine di riparazione aggiornato correttamente.
+0971|Ordine di riparazione —
+0972|La descrizione è obbligatoria.
+0973|Il prezzo deve essere maggiore di 0.
+0974|Ricambio aggiunto.
+0975|Ricambio rimosso.
+0976|Indica il prezzo finale per generare la fattura. Se la riparazione è gratuita, inserisci 0.
+0977|Stato aggiornato correttamente.
+0978|Immagini caricate correttamente.
+0979|Fotografia eliminata.
+0980|Notifica inviata al cliente.
+0981|Annulla modifica
+0982|Modifica ordine
+0983|Non assegnato
+0984|Riparazioni — CellShop
+0985|Nuovo ordine
+0986|Cerca per cliente, dispositivo, ordine...
+0987|Tutte le priorità
+0988|Nessuna riparazione corrisponde ai filtri.
+0989|Consegna stim.
+0991|N. ordine;Cliente;Dispositivo;Marca;Modello;IMEI;Stato;Priorità;Tecnico;Ricezione;Consegna stim.;Consegna effettiva;Prezzo stimato;Totale
+0992|Ciao {0}, ti aggiorniamo sull'ordine {1} ({2}). Stato attuale: {3}.
+0993|Nuova riparazione — CellShop
+0994|Nuovo ordine di riparazione
+0995|Samsung, Apple, Xiaomi...
+0996|Galaxy S24, iPhone 15...
+0997|IMEI o N/S (facoltativo)
+0998|Descrizione del problema
+0999|Descrivi il problema segnalato dal cliente...
+1000|Prezzo stimato (€)
+1001|IVA inclusa
+1002|Le fotografie del dispositivo si aggiungono dalla scheda dell'ordine, una volta registrato.
+1003|Registra ordine
+1004|Descrivi il guasto del dispositivo.
+1005|Ordine di riparazione registrato correttamente.
+1006|Errore durante la registrazione dell'ordine:
+1007|Tecnici — CellShop
+1008|Pannello tecnici
+1009|Urgenti
+1010|Non ci sono riparazioni con tecnico assegnato.
+1011|Cerca tecnico…
+1012|Pronte
+1013|Carico di lavoro
+1014|Libero
+1015|Riparazioni di
+1016|Nessuna riparazione con questo filtro.
+1017|{0} in riparazione
+1018|Dettaglio vendita — CellShop
+1019|Dettaglio vendita
+1020|Informazioni sulla vendita
+1021|Righe di vendita
+1024|Genera fattura
+1025|Invia fattura via email
+1026|Segna come incassata
+1027|Annulla vendita
+1029|Fattura generata correttamente.
+1030|Fattura inviata correttamente.
+1031|Ciao {nombre}! Il tuo acquisto {orden} di {total}€ è stato elaborato. Grazie per la fiducia in {tienda}. 🛍️
+1032|Vendite — CellShop
+1033|Cerca per n. vendita o cliente...
+1034|Incassata
+1035|N. vendita
+1036|Imponibile
+1037|Inviata
+1038|Vedi dettaglio
+1039|Invia fattura
+1040|Nessuna vendita trovata.
+1041|{0} vendite · Totale: {1} €
+1043|N. vendita;Cliente;Data;Imponibile;IVA;Totale;Stato;Metodo di pagamento;Fattura
+1044|Nuova vendita — CellShop
+1045|Subtotale righe
+1046|Sconto
+1047|Risparmio
+1048|Conferma vendita
+1049|Tutte le righe devono avere una descrizione.
+1050|Il prezzo unitario deve essere maggiore di 0.
+1051|Vendita registrata e fattura generata.
+1052|Errore durante il salvataggio della vendita:
+1053|Avvisi WhatsApp — CellShop
+1054|Avvisi via WhatsApp
+1055|Avvisi ai clienti
+1056|Il pulsante
+1057|apre WhatsApp direttamente con il messaggio pronto. Se hai Twilio configurato in
+1058|, il pulsante
+1059|invia automaticamente.
+1060|Modelli di messaggio
+1061|Messaggio
+1062|Scrivi il messaggio qui o usa un modello…
+1063|Deseleziona
+1064|Invia a tutti
+1065|Clienti destinatari
+1066|Con riparazione attiva
+1067|Riparazione pronta
+1068|Con telefono
+1069|Cerca per nome o telefono…
+1070|Nessun cliente corrispondente.
+1071|Senza telefono
+1072|Invia tramite API (richiede Twilio)
+1073|Apri in WhatsApp
+1074|Riparazioni pronte
+1075|Nessuna riparazione in attesa di consegna.
+1076|Usa messaggio predefinito
+1077|Invia avviso su WhatsApp
+1078|Cronologia recente
+1079|Nessun messaggio inviato finora.
+1080|Risultato dell'invio
+1081|{0} / 1000 caratteri
+1082|{0} clienti · {1} con telefono
+1083|{0} di {1} inviati tramite API
+1084|Ciao {0}, ti informiamo che il tuo {1} {2} {3} (ordine {4}) è pronto per il ritiro nel nostro negozio. Grazie!
+1085|Ciao {nombre}, ti informiamo che il tuo dispositivo è pronto per il ritiro nel nostro negozio. Grazie per la fiducia in CellShop!
+1086|Ciao {nombre}, abbiamo controllato il tuo dispositivo e ti inviamo il preventivo per la riparazione. Per qualsiasi dubbio, contattaci.
+1087|Promemoria ritiro
+1088|Ciao {nombre}, ti ricordiamo che il tuo dispositivo è pronto nel nostro laboratorio da alcuni giorni. Ti aspettiamo per il ritiro. Grazie!
+1089|Garanzia attiva
+1090|Ciao {nombre}, ricorda che la tua riparazione è coperta da garanzia. Per qualsiasi problema, non esitare a contattarci.
+1091|Promozione
+1092|Ciao {nombre}, da CellShop abbiamo un'offerta speciale questa settimana. Chiedici senza impegno!
+1093|Messaggio libero
+1094|Nessun telefono registrato.
+1095|Errore sconosciuto.
+1096|Inviato
+1097|Errore
+1098|Conferma
+1099|Confermare l'azione?
+1100|Sei sicuro di voler continuare?
+1101|Invia via email
+1102|Controlli all'ingresso
+1103|Funziona tutto
+1104|Non verificabile (non si accende)
+1105|È bagnato?
+1106|Danni già presenti
+1107|Dettaglio dei danni (dove, quanto…)
+1108|Aggiungi foto dei danni dalla scheda dell'ordine.
+1109|Accessori consegnati
+1110|Altri accessori (pennino, cinturino…)
+1111|Funziona
+1112|Non funziona
+1113|Non verificabile
+1114|Non si sa
+1115|Lo stato del dispositivo all'ingresso non è stato registrato.
+1116|Controlli
+1117|Non eseguiti
+1118|Danni precedenti
+1119|Nessun danno visibile
+1120|Nessuno
+1121|Bagnato: {0}
+1122|Annulla
+1123|Cancella
+1124|{0} punti · verde = inizio
+1125|Tocca i punti in ordine
+1126|Minimo 2 punti
+1127|PDF pronto — tocca per aprire
+1128|Apri
+1129|Anteprima
+1130|Invia WhatsApp
+1131|Errore di connessione: {0}
+1132|Errore durante la creazione dell'appuntamento.
+1133|Errore durante il salvataggio ({0}).
+1134|Solo un amministratore può modificare i dati dell'azienda.
+1136|Impossibile caricare le aziende.
+1137|Errore durante la creazione dell'azienda.
+1138|Errore durante il salvataggio dell'azienda.
+1139|Impossibile cambiare lo stato.
+1140|Impossibile caricare gli utenti.
+1141|Impossibile cambiare la password.
+1144|La tua sessione è scaduta. Accedi di nuovo.
+1145|Non hai il permesso per farlo.
+1146|Impossibile completare l'operazione.
+1147|Nessuna connessione al server.
+1148|Il server ha restituito un errore imprevisto.
+1150|Nessuna risposta dal server.
+1151|Schermo
+1152|Touch
+1153|Fotocamere
+1154|Altoparlante
+1155|Microfono
+1156|Ricarica
+1157|Pulsanti
+1158|Face ID / impronta
+1159|WiFi / dati
+1160|Urti
+1161|Graffi
+1162|Vetro rotto
+1163|Telaio piegato
+1164|Custodia
+1165|Caricabatterie
+1166|Scheda SIM
+1167|Scheda SD
+1168|La sessione non è più valida.
+1169|Troppi tentativi falliti. Attendi 10 minuti e riprova.
+1170|Sessione non trovata.
+1171|C'è già una sessione di cassa aperta.
+1172|La sessione è già chiusa.
+1173|La sessione è chiusa.
+1174|Appuntamento non trovato.
+1175|Cliente {0} non trovato.
+1176|Cliente disattivato correttamente.
+1177|Acquisto {0} non trovato.
+1178|Il fornitore non ha un'email registrata. Indica un destinatario.
+1179|Email non inviata. {0}
+1180|Ordine d'acquisto inviato a {0}
+1181|Nessun file ricevuto.
+1182|Formato non consentito. Usa JPG, PNG o WebP.
+1183|Logo eliminato correttamente.
+1184|Nessun telefono configurato.
+1185|Numero di telefono troppo corto.
+1186|Lingua non disponibile.
+1187|Paese non valido.
+1188|Formato di stampa non valido.
+1189|L'email {0} non è valida.
+1190|L'URL {0} non è valido (ad esempio https://doctormovil.es).
+1191|Azienda non trovata.
+1192|Esiste già un'altra azienda chiamata «{0}».
+1193|L'azienda principale non può essere disattivata.
+1194|Questo utente non appartiene all'azienda.
+1195|Password cambiata.
+1196|Seleziona un cliente o inserisci il nome o la ragione sociale del nuovo.
+1197|La percentuale IVA non è valida.
+1198|La fattura deve avere almeno una riga.
+1199|Quantità e prezzo unitario devono essere maggiori di 0.
+1200|La data di emissione deve essere dell'anno in corso e non può essere futura.
+1201|Fattura {0} non trovata.
+1202|Non è possibile inviare una fattura annullata.
+1203|Il cliente non ha un'email registrata.
+1204|Il PDF di questa fattura non è ancora disponibile.
+1205|Fattura inviata a {0}
+1206|Garanzia non trovata.
+1207|Prodotto {0} non trovato.
+1208|Inserisci un codice o un nome.
+1209|Prodotto non trovato.
+1210|Prodotto disattivato correttamente.
+1211|Giacenza rettificata correttamente.
+1212|Seleziona almeno un prodotto.
+1213|Riparazione {0} non trovata.
+1214|Dettaglio eliminato correttamente.
+1215|Notifica inviata correttamente.
+1216|Ordine di riparazione inviato a {0}
+1217|Nessun file ricevuto.
+1218|Nessun file valido è stato elaborato. Usa immagini JPG, PNG, GIF o WebP.
+1219|Immagine non trovata.
+1220|Indica il numero d'ordine.
+1221|Ordine non trovato.
+1222|Utente non trovato.
+1223|Solo un amministratore può cambiare la password dell'email aziendale.
+1224|L'email non è valida.
+1225|Devi inserire la password attuale per cambiarla.
+1226|La password attuale non è corretta.
+1227|La nuova password deve avere almeno 6 caratteri.
+1228|Ruolo non valido.
+1229|Il nome utente deve avere da 3 a 50 caratteri, senza spazi (lettere, numeri, punto, trattino).
+1230|Il nome utente esiste già.
+1231|Non puoi disattivarti né cambiare il tuo ruolo. Deve farlo un altro amministratore.
+1232|Deve esserci almeno un amministratore attivo.
+1233|Vendita {0} non trovata.
+1234|Errore interno del server.
+1235|Errore durante la generazione della fattura.
+1236|Scontrino inviato a {0}
+1237|Fattura inviata correttamente via email.
+1238|Ambiente non valido.
+1239|Prima di attivare VeriFactu inserisci un NIF/CIF valido nei dati dell'azienda.
+1240|Il file non contiene la chiave privata. Esporta il certificato come .pfx/.p12 con chiave privata.
+1241|Il certificato è scaduto il {0}.
+1242|Impossibile aprire il certificato: controlla il file e la password.
+1243|Certificato eliminato.
+1244|L'AEAT richiede un'attesa tra gli invii: verranno inviati automaticamente tra {0} s.
+1245|Il messaggio non può essere vuoto.
+1246|Cliente non trovato.
+1247|{0} non ha un numero di telefono registrato.
+1248|Seleziona almeno un destinatario.
+1249|Il nome utente è obbligatorio
+1250|La password è obbligatoria
+1251|Il nome utente è obbligatorio.
+1252|Il nome è troppo lungo.
+1253|Il nome è obbligatorio
+1254|Formato email non valido
+1255|Il fornitore è obbligatorio
+1256|Deve includere almeno un prodotto
+1257|Il prodotto è obbligatorio
+1258|La quantità deve essere maggiore di 0
+1259|Il costo deve essere maggiore o uguale a 0
+1260|L'utente amministratore è obbligatorio.
+1261|La password è obbligatoria.
+1262|Il prezzo deve essere maggiore o uguale a 0
+1263|Il cliente è obbligatorio
+1264|Il dispositivo è obbligatorio
+1265|La sequenza di sblocco non è valida.
+1266|La descrizione del guasto è obbligatoria
+1267|Lo stato è obbligatorio
+1268|La descrizione è obbligatoria
+1269|Il prezzo deve essere maggiore di 0
+1270|L'utente amministratore deve avere da 3 a 50 caratteri, senza spazi (lettere, numeri, punto, trattino).
+1271|Esiste già un'azienda chiamata «{0}».
+1272|Questo nome utente esiste già. Scegline un altro per l'amministratore.
+1273|Azienda creata correttamente.
+1274|Impossibile creare l'azienda. Controlla il registro del server.
+1275|Spagna
+1276|Andorra
+1277|Messico
+1278|Argentina
+1279|Colombia
+1280|Cile
+1281|Perù
+1282|Venezuela
+1283|Ecuador
+1284|Uruguay
+1285|Bolivia
+1286|Paraguay
+1287|Repubblica Dominicana
+1288|Cuba
+1289|Regno Unito
+1290|Irlanda
+1291|Stati Uniti
+1292|Malta
+1293|Francia
+1294|Belgio
+1295|Lussemburgo
+1296|Svizzera
+1297|Monaco
+1298|Senegal
+1299|Italia
+1300|San Marino
+1301|Marocco
+1302|Algeria
+1303|Tunisia
+1304|Egitto
+1305|Arabia Saudita
+1306|Emirati Arabi Uniti
+1307|Qatar
+1308|Kuwait
+1309|Giordania
+1310|Libano
+1311|Mauritania
+1312|Portogallo
+1313|Germania
+1314|Paesi Bassi

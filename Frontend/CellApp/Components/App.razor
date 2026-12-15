@@ -17,7 +17,7 @@
     <link rel="apple-touch-icon" href="/icons/icon.svg" />
 
     <!-- Bootstrap 5 -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+    <link id="bootstrap-css" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
     <!-- Font Awesome 6 -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
     <!-- App CSS -->
@@ -30,6 +30,23 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
     <script src="_framework/blazor.server.js"></script>
+    <!-- Idioma: lang/dir del documento y Bootstrap de derecha a izquierda para el árabe -->
+    <script>
+        window.cellIdiomaGuardado = function () {
+            const g = localStorage.getItem('cellshop_idioma');
+            if (g) return g;
+            return (navigator.language || 'es').substring(0, 2).toLowerCase();
+        };
+        window.cellAplicarIdioma = function (lang, rtl) {
+            const html = document.documentElement;
+            html.lang = lang;
+            html.dir = rtl ? 'rtl' : 'ltr';
+            const css = document.getElementById('bootstrap-css');
+            const href = 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap' + (rtl ? '.rtl' : '') + '.min.css';
+            if (css && css.getAttribute('href') !== href) css.setAttribute('href', href);
+            window.cellLocale = { es: 'es-ES', en: 'en-IE', fr: 'fr-FR', it: 'it-IT', ar: 'ar-MA' }[lang] || 'es-ES';
+        };
+    </script>
 
     <!-- Registro del Service Worker (PWA) -->
     <script>
@@ -98,11 +115,11 @@
                 options: {
                     responsive: true, maintainAspectRatio: false,
                     plugins: { legend: { display: false }, tooltip: {
-                        callbacks: { label: ctx => ' ' + ctx.parsed.y.toLocaleString('es-ES', { minimumFractionDigits: 2 }) + ' €' }
+                        callbacks: { label: ctx => ' ' + ctx.parsed.y.toLocaleString(window.cellLocale || 'es-ES', { minimumFractionDigits: 2 }) + ' €' }
                     }},
                     scales: {
                         y: { beginAtZero: true, grid: { color: '#d3dbe8' },
-                             ticks: { color: '#39465a', callback: v => v.toLocaleString('es-ES', { notation: 'compact' }) + ' €', font: { size: 11 } }},
+                             ticks: { color: '#39465a', callback: v => v.toLocaleString(window.cellLocale || 'es-ES', { notation: 'compact' }) + ' €', font: { size: 11 } }},
                         x: { grid: { display: false }, ticks: { color: '#39465a', font: { size: 11 } }}
                     }
                 }

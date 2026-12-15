@@ -179,6 +179,7 @@ function render(d){
             total                = rep.Estado is "reparado" or "entregado"
                                     ? rep.Total : null,
             empresaNombre,
+            idioma          = CellApi.Services.Textos.Normalizar(cfg.GetValueOrDefault("idioma")),
             empresaTelefono = empresaTel,
             empresaLogo     = string.IsNullOrEmpty(empresaLogo) ? null : $"/{empresaLogo}",
         };

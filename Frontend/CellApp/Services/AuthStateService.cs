@@ -9,6 +9,9 @@ public class AuthStateService
     public string? Rol             { get; private set; }
     public string  Schema          { get; private set; } = "public";
     public int?    EmpresaId       { get; private set; }
+    /// <summary>Idioma elegido por el usuario (null = el de la empresa).</summary>
+    public string? IdiomaUsuario   { get; private set; }
+    public string  IdiomaEmpresa   { get; private set; } = "es";
 
     public bool IsAdmin      => Rol == "admin";
     public bool IsSuperAdmin => IsAdmin && Schema == "public";
@@ -26,6 +29,12 @@ public class AuthStateService
         Schema          = schema;
         EmpresaId       = empresaId;
         OnChange?.Invoke();
+    }
+
+    public void SetIdiomas(string? usuario, string empresa)
+    {
+        IdiomaUsuario = string.IsNullOrWhiteSpace(usuario) ? null : usuario;
+        IdiomaEmpresa = string.IsNullOrWhiteSpace(empresa) ? "es" : empresa;
     }
 
     public void CambiarNombre(string nombre)

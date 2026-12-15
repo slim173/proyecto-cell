@@ -9,7 +9,7 @@
             <div class="d-flex">
                 <div class="toast-body d-flex align-items-center gap-2">
                     <i class="@GetIcon(toast.Tipo)"></i>
-                    <span>@toast.Mensaje</span>
+                    <span>@L.T(toast.Mensaje)</span>
                 </div>
                 <button type="button" class="btn-close btn-close-white me-2 m-auto"
                         @onclick="() => Notif.Remove(toast)"></button>

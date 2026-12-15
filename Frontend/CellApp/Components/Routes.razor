@@ -1,17 +1,54 @@
-<Router AppAssembly="typeof(App).Assembly">
-    <Found Context="routeData">
-        <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
-        <FocusOnNavigate RouteData="routeData" Selector="h1" />
-    </Found>
-    <NotFound>
-        <PageTitle>Página no encontrada</PageTitle>
-        <LayoutView Layout="typeof(Layout.MainLayout)">
-            <div class="text-center py-5">
-                <i class="fas fa-exclamation-triangle fa-4x text-warning mb-3"></i>
-                <h2>Página no encontrada</h2>
-                <p class="text-muted">La dirección solicitada no existe.</p>
-                <a href="/" class="btn btn-primary">Ir al inicio</a>
-            </div>
-        </LayoutView>
-    </NotFound>
-</Router>
+@implements IDisposable
+@inject IJSRuntime        JS
+@inject AuthStateService  AuthState
+
+@* Al cambiar de idioma se vuelve a crear toda la interfaz (la sesión sigue: vive en los servicios) *@
+<div @key="L.Codigo" style="display:contents">
+    <Router AppAssembly="typeof(App).Assembly">
+        <Found Context="routeData">
+            <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
+            <FocusOnNavigate RouteData="routeData" Selector="h1" />
+        </Found>
+        <NotFound>
+            <PageTitle>@L["Página no encontrada"]</PageTitle>
+            <LayoutView Layout="typeof(Layout.MainLayout)">
+                <div class="text-center py-5">
+                    <i class="fas fa-exclamation-triangle fa-4x text-warning mb-3"></i>
+                    <h2>@L["Página no encontrada"]</h2>
+                    <p class="text-muted">@L["La dirección solicitada no existe."]</p>
+                    <a href="/" class="btn btn-primary">@L["Ir al inicio"]</a>
+                </div>
+            </LayoutView>
+        </NotFound>
+    </Router>
+</div>
+
+@code {
+    string? _aplicado;
+
+    protected override void OnInitialized() => L.Cambiado += AlCambiar;
+
+    void AlCambiar() => InvokeAsync(StateHasChanged);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && !AuthState.IsAuthenticated)
+        {
+            // Antes de iniciar sesión: el último idioma usado en este navegador, o el del navegador
+            try
+            {
+                var guardado = await JS.InvokeAsync<string?>("cellIdiomaGuardado");
+                if (!string.IsNullOrEmpty(guardado)) L.Cambiar(guardado);
+            }
+            catch { /* sin JS todavía: se queda en español */ }
+        }
+
+        if (_aplicado != L.Codigo)
+        {
+            _aplicado = L.Codigo;
+            try { await JS.InvokeVoidAsync("cellAplicarIdioma", L.Codigo, L.Rtl); } catch { }
+        }
+    }
+
+    public void Dispose() => L.Cambiado -= AlCambiar;
+}

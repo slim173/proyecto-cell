@@ -5,12 +5,12 @@
 @inject NavigationManager Nav
 @inject NotificacionService Notif
 
-<PageTitle>VeriFactu — CellShop</PageTitle>
+<PageTitle>@L["VeriFactu — CellShop"]</PageTitle>
 
 <div class="page-header d-flex justify-content-between align-items-center">
-    <h4><i class="fas fa-shield-alt me-2 text-primary"></i>VeriFactu — envío de facturas a la AEAT</h4>
+    <h4><i class="fas fa-shield-alt me-2 text-primary"></i>@L["VeriFactu — envío de facturas a la AEAT"]</h4>
     <button class="btn btn-outline-secondary btn-sm" @onclick="Cargar" disabled="@_cargando">
-        <i class="fas fa-sync-alt me-1"></i>Actualizar
+        <i class="fas fa-sync-alt me-1"></i>@L["Actualizar"]
     </button>
 </div>
 
@@ -24,50 +24,47 @@ else
         <!-- Estado -->
         <div class="col-lg-6">
             <div class="card shadow-sm h-100">
-                <div class="card-header fw-semibold"><i class="fas fa-toggle-on me-2 text-primary"></i>Activación</div>
+                <div class="card-header fw-semibold"><i class="fas fa-toggle-on me-2 text-primary"></i>@L["Activación"]</div>
                 <div class="card-body">
                     @if (!_estado.NifValido)
                     {
                         <div class="alert alert-warning py-2 small">
                             <i class="fas fa-exclamation-triangle me-1"></i>
-                            El NIF/CIF de la empresa (<strong>@(string.IsNullOrEmpty(_estado.Nif) ? "vacío" : _estado.Nif)</strong>) no es válido.
-                            Corrígelo en <a href="/empresa">Empresa</a> antes de activar VeriFactu.
+                            @L["El NIF/CIF de la empresa ("]<strong>@L.T(string.IsNullOrEmpty(_estado.Nif) ? "vacío" : _estado.Nif)</strong>@L[") no es válido. Corrígelo en"] <a href="/empresa">@L["Empresa"]</a> @L["antes de activar VeriFactu."]
                         </div>
                     }
 
                     <div class="form-check form-switch mb-3">
                         <input class="form-check-input" type="checkbox" id="vfActivo" @bind="_config.Activo" disabled="@(!_estado.NifValido && !_config.Activo)" />
-                        <label class="form-check-label fw-semibold" for="vfActivo">Registrar y enviar las facturas a la AEAT</label>
+                        <label class="form-check-label fw-semibold" for="vfActivo">@L["Registrar y enviar las facturas a la AEAT"]</label>
                     </div>
 
-                    <label class="form-label fw-semibold">Entorno</label>
+                    <label class="form-label fw-semibold">@L["Entorno"]</label>
                     <select class="form-select mb-2" @bind="_config.Entorno">
-                        <option value="pruebas">Pruebas (preproducción AEAT, sin validez fiscal)</option>
-                        <option value="produccion">Producción (envío real a Hacienda)</option>
+                        <option value="pruebas">@L["Pruebas (preproducción AEAT, sin validez fiscal)"]</option>
+                        <option value="produccion">@L["Producción (envío real a Hacienda)"]</option>
                     </select>
                     <small class="text-muted d-block mb-3">
-                        Para probar, usa una empresa de prueba: la cadena de registros de pruebas no debe
-                        mezclarse con la de producción.
+                        @L["Para probar, usa una empresa de prueba: la cadena de registros de pruebas no debe mezclarse con la de producción."]
                     </small>
 
                     @if (_estado.Activo && !_config.Activo)
                     {
                         <div class="alert alert-danger py-2 small">
-                            Una vez usado VeriFactu, las facturas deben seguir enviándose a la AEAT.
-                            Desactívalo solo si estás haciendo pruebas.
+                            @L["Una vez usado VeriFactu, las facturas deben seguir enviándose a la AEAT. Desactívalo solo si estás haciendo pruebas."]
                         </div>
                     }
 
                     <button class="btn btn-primary" @onclick="GuardarConfig" disabled="@_guardando">
-                        <i class="fas fa-save me-1"></i>Guardar
+                        <i class="fas fa-save me-1"></i>@L["Guardar"]
                     </button>
 
                     <hr />
                     <ul class="small text-muted mb-0 ps-3">
-                        <li>Cada factura nueva genera un registro con huella SHA-256 encadenada a la anterior.</li>
-                        <li>La factura lleva el <strong>QR tributario</strong> y la leyenda <strong>VERI*FACTU</strong>.</li>
-                        <li>Las anulaciones generan un registro de anulación.</li>
-                        <li>Los registros se envían solos cada minuto (la AEAT exige esperar entre envíos).</li>
+                        <li>@L["Cada factura nueva genera un registro con huella SHA-256 encadenada a la anterior."]</li>
+                        <li>@L["La factura lleva el"] <strong>@L["QR tributario"]</strong> @L["y la leyenda"] <strong>@L["VERI*FACTU"]</strong>.</li>
+                        <li>@L["Las anulaciones generan un registro de anulación."]</li>
+                        <li>@L["Los registros se envían solos cada minuto (la AEAT exige esperar entre envíos)."]</li>
                     </ul>
                 </div>
             </div>
@@ -76,12 +73,12 @@ else
         <!-- Certificado -->
         <div class="col-lg-6">
             <div class="card shadow-sm h-100">
-                <div class="card-header fw-semibold"><i class="fas fa-certificate me-2 text-primary"></i>Certificado digital</div>
+                <div class="card-header fw-semibold"><i class="fas fa-certificate me-2 text-primary"></i>@L["Certificado digital"]</div>
                 <div class="card-body">
                     @if (_estado.TieneCertificado)
                     {
                         <div class="alert alert-success py-2 small d-flex justify-content-between align-items-center">
-                            <span><i class="fas fa-check-circle me-1"></i>@_estado.CertificadoInfo</span>
+                            <span><i class="fas fa-check-circle me-1"></i>@L.T(_estado.CertificadoInfo)</span>
                             <button class="btn btn-outline-danger btn-sm" @onclick="EliminarCertificado" disabled="@_subiendo">
                                 <i class="fas fa-trash"></i>
                             </button>
@@ -90,21 +87,20 @@ else
                     else
                     {
                         <div class="alert alert-secondary py-2 small">
-                            Sin certificado: las facturas se registran pero quedan <strong>pendientes de envío</strong>.
+                            @L["Sin certificado: las facturas se registran pero quedan"] <strong>@L["pendientes de envío"]</strong>.
                         </div>
                     }
 
-                    <label class="form-label fw-semibold">Archivo .pfx / .p12 (con clave privada)</label>
+                    <label class="form-label fw-semibold">@L["Archivo .pfx / .p12 (con clave privada)"]</label>
                     <InputFile OnChange="OnCertSeleccionado" accept=".pfx,.p12" class="form-control mb-2" />
-                    <label class="form-label fw-semibold">Contraseña del certificado</label>
+                    <label class="form-label fw-semibold">@L["Contraseña del certificado"]</label>
                     <input type="password" class="form-control mb-2" @bind="_certPassword" autocomplete="new-password" />
                     <button class="btn btn-primary" @onclick="SubirCertificado" disabled="@(_certArchivo == null || _subiendo)">
                         @if (_subiendo) { <span class="spinner-border spinner-border-sm me-1"></span> }
-                        <i class="fas fa-upload me-1"></i>Guardar certificado
+                        <i class="fas fa-upload me-1"></i>@L["Guardar certificado"]
                     </button>
                     <small class="text-muted d-block mt-2">
-                        Certificado de la empresa (persona física o representante de la sociedad), o de un
-                        apoderado / colaborador social autorizado en la AEAT.
+                        @L["Certificado de la empresa (persona física o representante de la sociedad), o de un apoderado / colaborador social autorizado en la AEAT."]
                     </small>
                 </div>
             </div>
@@ -114,31 +110,31 @@ else
         <div class="col-12">
             <div class="card shadow-sm">
                 <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
-                    <span><i class="fas fa-list me-2 text-primary"></i>Registros de facturación</span>
+                    <span><i class="fas fa-list me-2 text-primary"></i>@L["Registros de facturación"]</span>
                     <button class="btn btn-success btn-sm" @onclick="EnviarAhora" disabled="@(_enviando || _estado.Pendientes == 0)">
                         @if (_enviando) { <span class="spinner-border spinner-border-sm me-1"></span> }
-                        <i class="fas fa-paper-plane me-1"></i>Enviar pendientes ahora
+                        <i class="fas fa-paper-plane me-1"></i>@L["Enviar pendientes ahora"]
                     </button>
                 </div>
                 <div class="card-body">
                     <div class="d-flex flex-wrap gap-2 mb-3">
-                        @Filtro("", "Todos", "dark", null)
-                        @Filtro("pendiente", "Pendientes", "secondary", _estado.Pendientes)
-                        @Filtro("correcto", "Aceptados", "success", _estado.Correctos)
-                        @Filtro("aceptado_errores", "Con avisos", "warning", _estado.AceptadosErrores)
-                        @Filtro("incorrecto", "Rechazados", "danger", _estado.Incorrectos)
+                        @L.T(Filtro("", "Todos", "dark", null))
+                        @L.T(Filtro("pendiente", "Pendientes", "secondary", _estado.Pendientes))
+                        @L.T(Filtro("correcto", "Aceptados", "success", _estado.Correctos))
+                        @L.T(Filtro("aceptado_errores", "Con avisos", "warning", _estado.AceptadosErrores))
+                        @L.T(Filtro("incorrecto", "Rechazados", "danger", _estado.Incorrectos))
                     </div>
 
                     @if (_estado.Pendientes > 0 && !string.IsNullOrEmpty(_estado.UltimoErrorEnvio))
                     {
                         <div class="alert alert-warning py-2 small">
-                            <i class="fas fa-exclamation-circle me-1"></i>Último error de envío: @_estado.UltimoErrorEnvio
+                            <i class="fas fa-exclamation-circle me-1"></i>@L.F("Último error de envío: {0}", _estado.UltimoErrorEnvio)
                         </div>
                     }
 
                     @if (_registros.Count == 0)
                     {
-                        <p class="text-muted mb-0">No hay registros.</p>
+                        <p class="text-muted mb-0">@L["No hay registros."]</p>
                     }
                     else
                     {
@@ -146,34 +142,34 @@ else
                             <table class="table table-sm table-hover align-middle small mb-0">
                                 <thead class="table-light">
                                     <tr>
-                                        <th>Factura</th><th>Tipo</th><th>Fecha</th><th class="text-end">Importe</th>
-                                        <th>Estado</th><th>Huella</th><th>Envío</th>
+                                        <th>@L["Factura"]</th><th>@L["Tipo"]</th><th>@L["Fecha"]</th><th class="text-end">@L["Importe"]</th>
+                                        <th>@L["Estado"]</th><th>@L["Huella"]</th><th>@L["Envío"]</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @foreach (var r in _registros)
                                     {
                                         <tr>
-                                            <td class="fw-semibold">@r.NumSerieFactura</td>
+                                            <td class="fw-semibold">@L.T(r.NumSerieFactura)</td>
                                             <td>
-                                                @if (r.Tipo == "anulacion") { <span class="badge bg-danger">Anulación</span> }
-                                                else { <span class="badge bg-light text-dark border">Alta @r.TipoFactura</span> }
+                                                @if (r.Tipo == "anulacion") { <span class="badge bg-danger">@L["Anulación"]</span> }
+                                                else { <span class="badge bg-light text-dark border">@L.F("Alta {0}", r.TipoFactura)</span> }
                                             </td>
-                                            <td>@r.FechaExpedicion.ToString("dd/MM/yyyy")</td>
-                                            <td class="text-end">@(r.ImporteTotal?.ToString("N2") ?? "—")</td>
+                                            <td>@L.T(r.FechaExpedicion.ToString("dd/MM/yyyy"))</td>
+                                            <td class="text-end">@L.T(r.ImporteTotal?.ToString("N2") ?? "—")</td>
                                             <td>
-                                                <span class="badge bg-@EstadoColor(r.Estado)">@EstadoTexto(r.Estado)</span>
+                                                <span class="badge bg-@EstadoColor(r.Estado)">@L.T(EstadoTexto(r.Estado))</span>
                                                 @if (!string.IsNullOrEmpty(r.DescripcionError))
                                                 {
                                                     <div class="text-danger" style="max-width:320px">
-                                                        @(r.CodigoError != null ? $"[{r.CodigoError}] " : "")@r.DescripcionError
+                                                        @L.T(r.CodigoError != null ? $"[{r.CodigoError}] " : "")@L.T(r.DescripcionError)
                                                     </div>
                                                 }
                                             </td>
-                                            <td><code title="@r.Huella">@r.Huella[..12]…</code></td>
+                                            <td><code title="@L.T(r.Huella)">@L.T(r.Huella[..12])…</code></td>
                                             <td>
-                                                @if (r.FechaEnvio.HasValue) { <span>@r.FechaEnvio.Value.ToLocalTime().ToString("dd/MM HH:mm")</span> }
-                                                @if (!string.IsNullOrEmpty(r.Csv)) { <div class="text-muted">CSV @r.Csv</div> }
+                                                @if (r.FechaEnvio.HasValue) { <span>@L.T(r.FechaEnvio.Value.ToLocalTime().ToString("dd/MM HH:mm"))</span> }
+                                                @if (!string.IsNullOrEmpty(r.Csv)) { <div class="text-muted">@L.F("CSV {0}", r.Csv)</div> }
                                             </td>
                                         </tr>
                                     }

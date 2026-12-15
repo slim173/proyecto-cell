@@ -1,0 +1,156 @@
+# Documents in English. Number|text (same numbers as es.txt).
+0001|Purchase order {0}
+0002|Dear supplier {0},
+0003|Please find attached purchase order {0} dated {1}.
+0004|Total:
+0005|Please do not hesitate to contact us with any questions.
+0006|Invoice {0}
+0007|Dear {0},
+0008|Please find attached invoice {0} dated {1}.
+0009|{0} € (VAT {1}% included)
+0010|Repair order {0}
+0011|Amount due:
+0012|{0} € (VAT included)
+0013|Estimated quote:
+0014|Please find attached repair order {0} for your {1}.
+0015|Fault description:
+0016|If you have any questions, please do not hesitate to contact us.
+0017|Kind regards.
+0018|Sales receipt {0}
+0019|Please find attached the receipt for sale {0} dated {1}.
+0020|Thank you for your purchase.
+0021|Thank you for choosing {0}
+0022|Hi {nombre}! We have received your {dispositivo}. Order #{orden}.\n🔗 Status: {link_portal}
+0023|Hi {nombre}! Your {dispositivo} is ready. Order #{orden} · {precio}€.\n🔗 View status: {link_portal}
+0024|Hi {nombre}, your {dispositivo} (Order #{orden}) is waiting for you. Amount: {precio}€.\n🔗 View status: {link_portal}
+0025|CANCELLED INVOICE
+0026|INVOICE
+0027|Tax QR code:
+0028|VERI*FACTU
+0029|Invoice verifiable on the AEAT (Spanish Tax Agency) website
+0030|CUSTOMER DETAILS
+0031|Tax ID: {0}
+0032|Description
+0033|Qty
+0034|Price incl. VAT
+0035|Total incl. VAT
+0036|Taxable base:
+0037|VAT ({0}%):
+0038|TOTAL (VAT included):
+0039|NOTES
+0040|View digital invoice
+0041|CUSTOMER
+0042|Tax ID: {0}
+0043|VAT {0}%:
+0044|TOTAL (VAT incl.):
+0045|REPAIR ORDER
+0046|Tel: {0}
+0047|DEVICE
+0048|Type: {0}
+0049|Make/Model: {0} {1}
+0050|IMEI/S/N: {0}
+0051|Status: {0}
+0052|Priority: {0}
+0053|Technician: {0}
+0054|Est. delivery: {0}
+0055|DEVICE CONDITION ON ARRIVAL
+0056|Checks
+0057|Not performed
+0058|Pre-existing damage
+0059|Accessories handed over
+0060|FAULT DESCRIPTION
+0061|TECHNICIAN'S NOTES
+0062|Part / Service
+0063|Unit price
+0064|Subtotal
+0065|TOTAL:
+0066|Estimated price:
+0067|Customer signature
+0068|Technician signature
+0069|REPAIR TERMS
+0070|COLLECTION TERMS
+0071|Status: {0}  |  Prio: {1}
+0072|CONDITION ON ARRIVAL
+0073|Damage: {0}
+0074|Accessories: {0}
+0075|DESCRIPTION
+0076|TECH. NOTES
+0077|PARTS / SERVICES
+0078|Base:
+0079|QUOTE:
+0080|Customer signature
+0081|Technician signature
+0082|SALES RECEIPT
+0083|Payment method: {0}
+0084|Invoice: {0}
+0085|Discount:
+0086|Notes: {0}
+0087|View digital receipt
+0088|Payment: {0}
+0089|PURCHASE ORDER
+0090|SUPPLIER
+0091|Product
+0092|Unit cost
+0093|Tax ID: {0}
+0094|Date: {0}
+0095|Water damage?
+0096|No visible damage
+0097|None
+0098|Received
+0099|Diagnosed
+0100|Under repair
+0101|Repaired
+0102|Delivered
+0103|Not repairable
+0104|Your repair {0} is ready for collection — {1}
+0105|Your device is ready, {0}
+0106|Your repair {0} has been completed and is waiting to be collected at our shop.
+0107|Device:
+0108|Amount due:
+0109|Opening hours: Monday to Friday 10:00–14:00 and 16:00–20:00
+0110|Phone:
+0111|Kind regards,
+0112|Total: {0}€
+0113|Quote: {0}€
+0114|View status:
+0115|Hi {0}, your {1} {2} is ready for collection (Order: {3})
+0116|Screen
+0117|Touch
+0118|Cameras
+0119|Speaker
+0120|Microphone
+0121|Charging
+0122|Buttons
+0123|Face ID / fingerprint
+0124|WiFi / data
+0125|Dents
+0126|Scratches
+0127|Cracked glass
+0128|Bent frame
+0129|Case
+0130|Charger
+0131|SIM card
+0132|SD card
+0133|Box
+0134|Yes
+0135|No
+0136|Unknown
+0137|Works
+0138|Does not work
+0139|Cannot be checked
+0140|Smartphone
+0141|Tablet
+0142|Laptop
+0143|Computer
+0144|Console
+0145|Smartwatch
+0146|Other
+0147|High
+0148|Normal
+0149|Low
+0150|Urgent
+0151|cash
+0152|card
+0153|bank transfer
+0154|bizum
+0155|mixed

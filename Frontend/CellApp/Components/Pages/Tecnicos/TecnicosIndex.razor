@@ -3,7 +3,7 @@
 @inject ReparacionApiService RepSvc
 @inject NavigationManager Nav
 
-<PageTitle>Técnicos — CellShop</PageTitle>
+<PageTitle>@L["Técnicos — CellShop"]</PageTitle>
 
 <style>
 /* ── Tarjetas técnico ─────────────────────────── */
@@ -98,7 +98,7 @@
 
 <!-- Header -->
 <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <h4><i class="fas fa-users-gear me-2 text-primary"></i>Panel de Técnicos</h4>
+    <h4><i class="fas fa-users-gear me-2 text-primary"></i>@L["Panel de Técnicos"]</h4>
     <div class="text-muted small">@_tecnicos.Count técnico@(_tecnicos.Count != 1 ? "s" : "") registrado@(_tecnicos.Count != 1 ? "s" : "")</div>
 </div>
 
@@ -112,26 +112,26 @@
     <div class="row g-2 mb-4">
         <div class="col-6 col-md-3">
             <div class="card text-center p-3" style="border-top:3px solid #6366f1">
-                <div class="fw-800 fs-5 mb-1" style="color:#3f37c9">@_tecnicos.Count</div>
-                <small class="text-muted">Técnicos</small>
+                <div class="fw-800 fs-5 mb-1" style="color:#3f37c9">@L.T(_tecnicos.Count)</div>
+                <small class="text-muted">@L["Técnicos"]</small>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="card text-center p-3" style="border-top:3px solid #f59e0b">
-                <div class="fw-800 fs-5 mb-1" style="color:#8a3c0c">@activas</div>
-                <small class="text-muted">En curso</small>
+                <div class="fw-800 fs-5 mb-1" style="color:#8a3c0c">@L.T(activas)</div>
+                <small class="text-muted">@L["En curso"]</small>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="card text-center p-3" style="border-top:3px solid #ef4444">
-                <div class="fw-800 fs-5 mb-1 @(urgentes > 0 ? "tec-urgente" : "")" style="color:#b91c1c">@urgentes</div>
-                <small class="text-muted">Urgentes</small>
+                <div class="fw-800 fs-5 mb-1 @(urgentes > 0 ? "tec-urgente" : "")" style="color:#b91c1c">@L.T(urgentes)</div>
+                <small class="text-muted">@L["Urgentes"]</small>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="card text-center p-3" style="border-top:3px solid #94a3b8">
-                <div class="fw-800 fs-5 mb-1" style="color:#39465a">@sinAsig</div>
-                <small class="text-muted">Sin asignar</small>
+                <div class="fw-800 fs-5 mb-1" style="color:#39465a">@L.T(sinAsig)</div>
+                <small class="text-muted">@L["Sin asignar"]</small>
             </div>
         </div>
     </div>
@@ -145,7 +145,7 @@
     {
         <div class="text-center text-muted py-5">
             <i class="fas fa-users-gear fa-3x mb-3 opacity-25 d-block"></i>
-            <p>No hay reparaciones registradas con técnico asignado.</p>
+            <p>@L["No hay reparaciones registradas con técnico asignado."]</p>
         </div>
     }
     else
@@ -154,7 +154,7 @@
         <div class="mb-3" style="max-width:340px">
             <div class="input-group">
                 <span class="input-group-text"><i class="fas fa-search"></i></span>
-                <input class="form-control" placeholder="Buscar técnico…"
+                <input class="form-control" placeholder="@L["Buscar técnico…"]"
                        @bind="_busqueda" @bind:event="oninput" />
             </div>
         </div>
@@ -184,22 +184,22 @@
                     <div class="tec-top">
                         <div class="tec-avatar"
                              style="background:linear-gradient(135deg,@c1,@c2);box-shadow:0 6px 20px @(c1)55">
-                            @Iniciales(tec.Nombre)
+                            @L.T(Iniciales(tec.Nombre))
                         </div>
-                        <div class="tec-nombre">@tec.Nombre</div>
+                        <div class="tec-nombre">@L.T(tec.Nombre)</div>
 
                         <div class="tec-stats">
                             <div class="tec-stat">
-                                <span class="tec-stat-val" style="color:#8a3c0c">@tec.Activas</span>
-                                <span class="tec-stat-lbl">Activas</span>
+                                <span class="tec-stat-val" style="color:#8a3c0c">@L.T(tec.Activas)</span>
+                                <span class="tec-stat-lbl">@L["Activas"]</span>
                             </div>
                             <div class="tec-stat">
-                                <span class="tec-stat-val" style="color:#b91c1c">@tec.Urgentes</span>
-                                <span class="tec-stat-lbl">Urgentes</span>
+                                <span class="tec-stat-val" style="color:#b91c1c">@L.T(tec.Urgentes)</span>
+                                <span class="tec-stat-lbl">@L["Urgentes"]</span>
                             </div>
                             <div class="tec-stat">
-                                <span class="tec-stat-val" style="color:#065f46">@tec.Completadas</span>
-                                <span class="tec-stat-lbl">Listas</span>
+                                <span class="tec-stat-val" style="color:#065f46">@L.T(tec.Completadas)</span>
+                                <span class="tec-stat-lbl">@L["Listas"]</span>
                             </div>
                         </div>
                     </div>
@@ -209,7 +209,7 @@
                     {
                         <div class="tec-bar-wrap">
                             <div class="tec-bar-label">
-                                <span>Carga de trabajo</span>
+                                <span>@L["Carga de trabajo"]</span>
                                 <span>@tec.Activas activa@(tec.Activas != 1 ? "s" : "")</span>
                             </div>
                             <div class="tec-bar-bg">
@@ -224,12 +224,12 @@
                             @if (tec.EnCurso > 0)
                             {
                                 <span class="badge" style="background:rgba(96,165,250,.15);color:#2563eb">
-                                    @tec.EnCurso en reparación
+                                    @L.F("{0} en reparación", tec.EnCurso)
                                 </span>
                             }
                             else if (tec.Activas == 0)
                             {
-                                <span class="badge" style="background:rgba(52,211,153,.12);color:#065f46">Libre</span>
+                                <span class="badge" style="background:rgba(52,211,153,.12);color:#065f46">@L["Libre"]</span>
                             }
                         </small>
                         <small style="color:@c1;font-weight:700">
@@ -249,20 +249,20 @@
                     <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
                         <span>
                             <i class="fas fa-list me-2 text-primary"></i>
-                            Reparaciones de <strong>@_tecSeleccionado.Nombre</strong>
-                            <span class="badge bg-secondary ms-2">@reps.Count</span>
+                            @L["Reparaciones de"] <strong>@L.T(_tecSeleccionado.Nombre)</strong>
+                            <span class="badge bg-secondary ms-2">@L.T(reps.Count)</span>
                         </span>
                         <div class="d-flex gap-2">
                             <!-- Filtro estado -->
                             <select class="form-select form-select-sm" style="width:auto"
                                     @bind="_filtroEstadoTec">
-                                <option value="">Todos los estados</option>
-                                <option value="recibido">Recibido</option>
-                                <option value="diagnosticado">Diagnosticado</option>
-                                <option value="en_reparacion">En reparación</option>
-                                <option value="reparado">Reparado</option>
-                                <option value="entregado">Entregado</option>
-                                <option value="no_reparable">No reparable</option>
+                                <option value="">@L["Todos los estados"]</option>
+                                <option value="recibido">@L["Recibido"]</option>
+                                <option value="diagnosticado">@L["Diagnosticado"]</option>
+                                <option value="en_reparacion">@L["En reparación"]</option>
+                                <option value="reparado">@L["Reparado"]</option>
+                                <option value="entregado">@L["Entregado"]</option>
+                                <option value="no_reparable">@L["No reparable"]</option>
                             </select>
                             <button class="btn btn-sm btn-outline-secondary"
                                     @onclick="() => { _tecSeleccionado = null; _filtroEstadoTec = string.Empty; }">
@@ -274,14 +274,14 @@
                         <table class="table table-hover align-middle mb-0">
                             <thead>
                                 <tr>
-                                    <th>N° Orden</th>
-                                    <th>Cliente</th>
-                                    <th>Dispositivo</th>
-                                    <th>Estado</th>
-                                    <th>Prioridad</th>
-                                    <th>Recepción</th>
-                                    <th>Entrega est.</th>
-                                    <th class="text-end">Total</th>
+                                    <th>@L["N° Orden"]</th>
+                                    <th>@L["Cliente"]</th>
+                                    <th>@L["Dispositivo"]</th>
+                                    <th>@L["Estado"]</th>
+                                    <th>@L["Prioridad"]</th>
+                                    <th>@L["Recepción"]</th>
+                                    <th>@L["Entrega est."]</th>
+                                    <th class="text-end">@L["Total"]</th>
                                     <th></th>
                                 </tr>
                             </thead>
@@ -289,30 +289,30 @@
                                 @foreach (var r in reps)
                                 {
                                     <tr class="@PrioRowClass(r.Prioridad)">
-                                        <td><strong>@r.NumeroOrden</strong></td>
-                                        <td>@r.ClienteNombreCompleto</td>
+                                        <td><strong>@L.T(r.NumeroOrden)</strong></td>
+                                        <td>@L.T(r.ClienteNombreCompleto)</td>
                                         <td>
-                                            <div>@r.Dispositivo</div>
+                                            <div>@L.T(r.Dispositivo)</div>
                                             @if (!string.IsNullOrEmpty(r.Marca) || !string.IsNullOrEmpty(r.Modelo))
                                             {
-                                                <small class="text-muted">@r.Marca @r.Modelo</small>
+                                                <small class="text-muted">@L.T(r.Marca) @L.T(r.Modelo)</small>
                                             }
                                         </td>
-                                        <td><span class="badge bg-@EstadoColor(r.Estado)">@EstadoLabel(r.Estado)</span></td>
-                                        <td><span class="badge bg-@PrioColor(r.Prioridad)">@r.Prioridad</span></td>
-                                        <td><small>@r.FechaRecepcion.ToString("dd/MM/yyyy")</small></td>
+                                        <td><span class="badge bg-@EstadoColor(r.Estado)">@L.T(EstadoLabel(r.Estado))</span></td>
+                                        <td><span class="badge bg-@PrioColor(r.Prioridad)">@L.T(r.Prioridad)</span></td>
+                                        <td><small>@L.T(r.FechaRecepcion.ToString("dd/MM/yyyy"))</small></td>
                                         <td>
                                             @if (r.FechaEstimadaEntrega.HasValue)
                                             {
                                                 <small class="@(r.FechaEstimadaEntrega < DateTime.Now && r.Estado != "entregado" ? "text-danger fw-semibold" : "")">
-                                                    @r.FechaEstimadaEntrega.Value.ToString("dd/MM/yyyy")
+                                                    @L.T(r.FechaEstimadaEntrega.Value.ToString("dd/MM/yyyy"))
                                                 </small>
                                             }
                                             else { <small class="text-muted">—</small> }
                                         </td>
                                         <td class="text-end">
                                             @if (r.Total.HasValue)
-                                            { <strong>@r.Total.Value.ToString("N2") €</strong> }
+                                            { <strong>@L.T(r.Total.Value.ToString("N2")) €</strong> }
                                             else
                                             { <span class="text-muted">—</span> }
                                         </td>
@@ -327,7 +327,7 @@
                                 {
                                     <tr>
                                         <td colspan="9" class="text-center text-muted py-4">
-                                            No hay reparaciones con este filtro.
+                                            @L["No hay reparaciones con este filtro."]
                                         </td>
                                     </tr>
                                 }

@@ -5,12 +5,12 @@
 @inject NavigationManager Nav
 @inject NotificacionService Notif
 
-<PageTitle>Nueva reparación — CellShop</PageTitle>
+<PageTitle>@L["Nueva reparación — CellShop"]</PageTitle>
 
 <div class="page-header d-flex justify-content-between align-items-center">
-    <h4><i class="fas fa-tools me-2 text-primary"></i>Nueva orden de reparación</h4>
+    <h4><i class="fas fa-tools me-2 text-primary"></i>@L["Nueva orden de reparación"]</h4>
     <a href="/reparaciones" class="btn btn-outline-secondary btn-sm">
-        <i class="fas fa-arrow-left me-1"></i>Volver
+        <i class="fas fa-arrow-left me-1"></i>@L["Volver"]
     </a>
 </div>
 
@@ -22,85 +22,85 @@
                     <!-- Cliente -->
                     <div class="col-12">
                         <h6 class="text-muted text-uppercase small fw-bold mb-2">
-                            <i class="fas fa-user me-1"></i>Cliente
+                            <i class="fas fa-user me-1"></i>@L["Cliente"]
                         </h6>
                     </div>
                     <div class="col-md-8">
-                        <label class="form-label fw-semibold">Cliente <span class="text-danger">*</span></label>
+                        <label class="form-label fw-semibold">@L["Cliente"] <span class="text-danger">*</span></label>
                         <select class="form-select" @bind="_dto.ClienteId">
-                            <option value="0">— Seleccionar cliente —</option>
+                            <option value="0">@L["— Seleccionar cliente —"]</option>
                             @foreach (var c in _clientes)
                             {
-                                <option value="@c.Id">@c.NombreCompleto — @c.Email</option>
+                                <option value="@c.Id">@L.T(c.NombreCompleto) — @L.T(c.Email)</option>
                             }
                         </select>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold">Prioridad</label>
+                        <label class="form-label fw-semibold">@L["Prioridad"]</label>
                         <select class="form-select" @bind="_dto.Prioridad">
-                            <option value="baja">Baja</option>
-                            <option value="normal" selected>Normal</option>
-                            <option value="alta">Alta</option>
-                            <option value="urgente">Urgente</option>
+                            <option value="baja">@L["Baja"]</option>
+                            <option value="normal" selected>@L["Normal"]</option>
+                            <option value="alta">@L["Alta"]</option>
+                            <option value="urgente">@L["Urgente"]</option>
                         </select>
                     </div>
 
                     <!-- Dispositivo -->
                     <div class="col-12 mt-2">
                         <h6 class="text-muted text-uppercase small fw-bold mb-2">
-                            <i class="fas fa-mobile-alt me-1"></i>Dispositivo
+                            <i class="fas fa-mobile-alt me-1"></i>@L["Dispositivo"]
                         </h6>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold">Tipo <span class="text-danger">*</span></label>
+                        <label class="form-label fw-semibold">@L["Tipo"] <span class="text-danger">*</span></label>
                         <select class="form-select" @bind="_dto.Dispositivo">
-                            <option value="">— Seleccionar —</option>
-                            <option value="Smartphone">Smartphone</option>
-                            <option value="Tablet">Tablet</option>
-                            <option value="Portátil">Portátil</option>
-                            <option value="Smartwatch">Smartwatch</option>
-                            <option value="Consola">Consola</option>
-                            <option value="Otro">Otro</option>
+                            <option value="">@L["— Seleccionar —"]</option>
+                            <option value="Smartphone">@L["Smartphone"]</option>
+                            <option value="Tablet">@L["Tablet"]</option>
+                            <option value="Portátil">@L["Portátil"]</option>
+                            <option value="Smartwatch">@L["Smartwatch"]</option>
+                            <option value="Consola">@L["Consola"]</option>
+                            <option value="Otro">@L["Otro"]</option>
                         </select>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold">Marca</label>
-                        <input class="form-control" placeholder="Samsung, Apple, Xiaomi..." @bind="_dto.Marca" />
+                        <label class="form-label fw-semibold">@L["Marca"]</label>
+                        <input class="form-control" placeholder="@L["Samsung, Apple, Xiaomi..."]" @bind="_dto.Marca" />
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold">Modelo</label>
-                        <input class="form-control" placeholder="Galaxy S24, iPhone 15..." @bind="_dto.Modelo" />
+                        <label class="form-label fw-semibold">@L["Modelo"]</label>
+                        <input class="form-control" placeholder="@L["Galaxy S24, iPhone 15..."]" @bind="_dto.Modelo" />
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold">IMEI / Número de serie</label>
-                        <input class="form-control" placeholder="IMEI o S/N (opcional)" @bind="_dto.Imei" />
+                        <label class="form-label fw-semibold">@L["IMEI / Número de serie"]</label>
+                        <input class="form-control" placeholder="@L["IMEI o S/N (opcional)"]" @bind="_dto.Imei" />
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold">Técnico asignado</label>
-                        <input class="form-control" placeholder="Nombre del técnico" @bind="_dto.TecnicoAsignado" />
+                        <label class="form-label fw-semibold">@L["Técnico asignado"]</label>
+                        <input class="form-control" placeholder="@L["Nombre del técnico"]" @bind="_dto.TecnicoAsignado" />
                     </div>
 
                     <!-- Desbloqueo -->
                     <div class="col-12 mt-2">
                         <h6 class="text-muted text-uppercase small fw-bold mb-2">
-                            <i class="fas fa-lock me-1"></i>Desbloqueo del equipo
+                            <i class="fas fa-lock me-1"></i>@L["Desbloqueo del equipo"]
                         </h6>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold">Contraseña / PIN de pantalla</label>
+                        <label class="form-label fw-semibold">@L["Contraseña / PIN de pantalla"]</label>
                         <input class="form-control font-monospace" maxlength="50" autocomplete="off"
-                               placeholder="PIN o contraseña (opcional)" @bind="_dto.CodigoDesbloqueo" />
-                        <small class="text-muted">Solo uso interno: no aparece en documentos del cliente.</small>
+                               placeholder="@L["PIN o contraseña (opcional)"]" @bind="_dto.CodigoDesbloqueo" />
+                        <small class="text-muted">@L["Solo uso interno: no aparece en documentos del cliente."]</small>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold d-block">Patrón de desbloqueo</label>
+                        <label class="form-label fw-semibold d-block">@L["Patrón de desbloqueo"]</label>
                         <PatronDesbloqueo @bind-Value="_dto.PatronDesbloqueo" />
                     </div>
 
                     <!-- Estado del equipo a la entrada -->
                     <div class="col-12 mt-2">
                         <h6 class="text-muted text-uppercase small fw-bold mb-2">
-                            <i class="fas fa-clipboard-check me-1"></i>Estado del equipo a la entrada
+                            <i class="fas fa-clipboard-check me-1"></i>@L["Estado del equipo a la entrada"]
                         </h6>
                     </div>
                     <div class="col-12">
@@ -110,54 +110,54 @@
                     <!-- Falla -->
                     <div class="col-12 mt-2">
                         <h6 class="text-muted text-uppercase small fw-bold mb-2">
-                            <i class="fas fa-exclamation-triangle me-1"></i>Descripción del problema
+                            <i class="fas fa-exclamation-triangle me-1"></i>@L["Descripción del problema"]
                         </h6>
                     </div>
                     <div class="col-12">
-                        <label class="form-label fw-semibold">Descripción de la falla <span class="text-danger">*</span></label>
+                        <label class="form-label fw-semibold">@L["Descripción de la falla"] <span class="text-danger">*</span></label>
                         <textarea class="form-control" rows="3"
-                                  placeholder="Describe el problema reportado por el cliente..."
+                                  placeholder="@L["Describe el problema reportado por el cliente..."]"
                                   @bind="_dto.DescripcionFalla"></textarea>
                     </div>
 
                     <!-- Precio y fecha -->
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold">Precio estimado (€)</label>
+                        <label class="form-label fw-semibold">@L["Precio estimado (€)"]</label>
                         <div class="input-group">
                             <input class="form-control" type="number" step="0.01" min="0"
                                    placeholder="0.00" @bind="_dto.PrecioEstimado" />
                             <span class="input-group-text">€</span>
                         </div>
-                        <small class="text-muted">IVA incluido</small>
+                        <small class="text-muted">@L["IVA incluido"]</small>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold">Fecha estimada de entrega</label>
+                        <label class="form-label fw-semibold">@L["Fecha estimada de entrega"]</label>
                         <input class="form-control" type="date" @bind="_fechaEstimada" />
                     </div>
                 </div>
 
                 <div class="alert alert-info mt-4 mb-0 py-2 small">
                     <i class="fas fa-camera me-2"></i>
-                    Las fotografías del dispositivo se añaden desde la ficha de la orden, una vez registrada.
+                    @L["Las fotografías del dispositivo se añaden desde la ficha de la orden, una vez registrada."]
                 </div>
 
                 @if (!string.IsNullOrEmpty(_error))
                 {
                     <div class="alert alert-danger mt-3">
-                        <i class="fas fa-times-circle me-2"></i>@_error
+                        <i class="fas fa-times-circle me-2"></i>@L.T(_error)
                     </div>
                 }
 
                 <div class="d-flex gap-2 justify-content-end mt-4">
                     <a href="/reparaciones" class="btn btn-outline-secondary">
-                        <i class="fas fa-arrow-left me-1"></i>Cancelar
+                        <i class="fas fa-arrow-left me-1"></i>@L["Cancelar"]
                     </a>
                     <button class="btn btn-primary" @onclick="Guardar" disabled="@_guardando">
                         @if (_guardando)
                         {
                             <span class="spinner-border spinner-border-sm me-1"></span>
                         }
-                        <i class="fas fa-save me-1"></i>Registrar orden
+                        <i class="fas fa-save me-1"></i>@L["Registrar orden"]
                     </button>
                 </div>
             </div>

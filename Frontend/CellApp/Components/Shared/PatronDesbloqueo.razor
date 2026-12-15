@@ -25,7 +25,7 @@
                 @if (usado)
                 {
                     @* <text> dentro de un bloque C# lo interpreta Razor: se emite como marcado *@
-                    @((MarkupString)$"<text x=\"{cx}\" y=\"{cy + 3}\" text-anchor=\"middle\" font-size=\"9\" font-weight=\"bold\" fill=\"#fff\">{orden + 1}</text>")
+                    @L.T((MarkupString)$"<text x=\"{cx}\" y=\"{cy + 3}\" text-anchor=\"middle\" font-size=\"9\" font-weight=\"bold\" fill=\"#fff\">{orden + 1}</text>")
                 }
             </g>
         }
@@ -35,14 +35,14 @@
     {
         <div class="d-flex gap-1 mt-2">
             <button type="button" class="btn btn-outline-secondary btn-sm" disabled="@(_puntos.Count == 0)" @onclick="Deshacer">
-                <i class="fas fa-undo me-1"></i>Deshacer
+                <i class="fas fa-undo me-1"></i>@L["Deshacer"]
             </button>
             <button type="button" class="btn btn-outline-danger btn-sm" disabled="@(_puntos.Count == 0)" @onclick="Borrar">
-                <i class="fas fa-eraser me-1"></i>Borrar
+                <i class="fas fa-eraser me-1"></i>@L["Borrar"]
             </button>
         </div>
         <small class="text-muted mt-1">
-            @(_puntos.Count == 0 ? "Pulsa los puntos en orden" : _puntos.Count == 1 ? "Mínimo 2 puntos" : $"{_puntos.Count} puntos · verde = inicio")
+            @L.T(_puntos.Count == 0 ? "Pulsa los puntos en orden" : _puntos.Count == 1 ? "Mínimo 2 puntos" : $"{_puntos.Count} puntos · verde = inicio")
         </small>
     }
 </div>

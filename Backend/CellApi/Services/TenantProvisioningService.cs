@@ -46,6 +46,12 @@ public class TenantProvisioningService : ITenantProvisioningService
             return (false, "El email del administrador no es válido.", null);
         if (!EmailValido(emailEmpresa))
             return (false, "El email de contacto no es válido.", null);
+        var pais   = string.IsNullOrWhiteSpace(dto.Pais) ? null : dto.Pais.Trim().ToUpperInvariant();
+        var idioma = string.IsNullOrWhiteSpace(dto.Idioma) ? Textos.PorDefecto : dto.Idioma.Trim().ToLowerInvariant();
+        if (pais != null && !Regex.IsMatch(pais, "^[A-Z]{2}$"))
+            return (false, "País no válido.", null);
+        if (!Textos.Disponibles.Contains(idioma))
+            return (false, "Idioma no disponible.", null);
         if (await _empresaRepo.ExisteNombreAsync(nombre))
             return (false, $"Ya existe una empresa llamada «{nombre}».", null);
 
@@ -69,7 +75,7 @@ public class TenantProvisioningService : ITenantProvisioningService
             // Usamos una NUEVA conexión con search_path ya ajustado
             using var connTenant = _db.CreateConnectionForSchema(schema);
             await DbMigrator.RunTenantTablesAsync(connTenant, _log, abortarSiFalla: true);
-            await DbMigrator.SeedConfigDefaultAsync(connTenant, nombre, _log);
+            await DbMigrator.SeedConfigDefaultAsync(connTenant, nombre, _log, idioma, pais);
             if (emailEmpresa != null)
                 await connTenant.ExecuteAsync(
                     "UPDATE configuracion SET valor = @Email WHERE clave = 'empresa_email' AND COALESCE(valor, '') = ''",

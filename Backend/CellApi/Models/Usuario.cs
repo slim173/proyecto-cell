@@ -13,4 +13,6 @@ public class Usuario
     // Multi-tenant
     public int?     EmpresaId     { get; set; }
     public string   SchemaName    { get; set; } = "public";
+    /// <summary>Idioma elegido por el usuario; null = el de su empresa.</summary>
+    public string?  Idioma        { get; set; }
 }

@@ -105,6 +105,9 @@ public static class DbMigrator
             ("col_usuarios_rol",
                 "ALTER TABLE public.usuarios ADD COLUMN IF NOT EXISTS rol VARCHAR(20) NOT NULL DEFAULT 'empleado'"),
 
+            ("col_usuarios_idioma",
+                "ALTER TABLE public.usuarios ADD COLUMN IF NOT EXISTS idioma VARCHAR(5)"),
+
             ("col_usuarios_empresa_id",
                 "ALTER TABLE public.usuarios ADD COLUMN IF NOT EXISTS empresa_id  INTEGER"),
 
@@ -720,10 +723,16 @@ public static class DbMigrator
     // ════════════════════════════════════════════════════════════════
     // Seed genérico para nuevas empresas
     // ════════════════════════════════════════════════════════════════
-    public static async Task SeedConfigDefaultAsync(IDbConnection conn, string nombreEmpresa, ILogger? logger)
+    public static async Task SeedConfigDefaultAsync(IDbConnection conn, string nombreEmpresa, ILogger? logger,
+                                                    string idioma = "es", string? pais = null)
     {
+        // Los textos de ejemplo (pie de factura, mensajes de WhatsApp) en el idioma de la empresa
+        var ejemplo = CellApi.Services.Textos.TextosDeEjemplo(idioma, nombreEmpresa);
+
         await UpsertConfigAsync(conn, logger, new (string, string, string)[]
         {
+            ("idioma",            CellApi.Services.Textos.Normalizar(idioma), "Idioma de documentos y portal"),
+            ("empresa_pais",      pais ?? "",     "País"),
             ("empresa_nombre",    nombreEmpresa,  "Nombre comercial"),
             ("empresa_cif",       "",             "CIF / NIF"),
             ("empresa_telefono",  "",             "Teléfono de contacto"),
@@ -733,7 +742,7 @@ public static class DbMigrator
             ("empresa_email",     "",             "Email de empresa"),
             ("empresa_web",       "",             "Sitio web"),
             ("empresa_logo",      "",             "Logo (ruta relativa a wwwroot)"),
-            ("factura_pie_texto", $"Gracias por confiar en {nombreEmpresa}", "Pie de factura"),
+            ("factura_pie_texto", ejemplo["factura_pie_texto"], "Pie de factura"),
             ("iva_porcentaje",    "21",           "IVA por defecto (%)"),
             ("ticket_formato",    "a4",           "Formato de impresión"),
             ("ticket_mostrar_qr", "true",         "Mostrar QR en tickets"),
@@ -741,9 +750,9 @@ public static class DbMigrator
             ("ticket_clausula_recogida",   "",    "Condiciones de recogida"),
             ("empresa_url_publica",        "",    "URL backend"),
             ("empresa_url_portal",         "",    "URL portal cliente"),
-            ("wa_msg_entrada",    "¡Hola {nombre}! Hemos recibido tu {dispositivo}. Orden #{orden}.\n🔗 Estado: {link_portal}", "WA — entrada"),
-            ("wa_msg_listo",      "¡Hola {nombre}! Tu {dispositivo} está listo. Orden #{orden} · {precio}€.\n🔗 Ver estado: {link_portal}", "WA — listo"),
-            ("wa_msg_recordatorio","Hola {nombre}, tu {dispositivo} (Orden #{orden}) pendiente. Importe: {precio}€.\n🔗 Ver estado: {link_portal}", "WA — recordatorio"),
+            ("wa_msg_entrada",     ejemplo["wa_msg_entrada"], "WA — entrada"),
+            ("wa_msg_listo",       ejemplo["wa_msg_listo"], "WA — listo"),
+            ("wa_msg_recordatorio",  ejemplo["wa_msg_recordatorio"], "WA — recordatorio"),
             ("whatsapp_activo",      "false", "Activar WhatsApp"),
             ("twilio_account_sid",   "",      "Twilio Account SID"),
             ("twilio_whatsapp_from", "",      "Número remitente WhatsApp"),

@@ -5,30 +5,30 @@
 @inject NotificacionService     Notif
 @inject NavigationManager       Nav
 
-<PageTitle>Empresas — CellShop Admin</PageTitle>
+<PageTitle>@L["Empresas — CellShop Admin"]</PageTitle>
 
 @if (!AuthState.IsAdmin || AuthState.Schema != "public")
 {
     <div class="text-center py-5">
         <i class="fas fa-lock fa-3x text-danger mb-3 d-block"></i>
-        <h5 class="text-danger">Acceso restringido</h5>
-        <p class="text-muted">Solo el administrador de la empresa principal puede gestionar empresas.</p>
-        <button class="btn btn-secondary" @onclick='() => Nav.NavigateTo("/")'>Volver al inicio</button>
+        <h5 class="text-danger">@L["Acceso restringido"]</h5>
+        <p class="text-muted">@L["Solo el administrador de la empresa principal puede gestionar empresas."]</p>
+        <button class="btn btn-secondary" @onclick='() => Nav.NavigateTo("/")'>@L["Volver al inicio"]</button>
     </div>
     return;
 }
 
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
     <div>
-        <h4 class="mb-0 fw-bold"><i class="fas fa-building me-2 text-primary"></i>Gestión de Empresas</h4>
-        <div class="text-muted small mt-1">Cada empresa tiene su base de datos independiente</div>
+        <h4 class="mb-0 fw-bold"><i class="fas fa-building me-2 text-primary"></i>@L["Gestión de Empresas"]</h4>
+        <div class="text-muted small mt-1">@L["Cada empresa tiene su base de datos independiente"]</div>
     </div>
     <div class="d-flex gap-2">
-        <button class="btn btn-outline-secondary btn-sm" @onclick="CargarAsync" disabled="@_cargando" title="Recargar">
+        <button class="btn btn-outline-secondary btn-sm" @onclick="CargarAsync" disabled="@_cargando" title="@L["Recargar"]">
             <i class="fas fa-sync @(_cargando ? "fa-spin" : "")"></i>
         </button>
         <button class="btn btn-primary btn-sm" @onclick="AbrirNueva">
-            <i class="fas fa-plus me-1"></i>Nueva empresa
+            <i class="fas fa-plus me-1"></i>@L["Nueva empresa"]
         </button>
     </div>
 </div>
@@ -36,14 +36,14 @@
 @if (_cargando && _empresas == null)
 {
     <div class="text-center py-5 text-muted">
-        <div class="spinner-border spinner-border-sm me-2"></div>Cargando...
+        <div class="spinner-border spinner-border-sm me-2"></div>@L["Cargando..."]
     </div>
 }
 else if (_empresas == null)
 {
     <div class="alert alert-danger d-flex align-items-center justify-content-between">
-        <span><i class="fas fa-exclamation-triangle me-2"></i>@_errorCarga</span>
-        <button class="btn btn-sm btn-outline-danger" @onclick="CargarAsync">Reintentar</button>
+        <span><i class="fas fa-exclamation-triangle me-2"></i>@L.T(_errorCarga)</span>
+        <button class="btn btn-sm btn-outline-danger" @onclick="CargarAsync">@L["Reintentar"]</button>
     </div>
 }
 else
@@ -51,26 +51,26 @@ else
     <div class="row g-3 mb-4">
         <div class="col-6 col-md-3">
             <div class="card shadow-sm text-center p-3">
-                <div class="text-muted small">Total empresas</div>
-                <div class="fw-bold fs-3">@_empresas.Count</div>
+                <div class="text-muted small">@L["Total empresas"]</div>
+                <div class="fw-bold fs-3">@L.T(_empresas.Count)</div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="card shadow-sm text-center p-3">
-                <div class="text-muted small">Activas</div>
-                <div class="fw-bold fs-3 text-success">@_empresas.Count(e => e.Activa)</div>
+                <div class="text-muted small">@L["Activas"]</div>
+                <div class="fw-bold fs-3 text-success">@L.T(_empresas.Count(e => e.Activa))</div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="card shadow-sm text-center p-3">
-                <div class="text-muted small">Inactivas</div>
-                <div class="fw-bold fs-3 text-danger">@_empresas.Count(e => !e.Activa)</div>
+                <div class="text-muted small">@L["Inactivas"]</div>
+                <div class="fw-bold fs-3 text-danger">@L.T(_empresas.Count(e => !e.Activa))</div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="card shadow-sm text-center p-3">
-                <div class="text-muted small">Usuarios activos</div>
-                <div class="fw-bold fs-3 text-primary">@_empresas.Sum(e => e.NumUsuarios)</div>
+                <div class="text-muted small">@L["Usuarios activos"]</div>
+                <div class="fw-bold fs-3 text-primary">@L.T(_empresas.Sum(e => e.NumUsuarios))</div>
             </div>
         </div>
     </div>
@@ -81,7 +81,7 @@ else
             <div class="card-header bg-white">
                 <div class="input-group input-group-sm" style="max-width:320px">
                     <span class="input-group-text"><i class="fas fa-search"></i></span>
-                    <input class="form-control" placeholder="Buscar por nombre o email…"
+                    <input class="form-control" placeholder="@L["Buscar por nombre o email…"]"
                            @bind="_filtro" @bind:event="oninput" />
                 </div>
             </div>
@@ -90,13 +90,13 @@ else
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>Empresa</th>
-                        <th>Schema (DB)</th>
-                        <th>Email contacto</th>
-                        <th class="text-center">Usuarios</th>
-                        <th>Creada</th>
-                        <th>Estado</th>
-                        <th class="text-end">Acciones</th>
+                        <th>@L["Empresa"]</th>
+                        <th>@L["Schema (DB)"]</th>
+                        <th>@L["Email contacto"]</th>
+                        <th class="text-center">@L["Usuarios"]</th>
+                        <th>@L["Creada"]</th>
+                        <th>@L["Estado"]</th>
+                        <th class="text-end">@L["Acciones"]</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -105,37 +105,37 @@ else
                         var principal = e.SchemaName == "public";
                         <tr class="@(e.Activa ? "" : "table-secondary")">
                             <td>
-                                <div class="fw-semibold">@e.Nombre</div>
+                                <div class="fw-semibold">@L.T(e.Nombre)</div>
                                 @if (principal)
                                 {
-                                    <span class="badge bg-warning text-dark" style="font-size:.65rem">Principal</span>
+                                    <span class="badge bg-warning text-dark" style="font-size:.65rem">@L["Principal"]</span>
                                 }
                             </td>
-                            <td><code class="small text-muted">@e.SchemaName</code></td>
-                            <td class="small text-muted">@(string.IsNullOrEmpty(e.EmailContacto) ? "—" : e.EmailContacto)</td>
+                            <td><code class="small text-muted">@L.T(e.SchemaName)</code></td>
+                            <td class="small text-muted">@L.T(string.IsNullOrEmpty(e.EmailContacto) ? "—" : e.EmailContacto)</td>
                             <td class="text-center">
-                                <button class="btn btn-sm btn-link p-0 text-decoration-none" title="Ver usuarios"
+                                <button class="btn btn-sm btn-link p-0 text-decoration-none" title="@L["Ver usuarios"]"
                                         @onclick="() => AbrirUsuarios(e)">
-                                    <span class="badge bg-secondary">@e.NumUsuarios</span>
+                                    <span class="badge bg-secondary">@L.T(e.NumUsuarios)</span>
                                 </button>
                             </td>
-                            <td class="small text-muted">@e.FechaCreacion.ToString("dd/MM/yyyy")</td>
+                            <td class="small text-muted">@L.T(e.FechaCreacion.ToString("dd/MM/yyyy"))</td>
                             <td>
                                 @if (e.Activa)
                                 {
-                                    <span class="badge bg-success">Activa</span>
+                                    <span class="badge bg-success">@L["Activa"]</span>
                                 }
                                 else
                                 {
-                                    <span class="badge bg-danger">Inactiva</span>
+                                    <span class="badge bg-danger">@L["Inactiva"]</span>
                                 }
                             </td>
                             <td class="text-end text-nowrap">
-                                <button class="btn btn-sm btn-outline-secondary" title="Usuarios y contraseñas"
+                                <button class="btn btn-sm btn-outline-secondary" title="@L["Usuarios y contraseñas"]"
                                         @onclick="() => AbrirUsuarios(e)">
                                     <i class="fas fa-users"></i>
                                 </button>
-                                <button class="btn btn-sm btn-outline-primary" title="Editar"
+                                <button class="btn btn-sm btn-outline-primary" title="@L["Editar"]"
                                         @onclick="() => AbrirEditar(e)">
                                     <i class="fas fa-pen"></i>
                                 </button>
@@ -150,7 +150,7 @@ else
                                         }
                                         else
                                         {
-                                            @(e.Activa ? "Desactivar" : "Activar")
+                                            @L.T(e.Activa ? "Desactivar" : "Activar")
                                         }
                                     </button>
                                 }
@@ -159,11 +159,11 @@ else
                     }
                     @if (!_empresas.Any())
                     {
-                        <tr><td colspan="7" class="text-center text-muted py-4">Sin empresas registradas</td></tr>
+                        <tr><td colspan="7" class="text-center text-muted py-4">@L["Sin empresas registradas"]</td></tr>
                     }
                     else if (!Filtradas.Any())
                     {
-                        <tr><td colspan="7" class="text-center text-muted py-4">Ninguna empresa coincide con «@_filtro»</td></tr>
+                        <tr><td colspan="7" class="text-center text-muted py-4">@L.F("Ninguna empresa coincide con «{0}»", _filtro)</td></tr>
                     }
                 </tbody>
             </table>
@@ -172,8 +172,8 @@ else
 }
 
 <ConfirmDialog @ref="_confirm"
-               Titulo="Desactivar empresa"
-               Mensaje="@($"Todos los usuarios de «{_pendiente?.Nombre}» perderán el acceso al momento y dejarán de enviarse sus recordatorios y registros VeriFactu. Sus datos se conservan y puedes volver a activarla cuando quieras.")"
+               Titulo="@L["Desactivar empresa"]"
+               Mensaje="@L.T($"Todos los usuarios de «{_pendiente?.Nombre}» perderán el acceso al momento y dejarán de enviarse sus recordatorios y registros VeriFactu. Sus datos se conservan y puedes volver a activarla cuando quieras.")"
                OnConfirm="ConfirmarCambioEstado"
                OnCancel="() => _pendiente = null" />
 
@@ -185,62 +185,84 @@ else
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">
-                        <i class="fas fa-building me-2"></i>@(_editando == null ? "Nueva empresa" : "Editar empresa")
+                        <i class="fas fa-building me-2"></i>@L.T(_editando == null ? "Nueva empresa" : "Editar empresa")
                     </h5>
                     <button type="button" class="btn-close" @onclick="CerrarModal" disabled="@_guardando"></button>
                 </div>
                 <div class="modal-body">
                     @if (!string.IsNullOrEmpty(_error))
                     {
-                        <div class="alert alert-danger py-2 small">@_error</div>
+                        <div class="alert alert-danger py-2 small">@L.T(_error)</div>
                     }
                     @if (_editando == null)
                     {
                         <div class="alert alert-info py-2 small">
                             <i class="fas fa-info-circle me-1"></i>
-                            Se creará una base de datos independiente con todas las tablas, configuración propia y un usuario administrador.
+                            @L["Se creará una base de datos independiente con todas las tablas, configuración propia y un usuario administrador."]
                         </div>
                     }
                     else
                     {
                         <div class="text-muted small mb-3">
-                            Schema: <code>@_editando.SchemaName</code> (no se puede cambiar).
-                            Los datos que salen en facturas y tickets los cambia cada empresa en su apartado <strong>Empresa</strong>.
+                            @L["Schema:"] <code>@L.T(_editando.SchemaName)</code> @L["(no se puede cambiar). Los datos que salen en facturas y tickets los cambia cada empresa en su apartado"] <strong>@L["Empresa"]</strong>.
                         </div>
                     }
                     <div class="row g-3">
                         <div class="col-12">
-                            <label class="form-label fw-semibold small">Nombre de la empresa *</label>
+                            <label class="form-label fw-semibold small">@L["Nombre de la empresa *"]</label>
                             <input type="text" class="form-control form-control-sm" @bind="_form.Nombre"
-                                   maxlength="200" placeholder="Ej: Reparaciones García" />
+                                   maxlength="200" placeholder="@L["Ej: Reparaciones García"]" />
                         </div>
                         <div class="col-12">
-                            <label class="form-label fw-semibold small">Email de contacto</label>
+                            <label class="form-label fw-semibold small">@L["Email de contacto"]</label>
                             <input type="email" class="form-control form-control-sm" @bind="_form.EmailContacto"
                                    maxlength="200" placeholder="empresa@ejemplo.com" />
                         </div>
                         @if (_editando == null)
                         {
-                            <div class="col-12"><hr class="my-1" /><div class="text-muted small fw-semibold">Administrador de la empresa</div></div>
                             <div class="col-6">
-                                <label class="form-label fw-semibold small">Usuario admin *</label>
-                                <input type="text" class="form-control form-control-sm" @bind="_form.AdminUsername"
-                                       maxlength="50" autocomplete="off" placeholder="admin_garcia" />
-                                <div class="form-text">Sin espacios. Se guarda en minúsculas.</div>
+                                <label class="form-label fw-semibold small">@L["País"]</label>
+                                <select class="form-select form-select-sm" value="@_form.Pais" @onchange="CambiarPais">
+                                    @foreach (var p in Idiomas.Paises.OrderBy(p => L[p.Nombre]))
+                                    {
+                                        <option value="@p.Codigo">@L[p.Nombre]</option>
+                                    }
+                                </select>
                             </div>
                             <div class="col-6">
-                                <label class="form-label fw-semibold small">Contraseña *</label>
+                                <label class="form-label fw-semibold small">@L["Idioma"]</label>
+                                <select class="form-select form-select-sm" @bind="_form.Idioma">
+                                    @foreach (var i in Idiomas.Todos)
+                                    {
+                                        <option value="@i.Codigo">@i.Bandera @i.Nombre</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-text mt-0">
+                                    @L["El idioma se elige solo según el país; puedes cambiarlo. Es el de sus facturas, tickets y portal del cliente, y con el que entrarán sus usuarios (cada uno puede elegir el suyo)."]
+                                </div>
+                            </div>
+                            <div class="col-12"><hr class="my-1" /><div class="text-muted small fw-semibold">@L["Administrador de la empresa"]</div></div>
+                            <div class="col-6">
+                                <label class="form-label fw-semibold small">@L["Usuario admin *"]</label>
+                                <input type="text" class="form-control form-control-sm" @bind="_form.AdminUsername"
+                                       maxlength="50" autocomplete="off" placeholder="@L["admin_garcia"]" />
+                                <div class="form-text">@L["Sin espacios. Se guarda en minúsculas."]</div>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-semibold small">@L["Contraseña *"]</label>
                                 <div class="input-group input-group-sm">
                                     <input type="@(_verPassword ? "text" : "password")" class="form-control"
-                                           @bind="_form.AdminPassword" autocomplete="new-password" placeholder="Mín. 6 caracteres" />
+                                           @bind="_form.AdminPassword" autocomplete="new-password" placeholder="@L["Mín. 6 caracteres"]" />
                                     <button class="btn btn-outline-secondary" type="button" @onclick="() => _verPassword = !_verPassword"
-                                            title="@(_verPassword ? "Ocultar" : "Mostrar")">
+                                            title="@L.T(_verPassword ? "Ocultar" : "Mostrar")">
                                         <i class="fas @(_verPassword ? "fa-eye-slash" : "fa-eye")"></i>
                                     </button>
                                 </div>
                             </div>
                             <div class="col-12">
-                                <label class="form-label fw-semibold small">Email del admin</label>
+                                <label class="form-label fw-semibold small">@L["Email del admin"]</label>
                                 <input type="email" class="form-control form-control-sm" @bind="_form.AdminEmail"
                                        maxlength="150" placeholder="admin@empresa.com" />
                             </div>
@@ -248,17 +270,17 @@ else
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button class="btn btn-secondary btn-sm" @onclick="CerrarModal" disabled="@_guardando">Cancelar</button>
+                    <button class="btn btn-secondary btn-sm" @onclick="CerrarModal" disabled="@_guardando">@L["Cancelar"]</button>
                     <button class="btn btn-primary btn-sm" @onclick="Guardar" disabled="@_guardando">
                         @if (_guardando)
                         {
                             <span class="spinner-border spinner-border-sm me-1"></span>
-                            <span>@(_editando == null ? "Creando empresa y base de datos..." : "Guardando...")</span>
+                            <span>@L.T(_editando == null ? "Creando empresa y base de datos..." : "Guardando...")</span>
                         }
                         else
                         {
                             <i class="fas fa-check me-1"></i>
-                            <span>@(_editando == null ? "Crear empresa" : "Guardar cambios")</span>
+                            <span>@L.T(_editando == null ? "Crear empresa" : "Guardar cambios")</span>
                         }
                     </button>
                 </div>
@@ -274,51 +296,50 @@ else
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title"><i class="fas fa-users me-2"></i>Usuarios de @_usuariosDe.Nombre</h5>
+                    <h5 class="modal-title"><i class="fas fa-users me-2"></i>@L.F("Usuarios de {0}", _usuariosDe.Nombre)</h5>
                     <button type="button" class="btn-close" @onclick="CerrarUsuarios"></button>
                 </div>
                 <div class="modal-body">
                     @if (_usuarios == null && string.IsNullOrEmpty(_errorUsuarios))
                     {
-                        <div class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm me-2"></div>Cargando...</div>
+                        <div class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm me-2"></div>@L["Cargando..."]</div>
                     }
                     else if (_usuarios == null)
                     {
-                        <div class="alert alert-danger py-2 small mb-0">@_errorUsuarios</div>
+                        <div class="alert alert-danger py-2 small mb-0">@L.T(_errorUsuarios)</div>
                     }
                     else if (!_usuarios.Any())
                     {
-                        <div class="text-center text-muted py-4">Esta empresa no tiene usuarios.</div>
+                        <div class="text-center text-muted py-4">@L["Esta empresa no tiene usuarios."]</div>
                     }
                     else
                     {
                         <p class="text-muted small">
-                            Si alguien de esta empresa ha olvidado su contraseña, pónsela nueva aquí y comunícasela.
-                            Para crear o quitar usuarios, entra con el administrador de la empresa en <strong>Usuarios</strong>.
+                            @L["Si alguien de esta empresa ha olvidado su contraseña, pónsela nueva aquí y comunícasela. Para crear o quitar usuarios, entra con el administrador de la empresa en"] <strong>@L["Usuarios"]</strong>.
                         </p>
                         <div class="table-responsive">
                             <table class="table table-sm align-middle mb-0">
                                 <thead class="table-light">
-                                    <tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th><th class="text-end">Contraseña</th></tr>
+                                    <tr><th>@L["Usuario"]</th><th>@L["Nombre"]</th><th>@L["Rol"]</th><th>@L["Estado"]</th><th class="text-end">@L["Contraseña"]</th></tr>
                                 </thead>
                                 <tbody>
                                     @foreach (var u in _usuarios)
                                     {
                                         <tr class="@(u.Activo ? "" : "text-muted")">
-                                            <td><code>@u.Username</code></td>
-                                            <td class="small">@u.Nombre
-                                                @if (!string.IsNullOrEmpty(u.Email)) { <div class="text-muted">@u.Email</div> }
+                                            <td><code>@L.T(u.Username)</code></td>
+                                            <td class="small">@L.T(u.Nombre)
+                                                @if (!string.IsNullOrEmpty(u.Email)) { <div class="text-muted">@L.T(u.Email)</div> }
                                             </td>
-                                            <td><span class="badge @(u.Rol == "admin" ? "bg-primary" : "bg-secondary")">@u.Rol</span></td>
+                                            <td><span class="badge @(u.Rol == "admin" ? "bg-primary" : "bg-secondary")">@L.T(u.Rol)</span></td>
                                             <td>
-                                                @if (u.Activo) { <span class="badge bg-success">Activo</span> }
-                                                else { <span class="badge bg-light text-dark border">Inactivo</span> }
+                                                @if (u.Activo) { <span class="badge bg-success">@L["Activo"]</span> }
+                                                else { <span class="badge bg-light text-dark border">@L["Inactivo"]</span> }
                                             </td>
                                             <td class="text-end" style="min-width:250px">
                                                 @if (_resetId == u.Id)
                                                 {
                                                     <div class="input-group input-group-sm">
-                                                        <input type="text" class="form-control" placeholder="Nueva (mín. 6)"
+                                                        <input type="text" class="form-control" placeholder="@L["Nueva (mín. 6)"]"
                                                                @bind="_resetPassword" @bind:event="oninput" autocomplete="off" />
                                                         <button class="btn btn-success" @onclick="() => GuardarPassword(u)"
                                                                 disabled="@(_guardandoReset || (_resetPassword?.Length ?? 0) < 6)">
@@ -334,7 +355,7 @@ else
                                                 else
                                                 {
                                                     <button class="btn btn-sm btn-outline-warning" @onclick="() => EmpezarReset(u)">
-                                                        <i class="fas fa-key me-1"></i>Cambiar
+                                                        <i class="fas fa-key me-1"></i>@L["Cambiar"]
                                                     </button>
                                                 }
                                             </td>
@@ -346,7 +367,7 @@ else
                     }
                 </div>
                 <div class="modal-footer">
-                    <button class="btn btn-secondary btn-sm" @onclick="CerrarUsuarios">Cerrar</button>
+                    <button class="btn btn-secondary btn-sm" @onclick="CerrarUsuarios">@L["Cerrar"]</button>
                 </div>
             </div>
         </div>
@@ -473,6 +494,12 @@ else
         {
             _guardando = false;
         }
+    }
+
+    void CambiarPais(ChangeEventArgs e)
+    {
+        _form.Pais   = e.Value?.ToString();
+        _form.Idioma = Idiomas.IdiomaDePais(_form.Pais);
     }
 
     static string? Limpiar(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();

@@ -4,7 +4,7 @@
 @inject AuthStateService AuthState
 @inject NotificacionService Notif
 
-<PageTitle>Mi perfil — CellShop</PageTitle>
+<PageTitle>@L["Mi perfil — CellShop"]</PageTitle>
 
 <style>
 /* ── Profile hero ──────────────────────────────────────────── */
@@ -141,16 +141,16 @@
         <div class="pr-hero-orb pr-hero-orb-3"></div>
 
         <div class="pr-avatar-wrap">
-            <div class="pr-avatar">@Iniciales()</div>
+            <div class="pr-avatar">@L.T(Iniciales())</div>
             <div class="pr-avatar-ring"></div>
         </div>
 
-        <div class="pr-name">@(string.IsNullOrWhiteSpace(_dto.Nombre) ? AuthState.Nombre : _dto.Nombre)</div>
+        <div class="pr-name">@L.T(string.IsNullOrWhiteSpace(_dto.Nombre) ? AuthState.Nombre : _dto.Nombre)</div>
         <div class="pr-username">@@@AuthState.Username</div>
 
         <span class="pr-role @(AuthState.IsAdmin ? "admin" : "")">
             <i class="fas @(AuthState.IsAdmin ? "fa-shield-alt" : "fa-user-tie")"></i>
-            @(AuthState.IsAdmin ? "Administrador" : "Empleado")
+            @L.T(AuthState.IsAdmin ? "Administrador" : "Empleado")
         </span>
 
         <div class="pr-strip">
@@ -158,7 +158,7 @@
                 <div class="pr-stat-val">
                     @if (!string.IsNullOrWhiteSpace(_dto.Email)) { <i class="fas fa-check" style="color:#065f46;font-size:.9rem;"></i> } else { <span style="color:var(--text-muted);">—</span> }
                 </div>
-                <div class="pr-stat-label">Email</div>
+                <div class="pr-stat-label">@L["Email"]</div>
             </div>
             @if (AuthState.IsAdmin)
             {
@@ -166,12 +166,12 @@
                 <div class="pr-stat-val">
                     @if (_tieneSmtpPassword) { <i class="fas fa-check" style="color:#065f46;font-size:.9rem;"></i> } else { <span style="color:var(--text-muted);">—</span> }
                 </div>
-                <div class="pr-stat-label">SMTP</div>
+                <div class="pr-stat-label">@L["SMTP"]</div>
             </div>
             }
             <div class="pr-stat">
-                <div class="pr-stat-val" style="color:#3730a3;">@DateTime.Now.ToString("dd/MM/yy")</div>
-                <div class="pr-stat-label">Sesión activa</div>
+                <div class="pr-stat-val" style="color:#3730a3;">@L.T(DateTime.Now.ToString("dd/MM/yy"))</div>
+                <div class="pr-stat-label">@L["Sesión activa"]</div>
             </div>
         </div>
     </div>
@@ -185,54 +185,54 @@
                 <div class="pr-ch">
                     <div class="pr-ch-icon indigo"><i class="fas fa-id-card"></i></div>
                     <div>
-                        <div class="pr-ch-title">Datos de la cuenta</div>
-                        <div class="pr-ch-sub">Nombre, email y contraseña</div>
+                        <div class="pr-ch-title">@L["Datos de la cuenta"]</div>
+                        <div class="pr-ch-sub">@L["Nombre, email y contraseña"]</div>
                     </div>
                 </div>
                 <div class="card-body">
                     <div class="mb-3">
-                        <label class="form-label">Nombre completo</label>
-                        <input class="form-control" @bind="_dto.Nombre" placeholder="Tu nombre completo" />
+                        <label class="form-label">@L["Nombre completo"]</label>
+                        <input class="form-control" @bind="_dto.Nombre" placeholder="@L["Tu nombre completo"]" />
                     </div>
                     <div class="mb-4">
-                        <label class="form-label">Email personal</label>
+                        <label class="form-label">@L["Email personal"]</label>
                         <input class="form-control" type="email" @bind="_dto.Email" placeholder="correo@ejemplo.com" />
-                        <div class="form-text">Contacto personal del usuario, no afecta al correo del sistema.</div>
+                        <div class="form-text">@L["Contacto personal del usuario, no afecta al correo del sistema."]</div>
                     </div>
 
                     <div class="d-flex align-items-center gap-2 mb-3">
                         <hr class="flex-grow-1 m-0" />
-                        <span class="text-muted small px-2"><i class="fas fa-lock me-1"></i>Cambiar contraseña</span>
+                        <span class="text-muted small px-2"><i class="fas fa-lock me-1"></i>@L["Cambiar contraseña"]</span>
                         <hr class="flex-grow-1 m-0" />
                     </div>
-                    <div class="text-muted small mb-3">Deja los campos vacíos si no quieres cambiarla.</div>
+                    <div class="text-muted small mb-3">@L["Deja los campos vacíos si no quieres cambiarla."]</div>
 
                     <div class="mb-3">
-                        <label class="form-label">Contraseña actual</label>
+                        <label class="form-label">@L["Contraseña actual"]</label>
                         <input class="form-control" type="password" @bind="_dto.PasswordActual"
                                placeholder="••••••••" autocomplete="current-password" />
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Nueva contraseña</label>
+                        <label class="form-label">@L["Nueva contraseña"]</label>
                         <input class="form-control" type="password" @bind="_dto.PasswordNueva"
-                               placeholder="Mínimo 6 caracteres" autocomplete="new-password" />
+                               placeholder="@L["Mínimo 6 caracteres"]" autocomplete="new-password" />
                     </div>
                     <div class="mb-4">
-                        <label class="form-label">Confirmar contraseña</label>
+                        <label class="form-label">@L["Confirmar contraseña"]</label>
                         <input class="form-control" type="password" @bind="_confirmar"
-                               placeholder="Repite la nueva contraseña" autocomplete="new-password" />
+                               placeholder="@L["Repite la nueva contraseña"]" autocomplete="new-password" />
                     </div>
 
                     @if (!string.IsNullOrEmpty(_errorPerfil))
                     {
                         <div class="alert alert-danger py-2 small mb-3">
-                            <i class="fas fa-times-circle me-1"></i>@_errorPerfil
+                            <i class="fas fa-times-circle me-1"></i>@L.T(_errorPerfil)
                         </div>
                     }
 
                     <button class="btn btn-primary w-100" @onclick="GuardarPerfil" disabled="@_guardandoPerfil">
                         @if (_guardandoPerfil) { <span class="spinner-border spinner-border-sm me-2"></span> }
-                        <i class="fas fa-save me-1"></i>Guardar datos
+                        <i class="fas fa-save me-1"></i>@L["Guardar datos"]
                     </button>
                 </div>
             </div>
@@ -241,6 +241,25 @@
         <!-- Columna derecha -->
         <div class="col-xl-5 col-lg-6">
 
+            <!-- Idioma de trabajo -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header fw-semibold">
+                    <i class="fas fa-language me-2 text-primary"></i>@L["Idioma"]
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small mb-2">
+                        @L["El idioma con el que trabajas en CellShop. Las facturas, tickets y el portal del cliente salen en el idioma de la empresa."]
+                    </p>
+                    <select class="form-select" value="@(AuthState.IdiomaUsuario ?? "")" @onchange="CambiarIdioma">
+                        <option value="">@L.F("El de la empresa ({0})", Idiomas.Obtener(AuthState.IdiomaEmpresa).Nombre)</option>
+                        @foreach (var i in Idiomas.Todos)
+                        {
+                            <option value="@i.Codigo">@i.Bandera @i.Nombre</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
             @* El correo de la empresa solo lo puede cambiar un administrador *@
             @if (AuthState.IsAdmin)
             {
@@ -248,50 +267,50 @@
                 <div class="pr-ch">
                     <div class="pr-ch-icon green"><i class="fas fa-envelope"></i></div>
                     <div>
-                        <div class="pr-ch-title">Correo saliente (SMTP)</div>
-                        <div class="pr-ch-sub">Contraseña para enviar emails y facturas</div>
+                        <div class="pr-ch-title">@L["Correo saliente (SMTP)"]</div>
+                        <div class="pr-ch-sub">@L["Contraseña para enviar emails y facturas"]</div>
                     </div>
                 </div>
                 <div class="card-body">
                     <div class="alert @(_tieneSmtpPassword ? "alert-success" : "alert-warning") py-2 small mb-3">
                         @if (_tieneSmtpPassword)
                         {
-                            <i class="fas fa-check-circle me-1"></i><span>Contraseña SMTP configurada.</span>
+                            <i class="fas fa-check-circle me-1"></i><span>@L["Contraseña SMTP configurada."]</span>
                         }
                         else
                         {
-                            <i class="fas fa-exclamation-triangle me-1"></i><span>Sin contraseña SMTP — los emails no funcionarán.</span>
+                            <i class="fas fa-exclamation-triangle me-1"></i><span>@L["Sin contraseña SMTP — los emails no funcionarán."]</span>
                         }
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Nueva contraseña de correo</label>
+                        <label class="form-label">@L["Nueva contraseña de correo"]</label>
                         <input class="form-control" type="password" @bind="_smtpPasswordNueva"
-                               placeholder="@(_tieneSmtpPassword ? "Vacío = no cambiar" : "Contraseña de aplicación Gmail...")"
+                               placeholder="@L.T(_tieneSmtpPassword ? "Vacío = no cambiar" : "Contraseña de aplicación Gmail...")"
                                autocomplete="new-password" />
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Confirmar contraseña</label>
+                        <label class="form-label">@L["Confirmar contraseña"]</label>
                         <input class="form-control" type="password" @bind="_smtpPasswordConfirmar"
-                               placeholder="Repite la contraseña" autocomplete="new-password" />
+                               placeholder="@L["Repite la contraseña"]" autocomplete="new-password" />
                     </div>
 
                     <div class="alert alert-info py-2 small mb-3">
                         <i class="fas fa-info-circle me-1"></i>
-                        Servidor, puerto y usuario SMTP se configuran en
-                        <a href="/empresa" class="alert-link fw-semibold">Empresa</a>.
+                        @L["Servidor, puerto y usuario SMTP se configuran en"]
+                        <a href="/empresa" class="alert-link fw-semibold">@L["Empresa"]</a>.
                     </div>
 
                     @if (!string.IsNullOrEmpty(_errorSmtp))
                     {
                         <div class="alert alert-danger py-2 small mb-3">
-                            <i class="fas fa-times-circle me-1"></i>@_errorSmtp
+                            <i class="fas fa-times-circle me-1"></i>@L.T(_errorSmtp)
                         </div>
                     }
 
                     <button class="btn btn-success w-100" @onclick="GuardarSmtp" disabled="@_guardandoSmtp">
                         @if (_guardandoSmtp) { <span class="spinner-border spinner-border-sm me-2"></span> }
-                        <i class="fas fa-key me-1"></i>Guardar contraseña SMTP
+                        <i class="fas fa-key me-1"></i>@L["Guardar contraseña SMTP"]
                     </button>
                 </div>
             </div>
@@ -303,8 +322,8 @@
                 <div class="pr-ch">
                     <div class="pr-ch-icon amber"><i class="fas fa-bolt"></i></div>
                     <div>
-                        <div class="pr-ch-title">Accesos rápidos</div>
-                        <div class="pr-ch-sub">Secciones relacionadas con tu cuenta</div>
+                        <div class="pr-ch-title">@L["Accesos rápidos"]</div>
+                        <div class="pr-ch-sub">@L["Secciones relacionadas con tu cuenta"]</div>
                     </div>
                 </div>
                 <div>
@@ -313,8 +332,8 @@
                             <i class="fas fa-building"></i>
                         </div>
                         <div class="flex-grow-1">
-                            <div class="fw-600 small">Configuración de empresa</div>
-                            <div class="text-muted" style="font-size:.73rem;">Nombre, dirección, SMTP, facturación</div>
+                            <div class="fw-600 small">@L["Configuración de empresa"]</div>
+                            <div class="text-muted" style="font-size:.73rem;">@L["Nombre, dirección, SMTP, facturación"]</div>
                         </div>
                         <i class="fas fa-chevron-right text-muted" style="font-size:.7rem;"></i>
                     </a>
@@ -325,8 +344,8 @@
                                 <i class="fas fa-users-cog"></i>
                             </div>
                             <div class="flex-grow-1">
-                                <div class="fw-600 small">Gestión de usuarios</div>
-                                <div class="text-muted" style="font-size:.73rem;">Crear, editar y gestionar cuentas del sistema</div>
+                                <div class="fw-600 small">@L["Gestión de usuarios"]</div>
+                                <div class="text-muted" style="font-size:.73rem;">@L["Crear, editar y gestionar cuentas del sistema"]</div>
                             </div>
                             <i class="fas fa-chevron-right text-muted" style="font-size:.7rem;"></i>
                         </a>
@@ -336,8 +355,8 @@
                             <i class="fas fa-mobile-alt"></i>
                         </div>
                         <div class="flex-grow-1">
-                            <div class="fw-600 small">Portal del cliente</div>
-                            <div class="text-muted" style="font-size:.73rem;">Ver la página pública como la ve el cliente</div>
+                            <div class="fw-600 small">@L["Portal del cliente"]</div>
+                            <div class="text-muted" style="font-size:.73rem;">@L["Ver la página pública como la ve el cliente"]</div>
                         </div>
                         <i class="fas fa-external-link-alt text-muted" style="font-size:.7rem;"></i>
                     </a>
@@ -346,8 +365,8 @@
                             <i class="fas fa-exclamation-triangle"></i>
                         </div>
                         <div class="flex-grow-1">
-                            <div class="fw-600 small">Alertas de stock</div>
-                            <div class="text-muted" style="font-size:.73rem;">Productos que necesitan reposición</div>
+                            <div class="fw-600 small">@L["Alertas de stock"]</div>
+                            <div class="text-muted" style="font-size:.73rem;">@L["Productos que necesitan reposición"]</div>
                         </div>
                         <i class="fas fa-chevron-right text-muted" style="font-size:.7rem;"></i>
                     </a>
@@ -384,6 +403,15 @@
         }
         catch { }
         finally { _cargando = false; }
+    }
+
+    async Task CambiarIdioma(ChangeEventArgs e)
+    {
+        var codigo = string.IsNullOrEmpty(e.Value?.ToString()) ? null : e.Value!.ToString();
+        if (!await Svc.SetIdiomaAsync(codigo)) { Notif.Error("No se pudo guardar el idioma."); return; }
+        AuthState.SetIdiomas(codigo, AuthState.IdiomaEmpresa);
+        Notif.Success("Idioma guardado.");
+        L.Cambiar(codigo ?? AuthState.IdiomaEmpresa);
     }
 
     string Iniciales()

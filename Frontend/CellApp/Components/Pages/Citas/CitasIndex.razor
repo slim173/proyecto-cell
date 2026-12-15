@@ -5,27 +5,27 @@
 @inject ClienteApiService ClienteSvc
 @inject NotificacionService Notif
 
-<PageTitle>Citas — CellShop</PageTitle>
+<PageTitle>@L["Citas — CellShop"]</PageTitle>
 
 <!-- Cabecera -->
 <div class="d-flex align-items-center justify-content-between mb-4">
     <div>
-        <h4 class="mb-0 fw-bold">Citas</h4>
-        <div class="text-muted small mt-1">Agenda y gestión de citas</div>
+        <h4 class="mb-0 fw-bold">@L["Citas"]</h4>
+        <div class="text-muted small mt-1">@L["Agenda y gestión de citas"]</div>
     </div>
     <div class="d-flex gap-2">
         <div class="btn-group btn-group-sm">
             <button class='btn @(_vista == "calendario" ? "btn-primary" : "btn-outline-secondary")'
                     @onclick='() => CambiarVista("calendario")'>
-                <i class="fas fa-calendar-alt me-1"></i>Calendario
+                <i class="fas fa-calendar-alt me-1"></i>@L["Calendario"]
             </button>
             <button class='btn @(_vista == "lista" ? "btn-primary" : "btn-outline-secondary")'
                     @onclick='() => CambiarVista("lista")'>
-                <i class="fas fa-list me-1"></i>Lista
+                <i class="fas fa-list me-1"></i>@L["Lista"]
             </button>
         </div>
         <button class="btn btn-primary btn-sm" @onclick="AbrirModal">
-            <i class="fas fa-plus me-1"></i>Nueva cita
+            <i class="fas fa-plus me-1"></i>@L["Nueva cita"]
         </button>
     </div>
 </div>
@@ -33,7 +33,7 @@
 @if (_cargando)
 {
     <div class="text-center py-5 text-muted">
-        <div class="spinner-border spinner-border-sm me-2"></div>Cargando...
+        <div class="spinner-border spinner-border-sm me-2"></div>@L["Cargando..."]
     </div>
 }
 else if (_vista == "calendario")
@@ -49,7 +49,7 @@ else if (_vista == "calendario")
                             <i class="fas fa-chevron-left"></i>
                         </button>
                         <h6 class="mb-0 fw-bold text-capitalize">
-                            @NombreMes()
+                            @L.T(NombreMes())
                         </h6>
                         <button class="btn btn-outline-secondary btn-sm" @onclick="MesSiguiente">
                             <i class="fas fa-chevron-right"></i>
@@ -60,7 +60,7 @@ else if (_vista == "calendario")
                     <div class="cita-cal-grid mb-1">
                         @foreach (var d in new[] { "Lun","Mar","Mié","Jue","Vie","Sáb","Dom" })
                         {
-                            <div class="cita-day-name">@d</div>
+                            <div class="cita-day-name">@L.T(d)</div>
                         }
                     </div>
 
@@ -75,10 +75,10 @@ else if (_vista == "calendario")
 
                             <div class="cita-day @(esHoy ? "cita-day-hoy" : "") @(esSelec ? "cita-day-sel" : "") @(!esMesActual ? "cita-day-otro" : "")"
                                  @onclick="() => SeleccionarDia(dia)">
-                                <span>@dia.Day</span>
+                                <span>@L.T(dia.Day)</span>
                                 @if (nCitas > 0)
                                 {
-                                    <span class="cita-badge">@nCitas</span>
+                                    <span class="cita-badge">@L.T(nCitas)</span>
                                 }
                             </div>
                         }
@@ -95,22 +95,22 @@ else if (_vista == "calendario")
                     {
                         <div class="text-center py-5 text-muted">
                             <i class="fas fa-calendar-alt fa-2x d-block mb-2" style="opacity:.25"></i>
-                            Selecciona un día del calendario
+                            @L["Selecciona un día del calendario"]
                         </div>
                     }
                     else
                     {
-                        <h6 class="fw-bold mb-3 text-capitalize">@NombreDia()</h6>
+                        <h6 class="fw-bold mb-3 text-capitalize">@L.T(NombreDia())</h6>
 
                         @if (!CitasDia.Any())
                         {
                             <div class="text-center py-4 text-muted">
                                 <i class="fas fa-calendar-day fa-2x d-block mb-2" style="opacity:.3"></i>
-                                Sin citas este día
+                                @L["Sin citas este día"]
                             </div>
                             <button class="btn btn-outline-primary btn-sm w-100 mt-2"
                                     @onclick="AbrirModalFechaSelec">
-                                <i class="fas fa-plus me-1"></i>Añadir cita
+                                <i class="fas fa-plus me-1"></i>@L["Añadir cita"]
                             </button>
                         }
                         else
@@ -120,38 +120,38 @@ else if (_vista == "calendario")
                                 {
                                     <div class="cita-card cita-card-@cita.Estado">
                                         <div class="d-flex align-items-center justify-content-between mb-1">
-                                            <span class="fw-bold small">@cita.FechaHora.ToString("HH:mm")</span>
-                                            <span class="badge @BadgeClass(cita.Estado)">@EstadoLabel(cita.Estado)</span>
+                                            <span class="fw-bold small">@L.T(cita.FechaHora.ToString("HH:mm"))</span>
+                                            <span class="badge @BadgeClass(cita.Estado)">@L.T(EstadoLabel(cita.Estado))</span>
                                         </div>
-                                        <div class="small fw-semibold">@cita.ClienteNombreCompleto</div>
-                                        <div class="text-muted" style="font-size:.8rem">@ServicioLabel(cita.Servicio)</div>
+                                        <div class="small fw-semibold">@L.T(cita.ClienteNombreCompleto)</div>
+                                        <div class="text-muted" style="font-size:.8rem">@L.T(ServicioLabel(cita.Servicio))</div>
                                         @if (!string.IsNullOrEmpty(cita.Notas))
                                         {
-                                            <div class="text-muted mt-1" style="font-size:.78rem;font-style:italic">@cita.Notas</div>
+                                            <div class="text-muted mt-1" style="font-size:.78rem;font-style:italic">@L.T(cita.Notas)</div>
                                         }
                                         <div class="d-flex gap-1 mt-2 flex-wrap">
                                             @if (cita.Estado == "pendiente")
                                             {
                                                 <button class="btn btn-success btn-sm py-0 px-2" style="font-size:.75rem"
                                                         @onclick='() => CambiarEstado(cita, "completada")'>
-                                                    <i class="fas fa-check me-1"></i>Completar
+                                                    <i class="fas fa-check me-1"></i>@L["Completar"]
                                                 </button>
                                                 <button class="btn btn-outline-danger btn-sm py-0 px-2" style="font-size:.75rem"
                                                         @onclick='() => CambiarEstado(cita, "cancelada")'>
-                                                    <i class="fas fa-ban me-1"></i>Cancelar
+                                                    <i class="fas fa-ban me-1"></i>@L["Cancelar"]
                                                 </button>
                                             }
                                             @if (!string.IsNullOrEmpty(cita.ClienteTelefono))
                                             {
                                                 <a href="tel:@cita.ClienteTelefono"
                                                    class="btn btn-outline-secondary btn-sm py-0 px-2"
-                                                   style="font-size:.75rem" title="Llamar">
+                                                   style="font-size:.75rem" title="@L["Llamar"]">
                                                     <i class="fas fa-phone"></i>
                                                 </a>
                                             }
                                             <button class="btn btn-outline-danger btn-sm py-0 px-2"
                                                     style="font-size:.75rem"
-                                                    @onclick="() => EliminarCita(cita)" title="Eliminar">
+                                                    @onclick="() => EliminarCita(cita)" title="@L["Eliminar"]">
                                                 <i class="fas fa-trash"></i>
                                             </button>
                                         </div>
@@ -159,7 +159,7 @@ else if (_vista == "calendario")
                                 }
                                 <button class="btn btn-outline-primary btn-sm mt-1"
                                         @onclick="AbrirModalFechaSelec">
-                                    <i class="fas fa-plus me-1"></i>Añadir otra cita
+                                    <i class="fas fa-plus me-1"></i>@L["Añadir otra cita"]
                                 </button>
                             </div>
                         }
@@ -176,58 +176,58 @@ else
         <div class="card-body">
             <div class="d-flex gap-2 mb-3 flex-wrap align-items-center">
                 <input type="text" class="form-control form-control-sm" style="width:200px"
-                       placeholder="Buscar cliente..." @bind="_busqueda" @bind:event="oninput" />
+                       placeholder="@L["Buscar cliente..."]" @bind="_busqueda" @bind:event="oninput" />
                 <select class="form-select form-select-sm" style="width:160px" @bind="_filtroEstado">
-                    <option value="">Todos los estados</option>
-                    <option value="pendiente">Pendiente</option>
-                    <option value="confirmada">Confirmada</option>
-                    <option value="completada">Completada</option>
-                    <option value="cancelada">Cancelada</option>
+                    <option value="">@L["Todos los estados"]</option>
+                    <option value="pendiente">@L["Pendiente"]</option>
+                    <option value="confirmada">@L["Confirmada"]</option>
+                    <option value="completada">@L["Completada"]</option>
+                    <option value="cancelada">@L["Cancelada"]</option>
                 </select>
-                <span class="text-muted small ms-auto">@CitasFiltradas.Count() resultado(s)</span>
+                <span class="text-muted small ms-auto">@L.F("{0} resultado(s)", CitasFiltradas.Count())</span>
             </div>
 
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th>Nº</th><th>Cliente</th><th>Fecha y hora</th>
-                            <th>Servicio</th><th>Estado</th><th>Notas</th><th></th>
+                            <th>@L["Nº"]</th><th>@L["Cliente"]</th><th>@L["Fecha y hora"]</th>
+                            <th>@L["Servicio"]</th><th>@L["Estado"]</th><th>@L["Notas"]</th><th></th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach (var cita in CitasFiltradas)
                         {
                             <tr>
-                                <td><code class="text-muted small">@cita.NumeroCita</code></td>
+                                <td><code class="text-muted small">@L.T(cita.NumeroCita)</code></td>
                                 <td>
-                                    <div class="fw-semibold">@cita.ClienteNombreCompleto</div>
+                                    <div class="fw-semibold">@L.T(cita.ClienteNombreCompleto)</div>
                                     @if (!string.IsNullOrEmpty(cita.ClienteTelefono))
                                     {
-                                        <div class="text-muted small">@cita.ClienteTelefono</div>
+                                        <div class="text-muted small">@L.T(cita.ClienteTelefono)</div>
                                     }
                                 </td>
                                 <td>
-                                    <div class="fw-semibold">@cita.FechaHora.ToString("dd/MM/yyyy")</div>
-                                    <div class="text-muted small">@cita.FechaHora.ToString("HH:mm")</div>
+                                    <div class="fw-semibold">@L.T(cita.FechaHora.ToString("dd/MM/yyyy"))</div>
+                                    <div class="text-muted small">@L.T(cita.FechaHora.ToString("HH:mm"))</div>
                                 </td>
-                                <td class="small">@ServicioLabel(cita.Servicio)</td>
-                                <td><span class="badge @BadgeClass(cita.Estado)">@EstadoLabel(cita.Estado)</span></td>
-                                <td class="text-muted small">@cita.Notas</td>
+                                <td class="small">@L.T(ServicioLabel(cita.Servicio))</td>
+                                <td><span class="badge @BadgeClass(cita.Estado)">@L.T(EstadoLabel(cita.Estado))</span></td>
+                                <td class="text-muted small">@L.T(cita.Notas)</td>
                                 <td>
                                     <div class="d-flex gap-1">
                                         @if (cita.Estado == "pendiente")
                                         {
-                                            <button class="btn btn-sm btn-success" title="Completar"
+                                            <button class="btn btn-sm btn-success" title="@L["Completar"]"
                                                     @onclick='() => CambiarEstado(cita, "completada")'>
                                                 <i class="fas fa-check"></i>
                                             </button>
-                                            <button class="btn btn-sm btn-warning" title="Cancelar"
+                                            <button class="btn btn-sm btn-warning" title="@L["Cancelar"]"
                                                     @onclick='() => CambiarEstado(cita, "cancelada")'>
                                                 <i class="fas fa-ban"></i>
                                             </button>
                                         }
-                                        <button class="btn btn-sm btn-outline-danger" title="Eliminar"
+                                        <button class="btn btn-sm btn-outline-danger" title="@L["Eliminar"]"
                                                 @onclick="() => EliminarCita(cita)">
                                             <i class="fas fa-trash"></i>
                                         </button>
@@ -237,7 +237,7 @@ else
                         }
                         @if (!CitasFiltradas.Any())
                         {
-                            <tr><td colspan="7" class="text-center text-muted py-4">Sin citas</td></tr>
+                            <tr><td colspan="7" class="text-center text-muted py-4">@L["Sin citas"]</td></tr>
                         }
                     </tbody>
                 </table>
@@ -253,71 +253,71 @@ else
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title"><i class="fas fa-calendar-plus me-2"></i>Nueva cita</h5>
+                    <h5 class="modal-title"><i class="fas fa-calendar-plus me-2"></i>@L["Nueva cita"]</h5>
                     <button type="button" class="btn-close" @onclick="CerrarModal"></button>
                 </div>
                 <div class="modal-body">
                     @if (!string.IsNullOrEmpty(_error))
                     {
-                        <div class="alert alert-danger py-2 small">@_error</div>
+                        <div class="alert alert-danger py-2 small">@L.T(_error)</div>
                     }
                     <div class="row g-3">
                         <div class="col-12">
-                            <label class="form-label fw-semibold small">Cliente *</label>
+                            <label class="form-label fw-semibold small">@L["Cliente *"]</label>
                             <select class="form-select form-select-sm" @bind="_nuevo.ClienteId">
-                                <option value="0">Seleccionar cliente...</option>
+                                <option value="0">@L["Seleccionar cliente..."]</option>
                                 @foreach (var cl in _clientes)
                                 {
-                                    <option value="@cl.Id">@cl.NombreCompleto — @cl.Telefono</option>
+                                    <option value="@cl.Id">@L.T(cl.NombreCompleto) — @L.T(cl.Telefono)</option>
                                 }
                             </select>
                         </div>
                         <div class="col-6">
-                            <label class="form-label fw-semibold small">Fecha *</label>
+                            <label class="form-label fw-semibold small">@L["Fecha *"]</label>
                             <input type="date" class="form-control form-control-sm"
                                    value="@_fechaModal.ToString("yyyy-MM-dd")"
                                    @onchange="e => _fechaModal = DateTime.TryParse(e.Value?.ToString(), out var d) ? d : _fechaModal" />
                         </div>
                         <div class="col-6">
-                            <label class="form-label fw-semibold small">Hora *</label>
+                            <label class="form-label fw-semibold small">@L["Hora *"]</label>
                             <select class="form-select form-select-sm" @bind="_horaModal">
                                 @foreach (var h in _horasDisponibles)
                                 {
-                                    <option value="@h">@h</option>
+                                    <option value="@h">@L.T(h)</option>
                                 }
                             </select>
                         </div>
                         <div class="col-12">
-                            <label class="form-label fw-semibold small">Servicio *</label>
+                            <label class="form-label fw-semibold small">@L["Servicio *"]</label>
                             <select class="form-select form-select-sm" @bind="_nuevo.Servicio">
-                                <option value="diagnostico">🔍 Diagnóstico gratuito</option>
-                                <option value="pantalla">📱 Reparación pantalla</option>
-                                <option value="bateria">🔋 Cambio batería</option>
-                                <option value="datos">💾 Recuperación datos</option>
-                                <option value="entrega">📦 Entrega reparación</option>
-                                <option value="otro">⚙️ Otro</option>
+                                <option value="diagnostico">@L["🔍 Diagnóstico gratuito"]</option>
+                                <option value="pantalla">@L["📱 Reparación pantalla"]</option>
+                                <option value="bateria">@L["🔋 Cambio batería"]</option>
+                                <option value="datos">@L["💾 Recuperación datos"]</option>
+                                <option value="entrega">@L["📦 Entrega reparación"]</option>
+                                <option value="otro">@L["⚙️ Otro"]</option>
                             </select>
                         </div>
                         <div class="col-12">
-                            <label class="form-label fw-semibold small">Notas para el cliente</label>
+                            <label class="form-label fw-semibold small">@L["Notas para el cliente"]</label>
                             <textarea class="form-control form-control-sm" rows="2" @bind="_nuevo.Notas"
-                                      placeholder="Información visible para el cliente..."></textarea>
+                                      placeholder="@L["Información visible para el cliente..."]"></textarea>
                         </div>
                         <div class="col-12">
-                            <label class="form-label fw-semibold small">Notas internas</label>
+                            <label class="form-label fw-semibold small">@L["Notas internas"]</label>
                             <textarea class="form-control form-control-sm" rows="2" @bind="_nuevo.NotasInternas"
-                                      placeholder="Solo para el equipo..."></textarea>
+                                      placeholder="@L["Solo para el equipo..."]"></textarea>
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button class="btn btn-secondary btn-sm" @onclick="CerrarModal">Cancelar</button>
+                    <button class="btn btn-secondary btn-sm" @onclick="CerrarModal">@L["Cancelar"]</button>
                     <button class="btn btn-primary btn-sm" @onclick="Guardar" disabled="@_guardando">
                         @if (_guardando)
                         {
                             <span class="spinner-border spinner-border-sm me-1"></span>
                         }
-                        <i class="fas fa-check me-1"></i>Crear cita
+                        <i class="fas fa-check me-1"></i>@L["Crear cita"]
                     </button>
                 </div>
             </div>

@@ -5,12 +5,12 @@
 @inject NavigationManager Nav
 @inject NotificacionService Notif
 
-<PageTitle>Nueva compra — CellShop</PageTitle>
+<PageTitle>@L["Nueva compra — CellShop"]</PageTitle>
 
 <div class="page-header d-flex justify-content-between align-items-center">
-    <h4><i class="fas fa-shopping-cart me-2 text-primary"></i>Nueva compra</h4>
+    <h4><i class="fas fa-shopping-cart me-2 text-primary"></i>@L["Nueva compra"]</h4>
     <a href="/compras" class="btn btn-outline-secondary btn-sm">
-        <i class="fas fa-arrow-left me-1"></i>Volver
+        <i class="fas fa-arrow-left me-1"></i>@L["Volver"]
     </a>
 </div>
 
@@ -19,22 +19,22 @@
     <div class="col-lg-8">
         <!-- Proveedor -->
         <div class="card shadow-sm mb-3">
-            <div class="card-header"><i class="fas fa-truck me-2"></i>Proveedor</div>
+            <div class="card-header"><i class="fas fa-truck me-2"></i>@L["Proveedor"]</div>
             <div class="card-body">
                 <div class="row g-2">
                     <div class="col-md-8">
                         <select class="form-select" @bind="_dto.ProveedorId">
-                            <option value="0">— Seleccionar proveedor —</option>
+                            <option value="0">@L["— Seleccionar proveedor —"]</option>
                             @foreach (var p in _proveedores)
                             {
-                                <option value="@p.Id">@p.Nombre @(p.Ciudad != null ? $"({p.Ciudad})" : "")</option>
+                                <option value="@p.Id">@L.T(p.Nombre) @L.T(p.Ciudad != null ? $"({p.Ciudad})" : "")</option>
                             }
                         </select>
                     </div>
                     <div class="col-md-4">
                         <button class="btn btn-outline-secondary w-100" type="button"
                                 @onclick="() => _mostrarNuevoProveedor = !_mostrarNuevoProveedor">
-                            <i class="fas fa-plus me-1"></i>Nuevo proveedor
+                            <i class="fas fa-plus me-1"></i>@L["Nuevo proveedor"]
                         </button>
                     </div>
                     @if (_mostrarNuevoProveedor)
@@ -42,37 +42,37 @@
                         <div class="col-12 p-3 bg-light rounded border">
                             <div class="row g-2">
                                 <div class="col-md-4">
-                                    <input class="form-control form-control-sm" placeholder="Nombre *"
+                                    <input class="form-control form-control-sm" placeholder="@L["Nombre *"]"
                                            @bind="_nuevoProveedor.Nombre" />
                                 </div>
                                 <div class="col-md-4">
-                                    <input class="form-control form-control-sm" placeholder="Email"
+                                    <input class="form-control form-control-sm" placeholder="@L["Email"]"
                                            @bind="_nuevoProveedor.Email" />
                                 </div>
                                 <div class="col-md-4">
-                                    <input class="form-control form-control-sm" placeholder="Teléfono"
+                                    <input class="form-control form-control-sm" placeholder="@L["Teléfono"]"
                                            @bind="_nuevoProveedor.Telefono" />
                                 </div>
                                 <div class="col-md-4">
-                                    <input class="form-control form-control-sm" placeholder="CIF"
+                                    <input class="form-control form-control-sm" placeholder="@L["CIF"]"
                                            @bind="_nuevoProveedor.Cif" />
                                 </div>
                                 <div class="col-md-4">
-                                    <input class="form-control form-control-sm" placeholder="Ciudad"
+                                    <input class="form-control form-control-sm" placeholder="@L["Ciudad"]"
                                            @bind="_nuevoProveedor.Ciudad" />
                                 </div>
                                 <div class="col-md-4">
                                     <button class="btn btn-sm btn-primary w-100" @onclick="GuardarProveedor"
                                             disabled="@_guardandoProveedor">
                                         @if (_guardandoProveedor) { <span class="spinner-border spinner-border-sm"></span> }
-                                        else { <i class="fas fa-save me-1"></i> } Guardar
+                                        else { <i class="fas fa-save me-1"></i> } @L["Guardar"]
                                     </button>
                                 </div>
                             </div>
                         </div>
                     }
                     <div class="col-12">
-                        <input class="form-control" placeholder="Observaciones de la compra (opcional)"
+                        <input class="form-control" placeholder="@L["Observaciones de la compra (opcional)"]"
                                @bind="_dto.Observaciones" />
                     </div>
                 </div>
@@ -82,19 +82,19 @@
         <!-- Líneas -->
         <div class="card shadow-sm">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <span><i class="fas fa-list me-2"></i>Productos a comprar</span>
+                <span><i class="fas fa-list me-2"></i>@L["Productos a comprar"]</span>
                 <button class="btn btn-sm btn-outline-primary" @onclick="AgregarLinea">
-                    <i class="fas fa-plus me-1"></i>Agregar línea
+                    <i class="fas fa-plus me-1"></i>@L["Agregar línea"]
                 </button>
             </div>
             <div class="card-body p-0">
                 <table class="table table-borderless align-middle mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th style="width:40%">Producto</th>
-                            <th style="width:15%">Cant.</th>
-                            <th style="width:20%">Costo unit.</th>
-                            <th style="width:15%">Subtotal</th>
+                            <th style="width:40%">@L["Producto"]</th>
+                            <th style="width:15%">@L["Cant."]</th>
+                            <th style="width:20%">@L["Costo unit."]</th>
+                            <th style="width:15%">@L["Subtotal"]</th>
                             <th style="width:10%"></th>
                         </tr>
                     </thead>
@@ -105,11 +105,11 @@
                                 <td>
                                     <select class="form-select form-select-sm"
                                             @onchange="e => OnProductoChange(e, linea)">
-                                        <option value="0">— Seleccionar producto —</option>
+                                        <option value="0">@L["— Seleccionar producto —"]</option>
                                         @foreach (var p in _productos)
                                         {
                                             <option value="@p.Id" selected="@(linea.ProductoId == p.Id)">
-                                                @p.Nombre @(p.Codigo != null ? $"[{p.Codigo}]" : "")
+                                                @L.T(p.Nombre) @L.T(p.Codigo != null ? $"[{p.Codigo}]" : "")
                                             </option>
                                         }
                                     </select>
@@ -125,7 +125,7 @@
                                         <span class="input-group-text">€</span>
                                     </div>
                                 </td>
-                                <td class="fw-semibold text-end">@linea.Subtotal.ToString("N2") €</td>
+                                <td class="fw-semibold text-end">@L.T(linea.Subtotal.ToString("N2")) €</td>
                                 <td class="text-center">
                                     <button class="btn btn-sm btn-outline-danger" @onclick="() => QuitarLinea(i)">
                                         <i class="fas fa-trash"></i>
@@ -150,32 +150,32 @@
     <!-- Derecha: resumen -->
     <div class="col-lg-4">
         <div class="card shadow-sm position-sticky" style="top:20px">
-            <div class="card-header"><i class="fas fa-receipt me-2"></i>Resumen</div>
+            <div class="card-header"><i class="fas fa-receipt me-2"></i>@L["Resumen"]</div>
             <div class="card-body">
                 <div class="d-flex justify-content-between mb-2">
-                    <span class="text-muted">Líneas</span>
-                    <span>@_dto.Detalles.Count</span>
+                    <span class="text-muted">@L["Líneas"]</span>
+                    <span>@L.T(_dto.Detalles.Count)</span>
                 </div>
                 <div class="d-flex justify-content-between mb-2">
-                    <span class="text-muted">Unidades totales</span>
-                    <span>@_dto.Detalles.Sum(d => d.Cantidad)</span>
+                    <span class="text-muted">@L["Unidades totales"]</span>
+                    <span>@L.T(_dto.Detalles.Sum(d => d.Cantidad))</span>
                 </div>
                 <hr />
                 <div class="d-flex justify-content-between mb-3">
-                    <span class="fw-bold fs-5">TOTAL</span>
-                    <span class="fw-bold fs-5 text-primary">@TotalCompra.ToString("N2") €</span>
+                    <span class="fw-bold fs-5">@L["TOTAL"]</span>
+                    <span class="fw-bold fs-5 text-primary">@L.T(TotalCompra.ToString("N2")) €</span>
                 </div>
 
                 @if (!string.IsNullOrEmpty(_error))
                 {
-                    <div class="alert alert-danger py-2 small">@_error</div>
+                    <div class="alert alert-danger py-2 small">@L.T(_error)</div>
                 }
 
                 <button class="btn btn-primary w-100" @onclick="Confirmar" disabled="@_guardando">
                     @if (_guardando) { <span class="spinner-border spinner-border-sm me-2"></span> }
-                    <i class="fas fa-check-circle me-2"></i>Registrar compra
+                    <i class="fas fa-check-circle me-2"></i>@L["Registrar compra"]
                 </button>
-                <a href="/compras" class="btn btn-outline-secondary w-100 mt-2">Cancelar</a>
+                <a href="/compras" class="btn btn-outline-secondary w-100 mt-2">@L["Cancelar"]</a>
             </div>
         </div>
     </div>

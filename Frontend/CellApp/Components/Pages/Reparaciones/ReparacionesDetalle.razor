@@ -11,31 +11,31 @@
 
 @* Query param: ?autoImprimir=1 → open PDF automatically on first load *@
 
-<PageTitle>Detalle reparación — CellShop</PageTitle>
+<PageTitle>@L["Detalle reparación — CellShop"]</PageTitle>
 
 <div class="page-header d-flex justify-content-between align-items-center">
-    <h4><i class="fas fa-tools me-2 text-primary"></i>Orden de reparación</h4>
+    <h4><i class="fas fa-tools me-2 text-primary"></i>@L["Orden de reparación"]</h4>
     <div class="d-flex gap-2 flex-wrap">
         @if (!_cargando && _rep != null && _rep.Estado != "entregado" && _rep.Estado != "no_reparable")
         {
             <button class="btn btn-outline-primary btn-sm"
                     @onclick="() => { if (_editando) _editando = false; else IniciarEdicion(); }">
-                <i class="fas fa-edit me-1"></i>@(_editando ? "Cancelar edición" : "Editar orden")
+                <i class="fas fa-edit me-1"></i>@L.T(_editando ? "Cancelar edición" : "Editar orden")
             </button>
         }
         <a href="@RepPdfUrl()" target="_blank" rel="noopener"
-           class="btn btn-outline-danger btn-sm" title="Imprimir / ver PDF de la orden">
-            <i class="fas fa-print me-1"></i>Imprimir
+           class="btn btn-outline-danger btn-sm" title="@L["Imprimir / ver PDF de la orden"]">
+            <i class="fas fa-print me-1"></i>@L["Imprimir"]
         </a>
         <a href="@RepPdfUrl("etiqueta")" target="_blank" rel="noopener"
-           class="btn btn-outline-success btn-sm" title="Etiqueta con código QR">
-            <i class="fas fa-qrcode me-1"></i>Etiqueta QR
+           class="btn btn-outline-success btn-sm" title="@L["Etiqueta con código QR"]">
+            <i class="fas fa-qrcode me-1"></i>@L["Etiqueta QR"]
         </a>
         <EnviarEmailBtn EmailPorDefecto="@(_rep?.ClienteEmail ?? string.Empty)"
                         Enviando="_enviandoEmail"
                         OnEnviar="EnviarPdf" />
         <a href="/reparaciones" class="btn btn-outline-secondary btn-sm">
-            <i class="fas fa-arrow-left me-1"></i>Volver
+            <i class="fas fa-arrow-left me-1"></i>@L["Volver"]
         </a>
     </div>
 </div>
@@ -47,89 +47,89 @@
     <!-- ── Panel de edición ── -->
     <div class="card shadow-sm mb-4 border-primary">
         <div class="card-header text-primary">
-            <i class="fas fa-edit me-2"></i>Editar orden de reparación — @_rep.NumeroOrden
+            <i class="fas fa-edit me-2"></i>@L.F("Editar orden de reparación — {0}", _rep.NumeroOrden)
         </div>
         <div class="card-body">
             <div class="row g-3">
                 <div class="col-md-8">
-                    <label class="form-label fw-semibold">Cliente <span class="text-danger">*</span></label>
+                    <label class="form-label fw-semibold">@L["Cliente"] <span class="text-danger">*</span></label>
                     <select class="form-select" @bind="_editDto.ClienteId">
                         @foreach (var c in _clientes)
                         {
-                            <option value="@c.Id">@c.NombreCompleto</option>
+                            <option value="@c.Id">@L.T(c.NombreCompleto)</option>
                         }
                     </select>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label fw-semibold">Prioridad</label>
+                    <label class="form-label fw-semibold">@L["Prioridad"]</label>
                     <select class="form-select" @bind="_editDto.Prioridad">
-                        <option value="baja">Baja</option>
-                        <option value="normal">Normal</option>
-                        <option value="alta">Alta</option>
-                        <option value="urgente">Urgente</option>
+                        <option value="baja">@L["Baja"]</option>
+                        <option value="normal">@L["Normal"]</option>
+                        <option value="alta">@L["Alta"]</option>
+                        <option value="urgente">@L["Urgente"]</option>
                     </select>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label fw-semibold">Tipo de dispositivo <span class="text-danger">*</span></label>
+                    <label class="form-label fw-semibold">@L["Tipo de dispositivo"] <span class="text-danger">*</span></label>
                     <select class="form-select" @bind="_editDto.Dispositivo">
-                        <option value="Smartphone">Smartphone</option>
-                        <option value="Tablet">Tablet</option>
-                        <option value="Portátil">Portátil</option>
-                        <option value="Smartwatch">Smartwatch</option>
-                        <option value="Consola">Consola</option>
-                        <option value="Otro">Otro</option>
+                        <option value="Smartphone">@L["Smartphone"]</option>
+                        <option value="Tablet">@L["Tablet"]</option>
+                        <option value="Portátil">@L["Portátil"]</option>
+                        <option value="Smartwatch">@L["Smartwatch"]</option>
+                        <option value="Consola">@L["Consola"]</option>
+                        <option value="Otro">@L["Otro"]</option>
                     </select>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label fw-semibold">Marca</label>
-                    <input class="form-control" @bind="_editDto.Marca" placeholder="Samsung, Apple..." />
+                    <label class="form-label fw-semibold">@L["Marca"]</label>
+                    <input class="form-control" @bind="_editDto.Marca" placeholder="@L["Samsung, Apple..."]" />
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label fw-semibold">Modelo</label>
-                    <input class="form-control" @bind="_editDto.Modelo" placeholder="Galaxy S24..." />
+                    <label class="form-label fw-semibold">@L["Modelo"]</label>
+                    <input class="form-control" @bind="_editDto.Modelo" placeholder="@L["Galaxy S24..."]" />
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label fw-semibold">IMEI / Número de serie</label>
-                    <input class="form-control" @bind="_editDto.Imei" placeholder="IMEI o S/N" />
+                    <label class="form-label fw-semibold">@L["IMEI / Número de serie"]</label>
+                    <input class="form-control" @bind="_editDto.Imei" placeholder="@L["IMEI o S/N"]" />
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label fw-semibold">Técnico asignado</label>
-                    <input class="form-control" @bind="_editDto.TecnicoAsignado" placeholder="Nombre del técnico" />
+                    <label class="form-label fw-semibold">@L["Técnico asignado"]</label>
+                    <input class="form-control" @bind="_editDto.TecnicoAsignado" placeholder="@L["Nombre del técnico"]" />
                 </div>
 
                 <!-- Desbloqueo -->
                 <div class="col-12 mt-2">
                     <h6 class="text-muted text-uppercase small fw-bold mb-2">
-                        <i class="fas fa-lock me-1"></i>Desbloqueo del equipo
+                        <i class="fas fa-lock me-1"></i>@L["Desbloqueo del equipo"]
                     </h6>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label fw-semibold">Contraseña / PIN de pantalla</label>
+                    <label class="form-label fw-semibold">@L["Contraseña / PIN de pantalla"]</label>
                     <input class="form-control font-monospace" maxlength="50" autocomplete="off"
-                           placeholder="PIN o contraseña (opcional)" @bind="_editDto.CodigoDesbloqueo" />
-                    <small class="text-muted">Solo uso interno: no aparece en documentos del cliente.</small>
+                           placeholder="@L["PIN o contraseña (opcional)"]" @bind="_editDto.CodigoDesbloqueo" />
+                    <small class="text-muted">@L["Solo uso interno: no aparece en documentos del cliente."]</small>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label fw-semibold d-block">Patrón de desbloqueo</label>
+                    <label class="form-label fw-semibold d-block">@L["Patrón de desbloqueo"]</label>
                     <PatronDesbloqueo @bind-Value="_editDto.PatronDesbloqueo" />
                 </div>
 
                 <!-- Estado del equipo a la entrada -->
                 <div class="col-12 mt-2">
                     <h6 class="text-muted text-uppercase small fw-bold mb-2">
-                        <i class="fas fa-clipboard-check me-1"></i>Estado del equipo a la entrada
+                        <i class="fas fa-clipboard-check me-1"></i>@L["Estado del equipo a la entrada"]
                     </h6>
                 </div>
                 <div class="col-12">
                     <EstadoEntradaEditor Valor="_editDto.EstadoEntrada" />
                 </div>
                 <div class="col-12">
-                    <label class="form-label fw-semibold">Descripción de la falla <span class="text-danger">*</span></label>
+                    <label class="form-label fw-semibold">@L["Descripción de la falla"] <span class="text-danger">*</span></label>
                     <textarea class="form-control" rows="3" @bind="_editDto.DescripcionFalla"
-                              placeholder="Describe el problema reportado..."></textarea>
+                              placeholder="@L["Describe el problema reportado..."]"></textarea>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label fw-semibold">Precio estimado (€, IVA incluido)</label>
+                    <label class="form-label fw-semibold">@L["Precio estimado (€, IVA incluido)"]</label>
                     <div class="input-group">
                         <input class="form-control" type="number" step="0.01" min="0"
                                @bind="_editDto.PrecioEstimado" />
@@ -137,7 +137,7 @@
                     </div>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label fw-semibold">Fecha estimada de entrega</label>
+                    <label class="form-label fw-semibold">@L["Fecha estimada de entrega"]</label>
                     <input class="form-control" type="date" @bind="_editFechaEstimada" />
                 </div>
             </div>
@@ -145,18 +145,18 @@
             @if (!string.IsNullOrEmpty(_errorEdit))
             {
                 <div class="alert alert-danger mt-3 py-2 small">
-                    <i class="fas fa-times-circle me-1"></i>@_errorEdit
+                    <i class="fas fa-times-circle me-1"></i>@L.T(_errorEdit)
                 </div>
             }
 
             <div class="d-flex gap-2 justify-content-end mt-3">
                 <button class="btn btn-outline-secondary btn-sm" @onclick="() => _editando = false">
-                    <i class="fas fa-times me-1"></i>Cancelar
+                    <i class="fas fa-times me-1"></i>@L["Cancelar"]
                 </button>
                 <button class="btn btn-primary btn-sm" @onclick="GuardarEdicion" disabled="@_guardandoEdit">
                     @if (_guardandoEdit)
                     { <span class="spinner-border spinner-border-sm me-1"></span> }
-                    <i class="fas fa-save me-1"></i>Guardar cambios
+                    <i class="fas fa-save me-1"></i>@L["Guardar cambios"]
                 </button>
             </div>
         </div>
@@ -171,49 +171,49 @@
             <!-- Info dispositivo -->
             <div class="card shadow-sm mb-3">
                 <div class="card-header d-flex justify-content-between align-items-center">
-                    <span><i class="fas fa-mobile-alt me-2"></i>@_rep.NumeroOrden</span>
+                    <span><i class="fas fa-mobile-alt me-2"></i>@L.T(_rep.NumeroOrden)</span>
                     <div class="d-flex gap-2">
-                        <span class="badge bg-@PrioridadColor(_rep.Prioridad)">@_rep.Prioridad</span>
-                        <span class="badge bg-@EstadoColor(_rep.Estado) fs-6">@EstadoLabel(_rep.Estado)</span>
+                        <span class="badge bg-@PrioridadColor(_rep.Prioridad)">@L.T(_rep.Prioridad)</span>
+                        <span class="badge bg-@EstadoColor(_rep.Estado) fs-6">@L.T(EstadoLabel(_rep.Estado))</span>
                     </div>
                 </div>
                 <div class="card-body">
                     <div class="row g-2">
                         <div class="col-md-3">
-                            <small class="text-muted d-block">Cliente</small>
-                            <strong>@_rep.ClienteNombreCompleto</strong>
+                            <small class="text-muted d-block">@L["Cliente"]</small>
+                            <strong>@L.T(_rep.ClienteNombreCompleto)</strong>
                             @if (!string.IsNullOrEmpty(_rep.ClienteTelefono))
                             {
-                                <div class="small text-muted">@_rep.ClienteTelefono</div>
+                                <div class="small text-muted">@L.T(_rep.ClienteTelefono)</div>
                             }
                         </div>
                         <div class="col-md-3">
-                            <small class="text-muted d-block">Dispositivo</small>
-                            <strong>@_rep.Dispositivo</strong>
-                            <div class="small text-muted">@_rep.Marca @_rep.Modelo</div>
+                            <small class="text-muted d-block">@L["Dispositivo"]</small>
+                            <strong>@L.T(_rep.Dispositivo)</strong>
+                            <div class="small text-muted">@L.T(_rep.Marca) @L.T(_rep.Modelo)</div>
                         </div>
                         <div class="col-md-3">
-                            <small class="text-muted d-block">IMEI / S/N</small>
-                            <span>@(_rep.Imei ?? "—")</span>
+                            <small class="text-muted d-block">@L["IMEI / S/N"]</small>
+                            <span>@L.T(_rep.Imei ?? "—")</span>
                         </div>
                         <div class="col-md-3">
-                            <small class="text-muted d-block">Técnico</small>
-                            <span>@(_rep.TecnicoAsignado ?? "—")</span>
+                            <small class="text-muted d-block">@L["Técnico"]</small>
+                            <span>@L.T(_rep.TecnicoAsignado ?? "—")</span>
                         </div>
                         @if (!string.IsNullOrEmpty(_rep.CodigoDesbloqueo) || !string.IsNullOrEmpty(_rep.PatronDesbloqueo))
                         {
                             <div class="col-12">
                                 <div class="border rounded p-2 bg-light d-flex flex-wrap gap-4 align-items-start">
                                     <div>
-                                        <small class="text-muted d-block"><i class="fas fa-lock me-1"></i>Contraseña / PIN</small>
+                                        <small class="text-muted d-block"><i class="fas fa-lock me-1"></i>@L["Contraseña / PIN"]</small>
                                         @if (string.IsNullOrEmpty(_rep.CodigoDesbloqueo))
                                         {
                                             <span>—</span>
                                         }
                                         else
                                         {
-                                            <span class="font-monospace fs-5 fw-bold">@(_verCodigo ? _rep.CodigoDesbloqueo : new string('•', _rep.CodigoDesbloqueo.Length))</span>
-                                            <button type="button" class="btn btn-link btn-sm p-0 ms-2" title="@(_verCodigo ? "Ocultar" : "Mostrar")"
+                                            <span class="font-monospace fs-5 fw-bold">@L.T(_verCodigo ? _rep.CodigoDesbloqueo : new string('•', _rep.CodigoDesbloqueo.Length))</span>
+                                            <button type="button" class="btn btn-link btn-sm p-0 ms-2" title="@L.T(_verCodigo ? "Ocultar" : "Mostrar")"
                                                     @onclick="() => _verCodigo = !_verCodigo">
                                                 <i class="fas @(_verCodigo ? "fa-eye-slash" : "fa-eye")"></i>
                                             </button>
@@ -222,7 +222,7 @@
                                     @if (!string.IsNullOrEmpty(_rep.PatronDesbloqueo))
                                     {
                                         <div>
-                                            <small class="text-muted d-block"><i class="fas fa-th me-1"></i>Patrón</small>
+                                            <small class="text-muted d-block"><i class="fas fa-th me-1"></i>@L["Patrón"]</small>
                                             <PatronDesbloqueo Value="@_rep.PatronDesbloqueo" ReadOnly="true" Tamano="110" />
                                         </div>
                                     }
@@ -230,36 +230,36 @@
                             </div>
                         }
                         <div class="col-12">
-                            <small class="text-muted d-block">Descripción de la falla</small>
-                            <p class="mb-0">@_rep.DescripcionFalla</p>
+                            <small class="text-muted d-block">@L["Descripción de la falla"]</small>
+                            <p class="mb-0">@L.T(_rep.DescripcionFalla)</p>
                         </div>
                         @if (!string.IsNullOrEmpty(_rep.ObservacionesTecnico))
                         {
                             <div class="col-12">
-                                <small class="text-muted d-block">Observaciones del técnico</small>
-                                <p class="mb-0 text-info">@_rep.ObservacionesTecnico</p>
+                                <small class="text-muted d-block">@L["Observaciones del técnico"]</small>
+                                <p class="mb-0 text-info">@L.T(_rep.ObservacionesTecnico)</p>
                             </div>
                         }
                         @if (!string.IsNullOrEmpty(_rep.Solucion))
                         {
                             <div class="col-12">
                                 <small class="text-muted d-block">
-                                    <i class="fas fa-wrench me-1 text-success"></i>Solución aplicada
+                                    <i class="fas fa-wrench me-1 text-success"></i>@L["Solución aplicada"]
                                 </small>
-                                <p class="mb-0 text-success fw-semibold">@_rep.Solucion</p>
+                                <p class="mb-0 text-success fw-semibold">@L.T(_rep.Solucion)</p>
                             </div>
                         }
                         <div class="col-md-4">
-                            <small class="text-muted d-block">Recepción</small>
-                            <span>@_rep.FechaRecepcion.ToString("dd/MM/yyyy HH:mm")</span>
+                            <small class="text-muted d-block">@L["Recepción"]</small>
+                            <span>@L.T(_rep.FechaRecepcion.ToString("dd/MM/yyyy HH:mm"))</span>
                         </div>
                         <div class="col-md-4">
-                            <small class="text-muted d-block">Entrega estimada</small>
-                            <span>@(_rep.FechaEstimadaEntrega?.ToString("dd/MM/yyyy") ?? "—")</span>
+                            <small class="text-muted d-block">@L["Entrega estimada"]</small>
+                            <span>@L.T(_rep.FechaEstimadaEntrega?.ToString("dd/MM/yyyy") ?? "—")</span>
                         </div>
                         <div class="col-md-4">
-                            <small class="text-muted d-block">Entrega real</small>
-                            <span>@(_rep.FechaEntregaReal?.ToString("dd/MM/yyyy") ?? "—")</span>
+                            <small class="text-muted d-block">@L["Entrega real"]</small>
+                            <span>@L.T(_rep.FechaEntregaReal?.ToString("dd/MM/yyyy") ?? "—")</span>
                         </div>
                     </div>
                 </div>
@@ -268,8 +268,8 @@
             <!-- Estado del equipo a la entrada -->
             <div class="card shadow-sm mb-3">
                 <div class="card-header d-flex justify-content-between align-items-center">
-                    <span><i class="fas fa-clipboard-check me-2"></i>Estado del equipo a la entrada</span>
-                    <button class="btn btn-link btn-sm p-0" @onclick="IniciarEdicion" title="Editar">
+                    <span><i class="fas fa-clipboard-check me-2"></i>@L["Estado del equipo a la entrada"]</span>
+                    <button class="btn btn-link btn-sm p-0" @onclick="IniciarEdicion" title="@L["Editar"]">
                         <i class="fas fa-pen"></i>
                     </button>
                 </div>
@@ -281,9 +281,9 @@
             <!-- Imágenes del dispositivo -->
             <div class="card shadow-sm mb-3">
                 <div class="card-header d-flex justify-content-between align-items-center">
-                    <span><i class="fas fa-camera me-2"></i>Fotografías del dispositivo</span>
+                    <span><i class="fas fa-camera me-2"></i>@L["Fotografías del dispositivo"]</span>
                     <span class="badge bg-@(_rep.Imagenes.Count >= 5 ? "success" : (_rep.Imagenes.Count > 0 ? "warning" : "secondary"))">
-                        @_rep.Imagenes.Count imagen(es)
+                        @L.F("{0} imagen(es)", _rep.Imagenes.Count)
                     </span>
                 </div>
                 <div class="card-body">
@@ -295,14 +295,14 @@
                                 var urlImg = _apiBase + img.RutaImagen;
                                 var imgId  = img.Id;
                                 <div class="position-relative" style="width:120px;">
-                                    <a href="@urlImg" target="_blank" title="@img.NombreArchivo">
-                                        <img src="@urlImg" alt="@img.NombreArchivo"
+                                    <a href="@urlImg" target="_blank" title="@L.T(img.NombreArchivo)">
+                                        <img src="@urlImg" alt="@L.T(img.NombreArchivo)"
                                              style="width:120px;height:90px;object-fit:cover;border-radius:8px;"
                                              class="border shadow-sm d-block" />
                                     </a>
                                     <button class="btn btn-danger btn-sm position-absolute top-0 end-0 p-0"
                                             style="width:22px;height:22px;border-radius:50%;font-size:0.65rem;line-height:1;opacity:0.85;"
-                                            title="Eliminar fotografía"
+                                            title="@L["Eliminar fotografía"]"
                                             @onclick="() => EliminarImagen(imgId)"
                                             disabled="@(_eliminandoImagen == imgId)">
                                         @if (_eliminandoImagen == imgId)
@@ -311,7 +311,7 @@
                                         { <i class="fas fa-times"></i> }
                                     </button>
                                     <div class="text-truncate mt-1" style="font-size:0.65rem;color:#39465a;"
-                                         title="@img.NombreArchivo">@img.NombreArchivo</div>
+                                         title="@L.T(img.NombreArchivo)">@L.T(img.NombreArchivo)</div>
                                 </div>
                             }
                         </div>
@@ -320,7 +320,7 @@
                     {
                         <div class="text-center text-muted py-3">
                             <i class="fas fa-camera fa-2x mb-2 d-block opacity-25"></i>
-                            Sin fotografías registradas
+                            @L["Sin fotografías registradas"]
                         </div>
                     }
 
@@ -329,7 +329,7 @@
                     {
                         <div class="@(_rep.Imagenes.Any() ? "border-top pt-3 mt-1" : "")">
                             <label class="form-label small fw-semibold mb-2">
-                                <i class="fas fa-plus-circle me-1 text-primary"></i>Añadir fotografías
+                                <i class="fas fa-plus-circle me-1 text-primary"></i>@L["Añadir fotografías"]
                             </label>
                             <InputFile multiple accept="image/*" OnChange="OnImagenesAdicionales"
                                        class="form-control form-control-sm mb-2" />
@@ -340,10 +340,10 @@
                                     @foreach (var p in _previews)
                                     {
                                         <div style="width:80px;">
-                                            <img src="@p.DataUrl" alt="@p.Nombre"
+                                            <img src="@p.DataUrl" alt="@L.T(p.Nombre)"
                                                  style="width:80px;height:60px;object-fit:cover;border-radius:6px;"
                                                  class="border" />
-                                            <div class="text-truncate mt-1" style="font-size:0.6rem;color:#39465a;">@p.Nombre</div>
+                                            <div class="text-truncate mt-1" style="font-size:0.6rem;color:#39465a;">@L.T(p.Nombre)</div>
                                         </div>
                                     }
                                 </div>
@@ -352,11 +352,11 @@
                                         disabled="@_subiendoImagenes">
                                     @if (_subiendoImagenes)
                                     { <span class="spinner-border spinner-border-sm me-1"></span> }
-                                    <i class="fas fa-upload me-1"></i>Subir @_previews.Count imagen(es)
+                                    <i class="fas fa-upload me-1"></i>@L.F("Subir {0} imagen(es)", _previews.Count)
                                 </button>
                                 <button class="btn btn-sm btn-outline-secondary ms-1"
                                         @onclick="() => _previews.Clear()" disabled="@_subiendoImagenes">
-                                    <i class="fas fa-times me-1"></i>Limpiar
+                                    <i class="fas fa-times me-1"></i>@L["Limpiar"]
                                 </button>
                             }
                         </div>
@@ -371,20 +371,20 @@
                     <div class="card-header d-flex justify-content-between align-items-center bg-warning bg-opacity-10">
                         <span>
                             <i class="fas fa-history me-2 text-warning"></i>
-                            <strong>¡Equipo reingresado!</strong> — @_historial.Count visita(s) anterior(es) con el mismo IMEI/S/N
+                            <strong>@L["¡Equipo reingresado!"]</strong> @L.F("— {0} visita(s) anterior(es) con el mismo IMEI/S/N", _historial.Count)
                         </span>
-                        <span class="badge bg-warning text-dark">@_rep.Imei</span>
+                        <span class="badge bg-warning text-dark">@L.T(_rep.Imei)</span>
                     </div>
                     <div class="card-body p-0">
                         <table class="table table-sm table-borderless align-middle mb-0">
                             <thead class="table-light">
                                 <tr>
-                                    <th>Orden</th>
-                                    <th>Fecha entrada</th>
-                                    <th>Estado</th>
-                                    <th>Problema</th>
-                                    <th>Solución</th>
-                                    <th class="text-end">Total</th>
+                                    <th>@L["Orden"]</th>
+                                    <th>@L["Fecha entrada"]</th>
+                                    <th>@L["Estado"]</th>
+                                    <th>@L["Problema"]</th>
+                                    <th>@L["Solución"]</th>
+                                    <th class="text-end">@L["Total"]</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -393,23 +393,23 @@
                                     <tr>
                                         <td>
                                             <a href="/reparaciones/@h.Id" class="fw-semibold text-decoration-none">
-                                                @h.NumeroOrden
+                                                @L.T(h.NumeroOrden)
                                             </a>
                                         </td>
-                                        <td class="text-muted small">@h.FechaRecepcion.ToString("dd/MM/yyyy")</td>
+                                        <td class="text-muted small">@L.T(h.FechaRecepcion.ToString("dd/MM/yyyy"))</td>
                                         <td>
-                                            <span class="badge bg-@EstadoColor(h.Estado) small">@EstadoLabel(h.Estado)</span>
+                                            <span class="badge bg-@EstadoColor(h.Estado) small">@L.T(EstadoLabel(h.Estado))</span>
                                         </td>
                                         <td class="small text-muted" style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"
-                                            title="@h.DescripcionFalla">
-                                            @h.DescripcionFalla
+                                            title="@L.T(h.DescripcionFalla)">
+                                            @L.T(h.DescripcionFalla)
                                         </td>
                                         <td class="small text-success" style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"
-                                            title="@h.Solucion">
-                                            @(string.IsNullOrEmpty(h.Solucion) ? "—" : h.Solucion)
+                                            title="@L.T(h.Solucion)">
+                                            @L.T(string.IsNullOrEmpty(h.Solucion) ? "—" : h.Solucion)
                                         </td>
                                         <td class="text-end small">
-                                            @(h.Total.HasValue ? h.Total.Value.ToString("N2") + " €" : "—")
+                                            @L.T(h.Total.HasValue ? h.Total.Value.ToString("N2") + " €" : "—")
                                         </td>
                                     </tr>
                                 }
@@ -422,11 +422,11 @@
             <!-- Repuestos / piezas usadas -->
             <div class="card shadow-sm mb-3">
                 <div class="card-header d-flex justify-content-between align-items-center">
-                    <span><i class="fas fa-cogs me-2"></i>Repuestos y mano de obra</span>
+                    <span><i class="fas fa-cogs me-2"></i>@L["Repuestos y mano de obra"]</span>
                     @if (_rep.Estado != "entregado" && _rep.Estado != "no_reparable")
                     {
                         <button class="btn btn-sm btn-outline-primary" @onclick="() => _mostrarAddDetalle = !_mostrarAddDetalle">
-                            <i class="fas fa-plus me-1"></i>Agregar
+                            <i class="fas fa-plus me-1"></i>@L["Agregar"]
                         </button>
                     }
                 </div>
@@ -435,27 +435,27 @@
                     <div class="card-body border-bottom bg-light">
                         <div class="row g-2 align-items-end">
                             <div class="col-md-4">
-                                <label class="form-label small mb-1">Producto (opcional)</label>
+                                <label class="form-label small mb-1">@L["Producto (opcional)"]</label>
                                 <select class="form-select form-select-sm"
                                         @onchange="e => OnProductoDetalleChange(e)">
-                                    <option value="0">— Línea libre —</option>
+                                    <option value="0">@L["— Línea libre —"]</option>
                                     @foreach (var p in _productos)
                                     {
-                                        <option value="@p.Id">@p.Nombre</option>
+                                        <option value="@p.Id">@L.T(p.Nombre)</option>
                                     }
                                 </select>
                             </div>
                             <div class="col-md-3">
-                                <label class="form-label small mb-1">Descripción *</label>
+                                <label class="form-label small mb-1">@L["Descripción *"]</label>
                                 <input class="form-control form-control-sm" @bind="_nuevoDetalle.Descripcion" />
                             </div>
                             <div class="col-md-1">
-                                <label class="form-label small mb-1">Cant.</label>
+                                <label class="form-label small mb-1">@L["Cant."]</label>
                                 <input class="form-control form-control-sm text-center" type="number" min="1"
                                        @bind="_nuevoDetalle.Cantidad" />
                             </div>
                             <div class="col-md-2">
-                                <label class="form-label small mb-1">Precio (€)</label>
+                                <label class="form-label small mb-1">@L["Precio (€)"]</label>
                                 <input class="form-control form-control-sm text-end" type="number" step="0.01" min="0"
                                        @bind="_nuevoDetalle.PrecioUnitario" />
                             </div>
@@ -468,7 +468,7 @@
                         </div>
                         @if (!string.IsNullOrEmpty(_errorDetalle))
                         {
-                            <div class="alert alert-danger py-1 small mt-2">@_errorDetalle</div>
+                            <div class="alert alert-danger py-1 small mt-2">@L.T(_errorDetalle)</div>
                         }
                     </div>
                 }
@@ -476,10 +476,10 @@
                     <table class="table table-borderless align-middle mb-0">
                         <thead class="table-light">
                             <tr>
-                                <th>Descripción</th>
-                                <th class="text-center" style="width:70px">Cant.</th>
-                                <th class="text-end" style="width:110px">Precio unit.</th>
-                                <th class="text-end" style="width:110px">Subtotal</th>
+                                <th>@L["Descripción"]</th>
+                                <th class="text-center" style="width:70px">@L["Cant."]</th>
+                                <th class="text-end" style="width:110px">@L["Precio unit."]</th>
+                                <th class="text-end" style="width:110px">@L["Subtotal"]</th>
                                 <th style="width:50px"></th>
                             </tr>
                         </thead>
@@ -487,16 +487,16 @@
                             @if (!_rep.Detalles.Any())
                             {
                                 <tr>
-                                    <td colspan="5" class="text-center text-muted py-3">Sin repuestos registrados</td>
+                                    <td colspan="5" class="text-center text-muted py-3">@L["Sin repuestos registrados"]</td>
                                 </tr>
                             }
                             @foreach (var d in _rep.Detalles)
                             {
                                 <tr>
-                                    <td>@d.Descripcion</td>
-                                    <td class="text-center">@d.Cantidad</td>
-                                    <td class="text-end">@d.PrecioUnitario.ToString("N2") €</td>
-                                    <td class="text-end fw-semibold">@d.Subtotal.ToString("N2") €</td>
+                                    <td>@L.T(d.Descripcion)</td>
+                                    <td class="text-center">@L.T(d.Cantidad)</td>
+                                    <td class="text-end">@L.T(d.PrecioUnitario.ToString("N2")) €</td>
+                                    <td class="text-end fw-semibold">@L.T(d.Subtotal.ToString("N2")) €</td>
                                     <td class="text-center">
                                         @if (_rep.Estado != "entregado" && _rep.Estado != "no_reparable")
                                         {
@@ -519,10 +519,10 @@
             <!-- Imprimir / Documentos -->
             <div class="card shadow-sm mb-3 @(_mostrarDocsCierre ? "border-success" : "")">
                 <div class="card-header @(_mostrarDocsCierre ? "bg-success bg-opacity-10 text-success" : "")">
-                    <i class="fas fa-print me-2"></i>Imprimir / Documentos
+                    <i class="fas fa-print me-2"></i>@L["Imprimir / Documentos"]
                     @if (_mostrarDocsCierre)
                     {
-                        <span class="badge bg-success ms-2">Cierre</span>
+                        <span class="badge bg-success ms-2">@L["Cierre"]</span>
                     }
                 </div>
                 <div class="card-body d-flex flex-column gap-2">
@@ -531,14 +531,14 @@
                     {
                         <div class="alert alert-success py-2 small mb-1">
                             <i class="fas fa-check-circle me-1"></i>
-                            Reparación cerrada. Previsualiza o imprime los documentos.
+                            @L["Reparación cerrada. Previsualiza o imprime los documentos."]
                         </div>
                     }
 
                     <!-- Selector de formato -->
                     <div class="border rounded px-3 py-2 bg-light">
                         <div class="small fw-semibold text-muted mb-2">
-                            <i class="fas fa-ruler me-1"></i>Formato de impresión
+                            <i class="fas fa-ruler me-1"></i>@L["Formato de impresión"]
                         </div>
                         <div class="d-flex flex-wrap gap-2">
                             <div class="form-check mb-0">
@@ -546,7 +546,7 @@
                                        checked="@(_formato == "a4")"
                                        @onchange='() => _formato = "a4"' />
                                 <label class="form-check-label small" for="fmtRepA4">
-                                    <i class="fas fa-file me-1 text-primary"></i>A4
+                                    <i class="fas fa-file me-1 text-primary"></i>@L["A4"]
                                 </label>
                             </div>
                             <div class="form-check mb-0">
@@ -554,7 +554,7 @@
                                        checked="@(_formato == "ticket_80mm")"
                                        @onchange='() => _formato = "ticket_80mm"' />
                                 <label class="form-check-label small" for="fmtRep80">
-                                    <i class="fas fa-receipt me-1 text-success"></i>Ticket 80 mm
+                                    <i class="fas fa-receipt me-1 text-success"></i>@L["Ticket 80 mm"]
                                 </label>
                             </div>
                             <div class="form-check mb-0">
@@ -562,7 +562,7 @@
                                        checked="@(_formato == "ticket_58mm")"
                                        @onchange='() => _formato = "ticket_58mm"' />
                                 <label class="form-check-label small" for="fmtRep58">
-                                    <i class="fas fa-receipt me-1 text-warning"></i>Ticket 58 mm
+                                    <i class="fas fa-receipt me-1 text-warning"></i>@L["Ticket 58 mm"]
                                 </label>
                             </div>
                         </div>
@@ -570,20 +570,20 @@
 
                     <a href="@RepPdfUrl()" target="_blank" rel="noopener"
                        class="btn btn-primary w-100">
-                        <i class="fas fa-eye me-2"></i>Ver / imprimir orden
+                        <i class="fas fa-eye me-2"></i>@L["Ver / imprimir orden"]
                     </a>
 
                     @if (_factura != null)
                     {
                         <a href="@FacturaPdfUrl()" target="_blank" rel="noopener"
                            class="btn btn-success w-100">
-                            <i class="fas fa-receipt me-2"></i>Ver / imprimir factura
+                            <i class="fas fa-receipt me-2"></i>@L["Ver / imprimir factura"]
                         </a>
                     }
 
                     <a href="@RepPdfUrl("etiqueta")" target="_blank" rel="noopener"
                        class="btn btn-outline-secondary w-100">
-                        <i class="fas fa-qrcode me-2"></i>Etiqueta QR (90×55 mm)
+                        <i class="fas fa-qrcode me-2"></i>@L["Etiqueta QR (90×55 mm)"]
                     </a>
 
                     <EnviarEmailBtn EmailPorDefecto="@(_rep.ClienteEmail ?? string.Empty)"
@@ -595,42 +595,42 @@
                         var waMsgTicket = FormatearWa(
                                $"¡Hola {{nombre}}! Adjunto el ticket de tu reparación (Orden {{orden}}).\n🔗 Descarga tu orden: {{link_ticket}}\n{{tienda}}");
                         <WhatsAppBtn Telefono="@_rep.ClienteTelefono"
-                                     Mensaje="@waMsgTicket"
-                                     Etiqueta="Enviar ticket por WhatsApp" />
+                                     Mensaje="@L.T(waMsgTicket)"
+                                     Etiqueta="@L["Enviar ticket por WhatsApp"]" />
                     }
                 </div>
             </div>
 
             <!-- Totales -->
             <div class="card shadow-sm mb-3">
-                <div class="card-header"><i class="fas fa-calculator me-2"></i>Totales</div>
+                <div class="card-header"><i class="fas fa-calculator me-2"></i>@L["Totales"]</div>
                 <div class="card-body">
                     @if (_rep.PrecioEstimado.HasValue)
                     {
                         <div class="d-flex justify-content-between mb-1">
-                            <span class="text-muted">Precio estimado</span>
-                            <span>@_rep.PrecioEstimado.Value.ToString("N2") €</span>
+                            <span class="text-muted">@L["Precio estimado"]</span>
+                            <span>@L.T(_rep.PrecioEstimado.Value.ToString("N2")) €</span>
                         </div>
                     }
                     @if (_rep.Total.HasValue)
                     {
                         <div class="d-flex justify-content-between mb-1">
-                            <span class="text-muted">Base imponible</span>
-                            <span>@_rep.BaseImponible?.ToString("N2") €</span>
+                            <span class="text-muted">@L["Base imponible"]</span>
+                            <span>@L.T(_rep.BaseImponible?.ToString("N2")) €</span>
                         </div>
                         <div class="d-flex justify-content-between mb-1">
-                            <span class="text-muted">IVA (@_rep.PorcentajeIva.ToString("0")%)</span>
-                            <span>@_rep.ImporteIva?.ToString("N2") €</span>
+                            <span class="text-muted">@L.F("IVA ({0}%)", _rep.PorcentajeIva.ToString("0"))</span>
+                            <span>@L.T(_rep.ImporteIva?.ToString("N2")) €</span>
                         </div>
                         <hr />
                         <div class="d-flex justify-content-between mb-2">
-                            <span class="fw-bold fs-5">TOTAL</span>
-                            <span class="fw-bold fs-5 text-primary">@_rep.Total.Value.ToString("N2") €</span>
+                            <span class="fw-bold fs-5">@L["TOTAL"]</span>
+                            <span class="fw-bold fs-5 text-primary">@L.T(_rep.Total.Value.ToString("N2")) €</span>
                         </div>
                     }
                     else
                     {
-                        <div class="text-muted small text-center py-2">El total se calculará al cerrar la reparación</div>
+                        <div class="text-muted small text-center py-2">@L["El total se calculará al cerrar la reparación"]</div>
                     }
                 </div>
             </div>
@@ -639,16 +639,16 @@
             @if (_rep.Estado != "entregado" && _rep.Estado != "no_reparable")
             {
                 <div class="card shadow-sm mb-3">
-                    <div class="card-header"><i class="fas fa-exchange-alt me-2"></i>Cambiar estado</div>
+                    <div class="card-header"><i class="fas fa-exchange-alt me-2"></i>@L["Cambiar estado"]</div>
                     <div class="card-body">
 
                         <!-- Selector de estado -->
                         <div class="mb-3">
-                            <label class="form-label small fw-semibold">Nuevo estado</label>
+                            <label class="form-label small fw-semibold">@L["Nuevo estado"]</label>
                             <select class="form-select form-select-sm" @bind="_cambioEstado.Estado" @bind:after="ProponerPrecioFinal">
                                 @foreach (var e in EstadosSiguientes(_rep.Estado))
                                 {
-                                    <option value="@e">@EstadoLabel(e)</option>
+                                    <option value="@e">@L.T(EstadoLabel(e))</option>
                                 }
                             </select>
                         </div>
@@ -658,15 +658,15 @@
                         {
                             <div class="mb-2">
                                 <label class="form-label small fw-semibold">
-                                    <i class="fas fa-tag me-1 text-primary"></i>Presupuesto estimado (€, IVA incluido)
+                                    <i class="fas fa-tag me-1 text-primary"></i>@L["Presupuesto estimado (€, IVA incluido)"]
                                 </label>
                                 <div class="input-group input-group-sm">
                                     <input class="form-control text-end" type="number" step="0.01" min="0"
-                                           placeholder="@(_rep.PrecioEstimado?.ToString("N2") ?? "0.00")"
+                                           placeholder="@L.T(_rep.PrecioEstimado?.ToString("N2") ?? "0.00")"
                                            @bind="_cambioEstado.PrecioEstimado" />
                                     <span class="input-group-text">€</span>
                                 </div>
-                                <small class="text-muted">Deja vacío para mantener el actual (@(_rep.PrecioEstimado?.ToString("N2") ?? "—") €)</small>
+                                <small class="text-muted">@L.F("Deja vacío para mantener el actual ({0} €)", _rep.PrecioEstimado?.ToString("N2") ?? "—")</small>
                             </div>
                         }
 
@@ -675,7 +675,7 @@
                         {
                             <div class="mb-2">
                                 <label class="form-label small fw-semibold">
-                                    <i class="fas fa-calendar me-1 text-info"></i>Fecha estimada de entrega
+                                    <i class="fas fa-calendar me-1 text-info"></i>@L["Fecha estimada de entrega"]
                                 </label>
                                 <input class="form-control form-control-sm" type="date"
                                        @bind="_cambioEstadoFechaEstimada" />
@@ -684,15 +684,15 @@
 
                         <!-- Técnico -->
                         <div class="mb-2">
-                            <label class="form-label small fw-semibold">Técnico asignado</label>
+                            <label class="form-label small fw-semibold">@L["Técnico asignado"]</label>
                             <input class="form-control form-control-sm"
-                                   placeholder="@(_rep.TecnicoAsignado ?? "Sin asignar")"
+                                   placeholder="@L.T(_rep.TecnicoAsignado ?? "Sin asignar")"
                                    @bind="_cambioEstado.TecnicoAsignado" />
                         </div>
 
                         <!-- Observaciones -->
                         <div class="mb-2">
-                            <label class="form-label small fw-semibold">Observaciones del técnico</label>
+                            <label class="form-label small fw-semibold">@L["Observaciones del técnico"]</label>
                             <textarea class="form-control form-control-sm" rows="2"
                                       @bind="_cambioEstado.ObservacionesTecnico"></textarea>
                         </div>
@@ -702,14 +702,14 @@
                         {
                             <div class="mb-2">
                                 <label class="form-label small fw-semibold">
-                                    <i class="fas fa-wrench me-1 text-success"></i>Solución aplicada
+                                    <i class="fas fa-wrench me-1 text-success"></i>@L["Solución aplicada"]
                                     @if (_cambioEstado.Estado != "no_reparable")
                                     {
                                         <span class="text-danger">*</span>
                                     }
                                 </label>
                                 <textarea class="form-control form-control-sm" rows="3"
-                                          placeholder="Describe qué se hizo para solucionar el problema..."
+                                          placeholder="@L["Describe qué se hizo para solucionar el problema..."]"
                                           @bind="_cambioEstado.Solucion"></textarea>
                             </div>
                         }
@@ -718,14 +718,14 @@
                         @if (_cambioEstado.Estado is "reparado" or "entregado" && _factura != null)
                         {
                             <div class="alert alert-success py-1 small mb-2">
-                                <i class="fas fa-receipt me-1"></i>Ya tiene la factura @_factura.NumeroFactura por @(_factura.Total.ToString("N2")) €
+                                <i class="fas fa-receipt me-1"></i>@L.F("Ya tiene la factura {0} por {1} €", _factura.NumeroFactura, _factura.Total.ToString("N2"))
                             </div>
                         }
                         else if (_cambioEstado.Estado is "reparado" or "entregado")
                         {
                             <div class="mb-2">
                                 <label class="form-label small fw-semibold">
-                                    <i class="fas fa-receipt me-1 text-success"></i>Precio final (€, IVA incluido)
+                                    <i class="fas fa-receipt me-1 text-success"></i>@L["Precio final (€, IVA incluido)"]
                                 </label>
                                 <div class="input-group input-group-sm">
                                     <input class="form-control text-end" type="number" step="0.01" min="0"
@@ -733,13 +733,13 @@
                                            @bind="_cambioEstado.PrecioFinal" />
                                     <span class="input-group-text">€</span>
                                 </div>
-                                <small class="text-muted">La factura se genera sola al aplicar. Si es gratis (garantía), pon 0.</small>
+                                <small class="text-muted">@L["La factura se genera sola al aplicar. Si es gratis (garantía), pon 0."]</small>
                             </div>
                         }
 
                         @if (!string.IsNullOrEmpty(_errorEstado))
                         {
-                            <div class="alert alert-danger py-1 small">@_errorEstado</div>
+                            <div class="alert alert-danger py-1 small">@L.T(_errorEstado)</div>
                         }
 
                         <button class="btn btn-primary w-100 btn-sm" @onclick="CambiarEstado"
@@ -748,7 +748,7 @@
                             {
                                 <span class="spinner-border spinner-border-sm me-1"></span>
                             }
-                            <i class="fas fa-check me-1"></i>Aplicar — @EstadoLabel(_cambioEstado.Estado ?? "")
+                            <i class="fas fa-check me-1"></i>@L.F("Aplicar — {0}", EstadoLabel(_cambioEstado.Estado ?? ""))
                         </button>
                     </div>
                 </div>
@@ -756,46 +756,46 @@
 
             <!-- Notificación al cliente -->
             <div class="card shadow-sm mb-3">
-                <div class="card-header"><i class="fas fa-bell me-2"></i>Notificar al cliente</div>
+                <div class="card-header"><i class="fas fa-bell me-2"></i>@L["Notificar al cliente"]</div>
                 <div class="card-body">
                     @if (!string.IsNullOrEmpty(_rep.ClienteTelefono))
                     {
                         <div class="text-muted small mb-2">
-                            <i class="fas fa-phone me-1"></i>@_rep.ClienteTelefono
+                            <i class="fas fa-phone me-1"></i>@L.T(_rep.ClienteTelefono)
                         </div>
                         <div class="d-flex flex-column gap-2">
                             <WhatsAppBtn Telefono="@_rep.ClienteTelefono"
-                                         Mensaje="@FormatearWa(_empresa?.WaMsgEntrada)"
-                                         Etiqueta="WA — Entrada registrada" />
+                                         Mensaje="@L.T(FormatearWa(_empresa?.WaMsgEntrada))"
+                                         Etiqueta="@L["WA — Entrada registrada"]" />
                             <WhatsAppBtn Telefono="@_rep.ClienteTelefono"
-                                         Mensaje="@FormatearWa(_empresa?.WaMsgListo)"
-                                         Etiqueta="WA — Listo para recoger" />
+                                         Mensaje="@L.T(FormatearWa(_empresa?.WaMsgListo))"
+                                         Etiqueta="@L["WA — Listo para recoger"]" />
                             <WhatsAppBtn Telefono="@_rep.ClienteTelefono"
-                                         Mensaje="@FormatearWa(_empresa?.WaMsgRecordatorio)"
-                                         Etiqueta="WA — Recordatorio recogida" />
+                                         Mensaje="@L.T(FormatearWa(_empresa?.WaMsgRecordatorio))"
+                                         Etiqueta="@L["WA — Recordatorio recogida"]" />
                         </div>
                     }
                     else
                     {
-                        <div class="text-muted small">El cliente no tiene teléfono registrado.</div>
+                        <div class="text-muted small">@L["El cliente no tiene teléfono registrado."]</div>
                     }
 
                     @if (!string.IsNullOrEmpty(_rep.ClienteEmail))
                     {
                         <hr class="my-2" />
                         <div class="text-muted small mb-2">
-                            <i class="fas fa-envelope me-1"></i>@_rep.ClienteEmail
+                            <i class="fas fa-envelope me-1"></i>@L.T(_rep.ClienteEmail)
                         </div>
                         <button class="btn btn-outline-info w-100 btn-sm" @onclick="NotificarCliente" disabled="@_notificando">
                             @if (_notificando) { <span class="spinner-border spinner-border-sm me-1"></span> }
-                            <i class="fas fa-paper-plane me-1"></i>Enviar email de notificación
+                            <i class="fas fa-paper-plane me-1"></i>@L["Enviar email de notificación"]
                         </button>
                     }
 
                     @if (_rep.FacturaEnviada)
                     {
                         <div class="alert alert-success py-1 small mt-2 text-center">
-                            <i class="fas fa-check-circle me-1"></i>Factura enviada
+                            <i class="fas fa-check-circle me-1"></i>@L["Factura enviada"]
                         </div>
                     }
                 </div>
@@ -804,7 +804,7 @@
     </div>
 }
 
-<PdfViewerModal PdfUrl="@_pdfUrl" Titulo="@_pdfTitulo" OnClose='() => _pdfUrl = string.Empty' />
+<PdfViewerModal PdfUrl="@_pdfUrl" Titulo="@L.T(_pdfTitulo)" OnClose='() => _pdfUrl = string.Empty' />
 
 @code {
     [Parameter] public int Id { get; set; }

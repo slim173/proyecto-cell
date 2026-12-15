@@ -141,6 +141,84 @@ public class ApiTests(ApiFixture f) : IClassFixture<ApiFixture>
     }
 
     [Fact]
+    public async Task Cada_empresa_y_cada_usuario_trabajan_en_su_idioma()
+    {
+        await f.Raiz.PostAsJsonAsync("api/empresas-tenant",
+            new { Nombre = "Taller Rabat", AdminUsername = "rabat", ApiFixture.AdminPassword, Pais = "MA", Idioma = "ar" }).DatosAsync();
+        var schema = await f.SqlAsync<string>("SELECT schema_name FROM empresas_tenant WHERE nombre = 'Taller Rabat'");
+        Task<string?> Config(string clave) => f.SqlAsync<string>($"SELECT valor FROM \"{schema}\".configuracion WHERE clave = '{clave}'");
+
+        // La configuración nace en el idioma elegido, con los textos de ejemplo traducidos
+        Assert.Equal("ar", await Config("idioma"));
+        Assert.Equal("MA", await Config("empresa_pais"));
+        Assert.Contains("Taller Rabat", await Config("factura_pie_texto"));
+        Assert.DoesNotContain("Gracias", await Config("factura_pie_texto"));
+        Assert.Contains("{nombre}", await Config("wa_msg_listo"));
+
+        // Idioma o país que no existen
+        Assert.Equal(HttpStatusCode.BadRequest, (await f.Raiz.PostAsJsonAsync("api/empresas-tenant",
+            new { Nombre = "Mal1", AdminUsername = "mal1", ApiFixture.AdminPassword, Idioma = "xx" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await f.Raiz.PostAsJsonAsync("api/empresas-tenant",
+            new { Nombre = "Mal2", AdminUsername = "mal2", ApiFixture.AdminPassword, Pais = "ZZZ" })).StatusCode);
+
+        // El login dice el idioma de la empresa; el usuario aún no ha elegido el suyo
+        async Task<System.Text.Json.JsonElement> Login() => await f.Anonimo.PostAsJsonAsync("api/auth/login",
+            new { Username = "rabat", Password = ApiFixture.AdminPassword }).DatosAsync();
+        var login = await Login();
+        Assert.Equal("ar", login.GetProperty("idiomaEmpresa").GetString());
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, login.GetProperty("idioma").ValueKind);
+
+        // El usuario elige francés; vacío vuelve al de la empresa; uno inexistente se rechaza
+        var api = await f.LoginAsync("rabat", ApiFixture.AdminPassword);
+        (await api.PutAsJsonAsync("api/usuarios/perfil/idioma", new { Idioma = "fr" })).EnsureSuccessStatusCode();
+        Assert.Equal("fr", (await Login()).GetProperty("idioma").GetString());
+        Assert.Equal("fr", (await api.DatosAsync("api/usuarios/perfil")).GetProperty("idioma").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, (await api.PutAsJsonAsync("api/usuarios/perfil/idioma", new { Idioma = "de" })).StatusCode);
+        (await api.PutAsJsonAsync("api/usuarios/perfil/idioma", new { Idioma = "" })).EnsureSuccessStatusCode();
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, (await Login()).GetProperty("idioma").ValueKind);
+
+        // Los documentos salen en árabe (y con letra árabe); los de la otra empresa siguen en español
+        var cliente  = await f.CrearClienteAsync(api, "Youssef");
+        var producto = await f.CrearProductoAsync(api, 5);
+        var venta    = await f.VenderAsync(api, cliente, producto, 1).DatosAsync();
+        var t        = (await api.DatosAsync($"api/ventas/{venta.GetProperty("id").GetInt32()}")).GetProperty("tokenPublico").GetString();
+        var pdf      = await f.Anonimo.GetAsync($"api/ventas/{venta.GetProperty("id").GetInt32()}/pdf?t={t}");
+        Assert.Equal(HttpStatusCode.OK, pdf.StatusCode);
+        var bytes = await pdf.Content.ReadAsByteArrayAsync();
+        Assert.Contains("Tajawal", System.Text.Encoding.Latin1.GetString(bytes));
+        var salida = Environment.GetEnvironmentVariable("TEST_PDF_DIR");
+        if (!string.IsNullOrEmpty(salida)) await File.WriteAllBytesAsync(Path.Combine(salida, "venta-ar.pdf"), bytes);
+
+        // El portal del cliente (enlace firmado) se abre en el idioma de la empresa, y su PDF también
+        var rep  = await api.PostAsJsonAsync("api/reparaciones",
+            new { ClienteId = cliente, Dispositivo = "Móvil", DescripcionFalla = "Pantalla" }).DatosAsync();
+        var idR  = rep.GetProperty("id").GetInt32();
+        var tR   = rep.GetProperty("tokenPublico").GetString();
+        Assert.Contains("\"idioma\":\"ar\"", await f.Anonimo.GetStringAsync($"api/portal/reparacion/{idR}?t={tR}"));
+        var pdfR = await f.Anonimo.GetByteArrayAsync($"api/reparaciones/{idR}/pdf?t={tR}");
+        if (!string.IsNullOrEmpty(salida)) await File.WriteAllBytesAsync(Path.Combine(salida, "orden-ar.pdf"), pdfR);
+
+        // Cambiar el idioma en los datos de la empresa se nota al momento en los documentos
+        var actual = await api.DatosAsync("api/configuracion/empresa");
+        var datos  = actual.EnumerateObject().ToDictionary(p => p.Name, p => (object?)p.Value);
+        datos["idioma"] = "it";
+        (await api.PutAsJsonAsync("api/configuracion/empresa", datos)).EnsureSuccessStatusCode();
+        Assert.Equal("it", (await Login()).GetProperty("idiomaEmpresa").GetString());
+        var pdfIt = await f.Anonimo.GetByteArrayAsync($"api/ventas/{venta.GetProperty("id").GetInt32()}/pdf?t={t}");
+        if (!string.IsNullOrEmpty(salida)) await File.WriteAllBytesAsync(Path.Combine(salida, "venta-it.pdf"), pdfIt);
+        // El pie y los mensajes de ejemplo, que no se habían tocado, pasan también al italiano
+        Assert.Equal("Grazie per aver scelto Taller Rabat", await Config("factura_pie_texto"));
+        Assert.DoesNotContain("Tajawal", System.Text.Encoding.Latin1.GetString(pdfIt));
+        Assert.StartsWith("Ciao {nombre}", await Config("wa_msg_listo"));
+
+        // Un texto propio no se pisa al cambiar de idioma
+        datos = (await api.DatosAsync("api/configuracion/empresa")).EnumerateObject().ToDictionary(p => p.Name, p => (object?)p.Value);
+        datos["idioma"] = "en"; datos["pieFactura"] = "Il mio pie";
+        (await api.PutAsJsonAsync("api/configuracion/empresa", datos)).EnsureSuccessStatusCode();
+        Assert.Equal("Il mio pie", await Config("factura_pie_texto"));
+    }
+
+    [Fact]
     public async Task Todas_las_secciones_funcionan_en_una_empresa_nueva()
     {
         foreach (var ruta in new[] { "dashboard", "clientes", "productos", "productos/categorias", "productos/stock-bajo",

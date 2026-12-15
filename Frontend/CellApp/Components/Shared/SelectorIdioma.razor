@@ -1,0 +1,52 @@
+@* Cambia el idioma de trabajo. Con sesión iniciada lo guarda en el usuario; siempre lo recuerda en este navegador. *@
+@inject AuthStateService  AuthState
+@inject UsuarioApiService UsuarioSvc
+@inject IJSRuntime        JS
+
+<div class="dropdown selector-idioma">
+    <button class="@(Compacto ? "topbar-btn" : "btn btn-outline-secondary btn-sm") dropdown-toggle-none" type="button"
+            title="@L["Idioma"]" @onclick="() => _abierto = !_abierto" style="width:auto;padding:0 10px;gap:6px;display:inline-flex;align-items:center;">
+        <span>@L.Actual.Bandera</span>
+        <span class="small fw-semibold text-uppercase">@L.Actual.Codigo</span>
+    </button>
+    @if (_abierto)
+    {
+        <div class="selector-idioma-fondo" @onclick="() => _abierto = false"></div>
+        <ul class="dropdown-menu show shadow-sm selector-idioma-menu">
+            @foreach (var i in Idiomas.Todos)
+            {
+                <li>
+                    <button class="dropdown-item d-flex align-items-center gap-2 @(i.Codigo == L.Codigo ? "active" : "")"
+                            @onclick="() => Elegir(i.Codigo)" dir="@(i.Rtl ? "rtl" : "ltr")">
+                        <span>@i.Bandera</span><span>@i.Nombre</span>
+                    </button>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+<style>
+    .selector-idioma { position: relative; }
+    .selector-idioma-menu { position: absolute; inset-inline-end: 0; top: 100%; z-index: 1060; min-width: 170px; }
+    .selector-idioma-fondo { position: fixed; inset: 0; z-index: 1055; }
+</style>
+
+@code {
+    /// <summary>Botón pequeño (barra superior / login).</summary>
+    [Parameter] public bool Compacto { get; set; }
+
+    bool _abierto;
+
+    async Task Elegir(string codigo)
+    {
+        _abierto = false;
+        try { await JS.InvokeVoidAsync("localStorage.setItem", "cellshop_idioma", codigo); } catch { }
+        if (AuthState.IsAuthenticated)
+        {
+            AuthState.SetIdiomas(codigo, AuthState.IdiomaEmpresa);
+            _ = UsuarioSvc.SetIdiomaAsync(codigo);   // si falla, el cambio vale igual para esta sesión
+        }
+        L.Cambiar(codigo);
+    }
+}

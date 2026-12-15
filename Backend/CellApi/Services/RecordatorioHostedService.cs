@@ -1,3 +1,4 @@
+using static CellApi.Services.Textos;
 using CellApi.Data;
 using CellApi.Repositories;
 using CellApi.Security;
@@ -56,6 +57,7 @@ public class RecordatorioHostedService : BackgroundService
         var cliente = scope.ServiceProvider.GetRequiredService<IClienteRepository>();
 
         var cfg = await config.GetAllAsync();
+        Textos.Usar(cfg);   // emails y WhatsApp en el idioma de la empresa
         if (!bool.TryParse(cfg.GetValueOrDefault("recordatorio_activo", "true"), out var activo) || !activo)
             return;
 
@@ -74,27 +76,26 @@ public class RecordatorioHostedService : BackgroundService
                 var cl = await cliente.GetByIdAsync(rep.ClienteId);
                 if (cl == null) continue;
 
-                var asunto = $"Su reparación {rep.NumeroOrden} está lista para recoger — {empresa}";
+                var asunto = F("Su reparación {0} está lista para recoger — {1}", rep.NumeroOrden, empresa);
                 var cuerpo = $@"
-                    <h2>Su dispositivo está listo, {cl.Nombre}</h2>
-                    <p>Su reparación <strong>{rep.NumeroOrden}</strong> ha sido completada y está
-                    esperando ser recogida en nuestra tienda.</p>
-                    <p><strong>Dispositivo:</strong> {rep.Dispositivo} {rep.Marca} {rep.Modelo}</p>
-                    {(rep.Total.HasValue ? $"<p><strong>Importe a pagar:</strong> {rep.Total:F2} €</p>" : "")}
-                    <p>Nuestro horario: lunes a viernes 10:00–14:00 y 16:00–20:00</p>
-                    {(string.IsNullOrEmpty(tel) ? "" : $"<p>Teléfono: {tel}</p>")}
-                    <p>Un saludo,<br/>{empresa}</p>";
+                    <h2>{F("Su dispositivo está listo, {0}", cl.Nombre)}</h2>
+                    <p>{F("Su reparación {0} ha sido completada y está esperando ser recogida en nuestra tienda.", $"<strong>{rep.NumeroOrden}</strong>")}</p>
+                    <p><strong>{T("Dispositivo:")}</strong> {T(rep.Dispositivo)} {rep.Marca} {rep.Modelo}</p>
+                    {(rep.Total.HasValue ? $"<p><strong>{T("Importe a pagar:")}</strong> {rep.Total:F2} €</p>" : "")}
+                    <p>{T("Nuestro horario: lunes a viernes 10:00–14:00 y 16:00–20:00")}</p>
+                    {(string.IsNullOrEmpty(tel) ? "" : $"<p>{T("Teléfono:")} {tel}</p>")}
+                    <p>{T("Un saludo,")}<br/>{empresa}</p>";
 
                 if (!string.IsNullOrEmpty(cl.Email))
                     await email.SendAsync(cl.Email, asunto, cuerpo,
                         "recordatorio_recogida", "reparacion", rep.Id);
 
-                var importeWa = rep.Total.HasValue      ? $". Total: {rep.Total:F2}€"
-                             : rep.PrecioEstimado.HasValue ? $". Presupuesto: {rep.PrecioEstimado:F2}€"
+                var importeWa = rep.Total.HasValue      ? ". " + F("Total: {0}€", rep.Total.Value.ToString("F2"))
+                             : rep.PrecioEstimado.HasValue ? ". " + F("Presupuesto: {0}€", rep.PrecioEstimado.Value.ToString("F2"))
                              : "";
-                var linkPortal = string.IsNullOrEmpty(urlPublica) ? "" : $"\n🔗 Ver estado: {urlPublica}/portal/reparacion/{rep.Id}?t={enlaces.Crear(EnlacesPublicos.Reparacion, rep.Id)}";
-                var msg = $"Hola {cl.Nombre}, su {rep.Dispositivo} {rep.Marca} está listo para recoger " +
-                          $"(Orden: {rep.NumeroOrden}){importeWa}." +
+                var linkPortal = string.IsNullOrEmpty(urlPublica) ? "" : "\n🔗 " + T("Ver estado:") + $" {urlPublica}/portal/reparacion/{rep.Id}?t={enlaces.Crear(EnlacesPublicos.Reparacion, rep.Id)}";
+                var msg = F("Hola {0}, su {1} {2} está listo para recoger (Orden: {3})", cl.Nombre, T(rep.Dispositivo), rep.Marca, rep.NumeroOrden) +
+                          $"{importeWa}." +
                           $" — {empresa}" +
                           (string.IsNullOrEmpty(tel) ? "" : $" {tel}") +
                           linkPortal;

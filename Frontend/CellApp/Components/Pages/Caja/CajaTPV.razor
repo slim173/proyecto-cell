@@ -8,14 +8,14 @@
 @inject EmpresaApiService EmpresaSvc
 @inject IJSRuntime JS
 
-<PageTitle>Caja / TPV — CellShop</PageTitle>
+<PageTitle>@L["Caja / TPV — CellShop"]</PageTitle>
 
 <div class="page-header d-flex justify-content-between align-items-center">
-    <h4><i class="fas fa-cash-register me-2 text-primary"></i>Caja / TPV</h4>
+    <h4><i class="fas fa-cash-register me-2 text-primary"></i>@L["Caja / TPV"]</h4>
     @if (_sesion != null)
     {
         <span class="badge bg-success fs-6">
-            <i class="fas fa-circle me-1" style="font-size:.6em"></i>Caja abierta — @_sesion.NumeroSesion
+            <i class="fas fa-circle me-1" style="font-size:.6em"></i>@L.F("Caja abierta — {0}", _sesion.NumeroSesion)
         </span>
     }
 </div>
@@ -32,10 +32,10 @@
                 <div class="card shadow-sm border-0">
                     <div class="card-body p-4 text-center">
                         <i class="fas fa-cash-register fa-3x text-muted mb-3"></i>
-                        <h5 class="fw-bold mb-1">La caja está cerrada</h5>
-                        <p class="text-muted small mb-4">Introduce el efectivo inicial para abrir la sesión de caja.</p>
+                        <h5 class="fw-bold mb-1">@L["La caja está cerrada"]</h5>
+                        <p class="text-muted small mb-4">@L["Introduce el efectivo inicial para abrir la sesión de caja."]</p>
                         <div class="mb-3 text-start">
-                            <label class="form-label fw-semibold">Efectivo en caja al abrir</label>
+                            <label class="form-label fw-semibold">@L["Efectivo en caja al abrir"]</label>
                             <div class="input-group">
                                 <input class="form-control text-end" type="number" step="0.01" min="0"
                                        @bind="_efectivoApertura" placeholder="0.00" />
@@ -43,16 +43,16 @@
                             </div>
                         </div>
                         <div class="mb-3 text-start">
-                            <label class="form-label fw-semibold">Observaciones (opcional)</label>
+                            <label class="form-label fw-semibold">@L["Observaciones (opcional)"]</label>
                             <input class="form-control" @bind="_obsApertura" />
                         </div>
                         @if (!string.IsNullOrEmpty(_errorCaja))
                         {
-                            <div class="alert alert-danger py-2 small">@_errorCaja</div>
+                            <div class="alert alert-danger py-2 small">@L.T(_errorCaja)</div>
                         }
                         <button class="btn btn-success w-100" @onclick="AbrirCaja" disabled="@_procesando">
                             @if (_procesando) { <span class="spinner-border spinner-border-sm me-2"></span> }
-                            <i class="fas fa-lock-open me-2"></i>Abrir caja
+                            <i class="fas fa-lock-open me-2"></i>@L["Abrir caja"]
                         </button>
                     </div>
                 </div>
@@ -70,7 +70,7 @@
                 <!-- ── Cobro rápido ── -->
                 <div class="card shadow-sm mb-3 border-primary border-opacity-25">
                     <div class="card-header bg-primary bg-opacity-10 fw-semibold">
-                        <i class="fas fa-barcode me-2 text-primary"></i>Cobro rápido — Escáner de productos
+                        <i class="fas fa-barcode me-2 text-primary"></i>@L["Cobro rápido — Escáner de productos"]
                     </div>
                     <div class="card-body">
 
@@ -81,7 +81,7 @@
                             </span>
                             <input @ref="_scannerRef"
                                    class="form-control"
-                                   placeholder="Escanear código EAN o buscar por nombre…"
+                                   placeholder="@L["Escanear código EAN o buscar por nombre…"]"
                                    @bind="_scanInput"
                                    @bind:event="oninput"
                                    @onkeydown="OnScannerKeyDown"
@@ -97,7 +97,7 @@
                         @if (!string.IsNullOrEmpty(_scanError))
                         {
                             <div class="alert alert-warning py-2 small mb-2">
-                                <i class="fas fa-exclamation-triangle me-1"></i>@_scanError
+                                <i class="fas fa-exclamation-triangle me-1"></i>@L.T(_scanError)
                             </div>
                         }
 
@@ -108,10 +108,10 @@
                                 <table class="table table-sm align-middle mb-2">
                                     <thead class="table-light">
                                         <tr>
-                                            <th>Producto</th>
-                                            <th class="text-center" style="width:120px">Cantidad</th>
-                                            <th class="text-end" style="width:90px">Precio</th>
-                                            <th class="text-end" style="width:90px">Subtotal</th>
+                                            <th>@L["Producto"]</th>
+                                            <th class="text-center" style="width:120px">@L["Cantidad"]</th>
+                                            <th class="text-end" style="width:90px">@L["Precio"]</th>
+                                            <th class="text-end" style="width:90px">@L["Subtotal"]</th>
                                             <th style="width:40px"></th>
                                         </tr>
                                     </thead>
@@ -120,10 +120,10 @@
                                         {
                                             <tr>
                                                 <td>
-                                                    <div class="fw-semibold small">@linea.Nombre</div>
+                                                    <div class="fw-semibold small">@L.T(linea.Nombre)</div>
                                                     @if (!string.IsNullOrEmpty(linea.Codigo))
                                                     {
-                                                        <code class="text-muted" style="font-size:10px">@linea.Codigo</code>
+                                                        <code class="text-muted" style="font-size:10px">@L.T(linea.Codigo)</code>
                                                     }
                                                 </td>
                                                 <td class="text-center">
@@ -137,8 +137,8 @@
                                                                 @onclick="() => CambiarCantidad(linea, +1)">+</button>
                                                     </div>
                                                 </td>
-                                                <td class="text-end small">@linea.PrecioUnitario.ToString("N2") €</td>
-                                                <td class="text-end fw-semibold">@linea.Subtotal.ToString("N2") €</td>
+                                                <td class="text-end small">@L.T(linea.PrecioUnitario.ToString("N2")) €</td>
+                                                <td class="text-end fw-semibold">@L.T(linea.Subtotal.ToString("N2")) €</td>
                                                 <td class="text-center">
                                                     <button class="btn btn-sm btn-outline-danger"
                                                             @onclick="() => QuitarDelCarrito(linea)">
@@ -150,8 +150,8 @@
                                     </tbody>
                                     <tfoot class="table-light fw-bold">
                                         <tr>
-                                            <td colspan="3" class="text-end">TOTAL <small class="text-muted fw-normal">(IVA @_iva.ToString("0.##")% incl.)</small></td>
-                                            <td class="text-end text-primary fs-5">@TotalCarrito.ToString("N2") €</td>
+                                            <td colspan="3" class="text-end">@L["TOTAL"] <small class="text-muted fw-normal">@L.F("(IVA {0}% incl.)", _iva.ToString("0.##"))</small></td>
+                                            <td class="text-end text-primary fs-5">@L.T(TotalCarrito.ToString("N2")) €</td>
                                             <td></td>
                                         </tr>
                                     </tfoot>
@@ -161,22 +161,22 @@
                             <!-- Cobro -->
                             <div class="row g-2 align-items-end">
                                 <div class="col-md-4">
-                                    <label class="form-label small fw-semibold mb-1">Cliente</label>
+                                    <label class="form-label small fw-semibold mb-1">@L["Cliente"]</label>
                                     <select class="form-select form-select-sm" @bind="_carritoClienteId">
-                                        <option value="0">— Seleccionar cliente —</option>
+                                        <option value="0">@L["— Seleccionar cliente —"]</option>
                                         @foreach (var c in _clientes)
                                         {
-                                            <option value="@c.Id">@c.NombreCompleto</option>
+                                            <option value="@c.Id">@L.T(c.NombreCompleto)</option>
                                         }
                                     </select>
                                 </div>
                                 <div class="col-md-3">
-                                    <label class="form-label small fw-semibold mb-1">Método de pago</label>
+                                    <label class="form-label small fw-semibold mb-1">@L["Método de pago"]</label>
                                     <select class="form-select form-select-sm" @bind="_carritoMetodoPago">
-                                        <option value="efectivo">Efectivo</option>
-                                        <option value="tarjeta">Tarjeta</option>
-                                        <option value="bizum">Bizum</option>
-                                        <option value="transferencia">Transferencia</option>
+                                        <option value="efectivo">@L["Efectivo"]</option>
+                                        <option value="tarjeta">@L["Tarjeta"]</option>
+                                        <option value="bizum">@L["Bizum"]</option>
+                                        <option value="transferencia">@L["Transferencia"]</option>
                                     </select>
                                 </div>
                                 <div class="col-md-3">
@@ -186,26 +186,26 @@
                                         {
                                             <span class="spinner-border spinner-border-sm me-1"></span>
                                         }
-                                        <i class="fas fa-check me-1"></i>Cobrar @TotalCarrito.ToString("N2") €
+                                        <i class="fas fa-check me-1"></i>@L.F("Cobrar {0} €", TotalCarrito.ToString("N2"))
                                     </button>
                                 </div>
                                 <div class="col-md-2">
                                     <button class="btn btn-outline-secondary w-100 btn-sm"
                                             @onclick="LimpiarCarrito">
-                                        <i class="fas fa-trash me-1"></i>Limpiar
+                                        <i class="fas fa-trash me-1"></i>@L["Limpiar"]
                                     </button>
                                 </div>
                             </div>
                             @if (!string.IsNullOrEmpty(_errorCobro))
                             {
-                                <div class="alert alert-danger py-2 small mt-2 mb-0">@_errorCobro</div>
+                                <div class="alert alert-danger py-2 small mt-2 mb-0">@L.T(_errorCobro)</div>
                             }
                         }
                         else
                         {
                             <div class="text-center text-muted py-3 small">
                                 <i class="fas fa-barcode fa-2x mb-2 d-block opacity-25"></i>
-                                Escanea un código de barras o busca un producto por nombre
+                                @L["Escanea un código de barras o busca un producto por nombre"]
                             </div>
                         }
                     </div>
@@ -215,26 +215,26 @@
                 <div class="row g-2 mb-3">
                     <div class="col-6 col-md-3">
                         <div class="card border-0 bg-success bg-opacity-10 text-center p-2">
-                            <div class="fw-bold text-success fs-5">@_sesion.TotalEfectivo.ToString("N2") €</div>
-                            <small class="text-muted">Efectivo</small>
+                            <div class="fw-bold text-success fs-5">@L.T(_sesion.TotalEfectivo.ToString("N2")) €</div>
+                            <small class="text-muted">@L["Efectivo"]</small>
                         </div>
                     </div>
                     <div class="col-6 col-md-3">
                         <div class="card border-0 bg-primary bg-opacity-10 text-center p-2">
-                            <div class="fw-bold text-primary fs-5">@_sesion.TotalTarjeta.ToString("N2") €</div>
-                            <small class="text-muted">Tarjeta</small>
+                            <div class="fw-bold text-primary fs-5">@L.T(_sesion.TotalTarjeta.ToString("N2")) €</div>
+                            <small class="text-muted">@L["Tarjeta"]</small>
                         </div>
                     </div>
                     <div class="col-6 col-md-3">
                         <div class="card border-0 bg-info bg-opacity-10 text-center p-2">
-                            <div class="fw-bold text-info fs-5">@_sesion.TotalOtros.ToString("N2") €</div>
-                            <small class="text-muted">Otros</small>
+                            <div class="fw-bold text-info fs-5">@L.T(_sesion.TotalOtros.ToString("N2")) €</div>
+                            <small class="text-muted">@L["Otros"]</small>
                         </div>
                     </div>
                     <div class="col-6 col-md-3">
                         <div class="card border-0 bg-dark bg-opacity-10 text-center p-2">
-                            <div class="fw-bold fs-5">@((_sesion.EfectivoApertura + _sesion.TotalEfectivo).ToString("N2")) €</div>
-                            <small class="text-muted">Efectivo real</small>
+                            <div class="fw-bold fs-5">@L.T((_sesion.EfectivoApertura + _sesion.TotalEfectivo).ToString("N2")) €</div>
+                            <small class="text-muted">@L["Efectivo real"]</small>
                         </div>
                     </div>
                 </div>
@@ -242,41 +242,41 @@
                 <!-- Movimientos -->
                 <div class="card shadow-sm">
                     <div class="card-header d-flex justify-content-between align-items-center">
-                        <span><i class="fas fa-list me-2"></i>Movimientos</span>
-                        <small class="text-muted">@_sesion.Movimientos.Count entradas</small>
+                        <span><i class="fas fa-list me-2"></i>@L["Movimientos"]</span>
+                        <small class="text-muted">@L.F("{0} entradas", _sesion.Movimientos.Count)</small>
                     </div>
                     <div class="table-responsive" style="max-height:320px;overflow-y:auto">
                         <table class="table table-sm align-middle mb-0">
                             <thead class="table-light sticky-top">
                                 <tr>
-                                    <th>Hora</th>
-                                    <th>Tipo</th>
-                                    <th>Concepto</th>
-                                    <th>Método</th>
-                                    <th class="text-end">Importe</th>
+                                    <th>@L["Hora"]</th>
+                                    <th>@L["Tipo"]</th>
+                                    <th>@L["Concepto"]</th>
+                                    <th>@L["Método"]</th>
+                                    <th class="text-end">@L["Importe"]</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach (var m in _sesion.Movimientos.OrderByDescending(m => m.Fecha))
                                 {
                                     <tr>
-                                        <td class="text-muted small">@m.Fecha.ToString("HH:mm")</td>
+                                        <td class="text-muted small">@L.T(m.Fecha.ToString("HH:mm"))</td>
                                         <td>
                                             <span class="badge @(EsIngreso(m)?"bg-success":"bg-danger")">
-                                                @(m.Tipo switch { "entrada" => "Entrada", "venta" => "Venta", "devolucion" => "Devolución", _ => "Salida" })
+                                                @L.T(m.Tipo switch { "entrada" => "Entrada", "venta" => "Venta", "devolucion" => "Devolución", _ => "Salida" })
                                             </span>
                                         </td>
-                                        <td class="small">@m.Concepto</td>
-                                        <td class="small text-muted">@(m.MetodoPago ?? "—")</td>
+                                        <td class="small">@L.T(m.Concepto)</td>
+                                        <td class="small text-muted">@L.T(m.MetodoPago ?? "—")</td>
                                         <td class="text-end fw-semibold @(EsIngreso(m)?"text-success":"text-danger")">
-                                            @(EsIngreso(m) ? "+" : "-")@m.Importe.ToString("N2") €
+                                            @L.T(EsIngreso(m) ? "+" : "-")@L.T(m.Importe.ToString("N2")) €
                                         </td>
                                     </tr>
                                 }
                                 @if (!_sesion.Movimientos.Any())
                                 {
                                     <tr>
-                                        <td colspan="5" class="text-center text-muted py-3">Sin movimientos registrados.</td>
+                                        <td colspan="5" class="text-center text-muted py-3">@L["Sin movimientos registrados."]</td>
                                     </tr>
                                 }
                             </tbody>
@@ -291,7 +291,7 @@
                 <!-- Añadir movimiento -->
                 <div class="card shadow-sm mb-3">
                     <div class="card-header fw-semibold">
-                        <i class="fas fa-plus-circle me-2 text-primary"></i>Registrar movimiento
+                        <i class="fas fa-plus-circle me-2 text-primary"></i>@L["Registrar movimiento"]
                     </div>
                     <div class="card-body">
                         <div class="mb-2">
@@ -299,17 +299,17 @@
                                 <button type="button"
                                         class="btn @(_tipoMov=="entrada"?"btn-success":"btn-outline-success")"
                                         @onclick='() => _tipoMov = "entrada"'>
-                                    <i class="fas fa-arrow-up me-1"></i>Entrada
+                                    <i class="fas fa-arrow-up me-1"></i>@L["Entrada"]
                                 </button>
                                 <button type="button"
                                         class="btn @(_tipoMov=="salida"?"btn-danger":"btn-outline-danger")"
                                         @onclick='() => _tipoMov = "salida"'>
-                                    <i class="fas fa-arrow-down me-1"></i>Salida
+                                    <i class="fas fa-arrow-down me-1"></i>@L["Salida"]
                                 </button>
                             </div>
                         </div>
                         <div class="mb-2">
-                            <input class="form-control form-control-sm" placeholder="Concepto *"
+                            <input class="form-control form-control-sm" placeholder="@L["Concepto *"]"
                                    @bind="_conceptoMov" />
                         </div>
                         <div class="mb-2">
@@ -321,19 +321,19 @@
                         </div>
                         <div class="mb-3">
                             <select class="form-select form-select-sm" @bind="_metodoPagoMov">
-                                <option value="efectivo">Efectivo</option>
-                                <option value="tarjeta">Tarjeta</option>
-                                <option value="transferencia">Transferencia</option>
-                                <option value="bizum">Bizum</option>
+                                <option value="efectivo">@L["Efectivo"]</option>
+                                <option value="tarjeta">@L["Tarjeta"]</option>
+                                <option value="transferencia">@L["Transferencia"]</option>
+                                <option value="bizum">@L["Bizum"]</option>
                             </select>
                         </div>
                         @if (!string.IsNullOrEmpty(_errorMov))
                         {
-                            <div class="alert alert-danger py-1 small mb-2">@_errorMov</div>
+                            <div class="alert alert-danger py-1 small mb-2">@L.T(_errorMov)</div>
                         }
                         <button class="btn btn-primary w-100 btn-sm" @onclick="AddMovimiento" disabled="@_procesando">
                             @if (_procesando) { <span class="spinner-border spinner-border-sm me-1"></span> }
-                            <i class="fas fa-save me-1"></i>Registrar
+                            <i class="fas fa-save me-1"></i>@L["Registrar"]
                         </button>
                     </div>
                 </div>
@@ -341,11 +341,11 @@
                 <!-- Info sesión -->
                 <div class="card shadow-sm mb-3 border-0 bg-light">
                     <div class="card-body py-2 small text-muted">
-                        <div><i class="fas fa-clock me-1"></i>Apertura: <strong>@_sesion.FechaApertura.ToString("HH:mm dd/MM")</strong></div>
-                        <div><i class="fas fa-coins me-1"></i>Efectivo apertura: <strong>@_sesion.EfectivoApertura.ToString("N2") €</strong></div>
+                        <div><i class="fas fa-clock me-1"></i>@L["Apertura:"] <strong>@L.T(_sesion.FechaApertura.ToString("HH:mm dd/MM"))</strong></div>
+                        <div><i class="fas fa-coins me-1"></i>@L["Efectivo apertura:"] <strong>@L.T(_sesion.EfectivoApertura.ToString("N2")) €</strong></div>
                         @if (!string.IsNullOrEmpty(_sesion.UsuarioApertura))
                         {
-                            <div><i class="fas fa-user me-1"></i>Abierta por: <strong>@_sesion.UsuarioApertura</strong></div>
+                            <div><i class="fas fa-user me-1"></i>@L["Abierta por:"] <strong>@L.T(_sesion.UsuarioApertura)</strong></div>
                         }
                     </div>
                 </div>
@@ -353,11 +353,11 @@
                 <!-- Cerrar caja -->
                 <div class="card shadow-sm border-danger">
                     <div class="card-header fw-semibold text-danger">
-                        <i class="fas fa-lock me-2"></i>Cerrar caja
+                        <i class="fas fa-lock me-2"></i>@L["Cerrar caja"]
                     </div>
                     <div class="card-body">
                         <div class="mb-2">
-                            <label class="form-label small fw-semibold">Efectivo contado al cierre</label>
+                            <label class="form-label small fw-semibold">@L["Efectivo contado al cierre"]</label>
                             <div class="input-group input-group-sm">
                                 <input class="form-control text-end" type="number" step="0.01" min="0"
                                        @bind="_efectivoCierre" />
@@ -365,12 +365,12 @@
                             </div>
                         </div>
                         <div class="mb-3">
-                            <input class="form-control form-control-sm" placeholder="Observaciones cierre"
+                            <input class="form-control form-control-sm" placeholder="@L["Observaciones cierre"]"
                                    @bind="_obsCierre" />
                         </div>
                         <button class="btn btn-danger w-100 btn-sm" @onclick="CerrarCaja" disabled="@_procesando">
                             @if (_procesando) { <span class="spinner-border spinner-border-sm me-1"></span> }
-                            <i class="fas fa-lock me-1"></i>Cerrar caja
+                            <i class="fas fa-lock me-1"></i>@L["Cerrar caja"]
                         </button>
                     </div>
                 </div>

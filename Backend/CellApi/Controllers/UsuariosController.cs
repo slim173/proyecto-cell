@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using CellApi.DTOs;
 using CellApi.Models;
 using CellApi.Repositories;
+using CellApi.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -45,8 +46,24 @@ public class UsuariosController : ControllerBase
             Username          = usuario.Username,
             Nombre            = usuario.Nombre,
             Email             = usuario.Email,
-            TieneSmtpPassword = !string.IsNullOrWhiteSpace(smtpPwd)
+            TieneSmtpPassword = !string.IsNullOrWhiteSpace(smtpPwd),
+            Idioma            = usuario.Idioma,
         }));
+    }
+
+    /// <summary>Idioma con el que trabaja el usuario. Vacío = el de la empresa.</summary>
+    [HttpPut("perfil/idioma")]
+    public async Task<ActionResult<ApiResponse>> SetIdioma([FromBody] IdiomaUsuarioDto dto)
+    {
+        var username = User.Identity?.Name;
+        if (username == null) return Unauthorized();
+
+        var idioma = string.IsNullOrWhiteSpace(dto.Idioma) ? null : dto.Idioma.Trim().ToLowerInvariant();
+        if (idioma != null && !Textos.Disponibles.Contains(idioma))
+            return BadRequest(ApiResponse.Fail("Idioma no disponible."));
+
+        await _repo.SetIdiomaAsync(username, idioma);
+        return Ok(ApiResponse.Ok("Idioma guardado."));
     }
 
     [HttpPut("perfil")]

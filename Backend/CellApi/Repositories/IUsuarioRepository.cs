@@ -13,4 +13,6 @@ public interface IUsuarioRepository
     Task<Usuario?> GetByIdAsync(int id);
     Task<int> CreateAsync(Usuario usuario);
     Task UpdateAdminAsync(Usuario usuario);
+    Task SetIdiomaAsync(string username, string? idioma);
+    Task<string> GetIdiomaEmpresaAsync(string schema);
 }

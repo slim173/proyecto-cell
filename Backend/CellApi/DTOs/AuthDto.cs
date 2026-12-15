@@ -22,6 +22,9 @@ public class AuthResponseDto
     // Multi-tenant
     public string   Schema     { get; set; } = "public";
     public int?     EmpresaId  { get; set; }
+    // Idiomas: el del usuario (null = el de la empresa) y el de su empresa
+    public string?  Idioma        { get; set; }
+    public string   IdiomaEmpresa { get; set; } = "es";
 }
 
 public class UsuarioAdminDto
@@ -63,6 +66,13 @@ public class PerfilDto
     public string  Nombre            { get; set; } = string.Empty;
     public string? Email             { get; set; }
     public bool    TieneSmtpPassword { get; set; }
+    public string? Idioma            { get; set; }
+}
+
+public class IdiomaUsuarioDto
+{
+    /// <summary>es, en, fr, it, ar; vacío o null = usar el de la empresa.</summary>
+    public string? Idioma { get; set; }
 }
 
 public class UpdatePerfilDto

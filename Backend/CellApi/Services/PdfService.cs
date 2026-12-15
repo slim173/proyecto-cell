@@ -1,3 +1,4 @@
+using static CellApi.Services.Textos;
 using CellApi.Models;
 using CellApi.DTOs;
 using CellApi.Repositories;
@@ -35,6 +36,7 @@ public class PdfService : IPdfService
     public async Task<byte[]> GenerarFacturaPdfBytesAsync(FacturaDto factura, string? formatoOverride = null)
     {
         var config  = await GetConfigAsync();
+        Textos.Usar(config);   // textos y formato en el idioma de la empresa
         var formato = formatoOverride ?? config.GetValueOrDefault("ticket_formato", "a4");
         var logo    = await GetLogoAsync(config);
         var pie     = config.GetValueOrDefault("factura_pie_texto", "");
@@ -57,17 +59,18 @@ public class PdfService : IPdfService
         {
             container.Page(page =>
             {
+                if (Textos.Rtl) page.ContentFromRightToLeft();
                 page.Size(PageSizes.A4);
                 page.Margin(1.5f, Unit.Centimetre);
-                page.DefaultTextStyle(x => x.FontSize(10));
+                page.DefaultTextStyle(x => Fuente(x).FontSize(10));
 
                 page.Content().Column(col =>
                 {
                     if (factura.Anulada)
                         col.Item().PaddingBottom(8).Border(2).BorderColor(Colors.Red.Darken2).Padding(6)
-                            .AlignCenter().Text("FACTURA ANULADA").Bold().FontSize(16).FontColor(Colors.Red.Darken2);
+                            .AlignCenter().Text(T("FACTURA ANULADA")).Bold().FontSize(16).FontColor(Colors.Red.Darken2);
 
-                    CabeceraPagina(col, config, "FACTURA",
+                    CabeceraPagina(col, config, T("FACTURA"),
                         factura.NumeroFactura,
                         factura.FechaEmision.ToString("dd/MM/yyyy"),
                         logo);
@@ -80,12 +83,12 @@ public class PdfService : IPdfService
                         {
                             r.ConstantItem(34, Unit.Millimetre).Column(c =>
                             {
-                                c.Item().AlignCenter().Text("QR tributario:").FontSize(8);
+                                c.Item().AlignCenter().Text(T("QR tributario:")).FontSize(8);
                                 c.Item().Width(32, Unit.Millimetre).Image(qrVf);
-                                c.Item().AlignCenter().Text("VERI*FACTU").Bold().FontSize(9);
+                                c.Item().AlignCenter().Text(T("VERI*FACTU")).Bold().FontSize(9);
                             });
                             r.RelativeItem().PaddingLeft(8).AlignMiddle()
-                                .Text("Factura verificable en la sede electrónica de la AEAT")
+                                .Text(T("Factura verificable en la sede electrónica de la AEAT"))
                                 .FontSize(8).FontColor(Colors.Grey.Darken2);
                         });
                     }
@@ -94,10 +97,10 @@ public class PdfService : IPdfService
                     col.Item().Border(1).BorderColor(Colors.Grey.Lighten2)
                         .Padding(8).Column(c =>
                         {
-                            c.Item().Text("DATOS DEL CLIENTE").Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
+                            c.Item().Text(T("DATOS DEL CLIENTE")).Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
                             c.Item().Text(factura.ClienteNombreCompleto ?? "").Bold();
                             if (!string.IsNullOrEmpty(factura.ClienteNif))
-                                c.Item().Text($"NIF/CIF: {factura.ClienteNif}").FontSize(9);
+                                c.Item().Text(T($"NIF/CIF: {factura.ClienteNif}")).FontSize(9);
                             if (!string.IsNullOrEmpty(factura.ClienteDireccion))
                                 c.Item().Text(factura.ClienteDireccion).FontSize(9);
                             if (!string.IsNullOrEmpty(factura.ClienteEmail))
@@ -122,10 +125,10 @@ public class PdfService : IPdfService
                             static IContainer H(IContainer c) =>
                                 c.Background(Colors.Blue.Darken2).Padding(6)
                                  .DefaultTextStyle(t => t.FontColor(Colors.White).Bold().FontSize(9));
-                            header.Cell().Element(H).Text("Descripción");
-                            header.Cell().Element(H).AlignCenter().Text("Cant.");
-                            header.Cell().Element(H).AlignRight().Text("Precio c/IVA");
-                            header.Cell().Element(H).AlignRight().Text("Total c/IVA");
+                            header.Cell().Element(H).Text(T("Descripción"));
+                            header.Cell().Element(H).AlignCenter().Text(T("Cant."));
+                            header.Cell().Element(H).AlignRight().Text(T("Precio c/IVA"));
+                            header.Cell().Element(H).AlignRight().Text(T("Total c/IVA"));
                         });
 
                         bool par = false;
@@ -147,12 +150,12 @@ public class PdfService : IPdfService
                     col.Item().PaddingTop(12).AlignRight().Width(200).Table(t =>
                     {
                         t.ColumnsDefinition(c => { c.RelativeColumn(3); c.RelativeColumn(2); });
-                        t.Cell().Padding(3).Text("Base imponible:").FontSize(9);
+                        t.Cell().Padding(3).Text(T("Base imponible:")).FontSize(9);
                         t.Cell().Padding(3).AlignRight().Text($"{factura.BaseImponible:F2} €").FontSize(9);
-                        t.Cell().Padding(3).Text($"IVA ({factura.PorcentajeIva:0}%):").FontSize(9);
+                        t.Cell().Padding(3).Text(T($"IVA ({factura.PorcentajeIva:0}%):")).FontSize(9);
                         t.Cell().Padding(3).AlignRight().Text($"{factura.ImporteIva:F2} €").FontSize(9);
                         t.Cell().ColumnSpan(2).LineHorizontal(1).LineColor(Colors.Blue.Darken2);
-                        t.Cell().Padding(3).Text("TOTAL (IVA incluido):").Bold();
+                        t.Cell().Padding(3).Text(T("TOTAL (IVA incluido):")).Bold();
                         t.Cell().Padding(3).AlignRight().Text($"{factura.Total:F2} €").Bold().FontSize(12);
                     });
 
@@ -160,7 +163,7 @@ public class PdfService : IPdfService
                     {
                         col.Item().PaddingTop(12).Border(1).BorderColor(Colors.Grey.Lighten2).Padding(8).Column(c =>
                         {
-                            c.Item().Text("OBSERVACIONES").Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
+                            c.Item().Text(T("OBSERVACIONES")).Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
                             c.Item().Text(factura.Observaciones).FontSize(9);
                         });
                     }
@@ -175,7 +178,7 @@ public class PdfService : IPdfService
                         {
                             r.RelativeItem().Column(c =>
                             {
-                                c.Item().Text("Ver factura digital").FontSize(9).FontColor(Colors.Grey.Darken2);
+                                c.Item().Text(T("Ver factura digital")).FontSize(9).FontColor(Colors.Grey.Darken2);
                                 c.Item().Text(qrUrlF).FontSize(7).FontColor(Colors.Grey.Darken1);
                             });
                             r.ConstantItem(28, Unit.Millimetre).Image(qrPngF);
@@ -226,9 +229,10 @@ public class PdfService : IPdfService
         {
             container.Page(page =>
             {
+                if (Textos.Rtl) page.ContentFromRightToLeft();
                 page.Size(anchoPapelMm, altoFacturaMm, Unit.Millimetre);
                 page.Margin(3, Unit.Millimetre);
-                page.DefaultTextStyle(x => x.FontSize(fs));
+                page.DefaultTextStyle(x => Fuente(x).FontSize(fs));
 
                 page.Content().Column(col =>
                 {
@@ -249,25 +253,25 @@ public class PdfService : IPdfService
 
                     col.Item().PaddingVertical(2).LineHorizontal(0.5f).LineColor(Colors.Black);
 
-                    col.Item().AlignCenter().Text(factura.Anulada ? "FACTURA ANULADA" : "FACTURA").Bold().FontSize(factura.Anulada ? fsBig : fsMed);
+                    col.Item().AlignCenter().Text(factura.Anulada ? T("FACTURA ANULADA") : T("FACTURA")).Bold().FontSize(factura.Anulada ? fsBig : fsMed);
                     col.Item().AlignCenter().Text(factura.NumeroFactura).Bold().FontSize(fsBig);
                     col.Item().AlignCenter().Text(factura.FechaEmision.ToString("dd/MM/yyyy")).FontSize(fsTiny);
 
                     if (qrVfT != null)
                     {
-                        col.Item().PaddingTop(2).AlignCenter().Text("QR tributario:").FontSize(fsTiny);
+                        col.Item().PaddingTop(2).AlignCenter().Text(T("QR tributario:")).FontSize(fsTiny);
                         col.Item().AlignCenter().Width(32, Unit.Millimetre).Image(qrVfT);
-                        col.Item().AlignCenter().Text("VERI*FACTU").Bold().FontSize(fsMed);
+                        col.Item().AlignCenter().Text(T("VERI*FACTU")).Bold().FontSize(fsMed);
                     }
 
                     // Cliente
                     if (!string.IsNullOrEmpty(factura.ClienteNombreCompleto))
                     {
                         col.Item().PaddingVertical(2).LineHorizontal(0.5f).LineColor(Colors.Black);
-                        col.Item().Text("CLIENTE").Bold().FontSize(fs);
+                        col.Item().Text(T("CLIENTE")).Bold().FontSize(fs);
                         col.Item().Text(factura.ClienteNombreCompleto).FontSize(fs);
                         if (!string.IsNullOrEmpty(factura.ClienteNif))
-                            col.Item().Text($"NIF: {factura.ClienteNif}").FontSize(fsTiny);
+                            col.Item().Text(T($"NIF: {factura.ClienteNif}")).FontSize(fsTiny);
                     }
 
                     col.Item().PaddingVertical(2).LineHorizontal(0.5f).LineColor(Colors.Black);
@@ -294,25 +298,25 @@ public class PdfService : IPdfService
                     // Desglose fiscal
                     col.Item().Row(r =>
                     {
-                        r.RelativeItem().Text("Base imponible:").FontSize(fsTiny);
+                        r.RelativeItem().Text(T("Base imponible:")).FontSize(fsTiny);
                         r.AutoItem().AlignRight().Text($"{factura.BaseImponible:F2} €").FontSize(fsTiny);
                     });
                     col.Item().Row(r =>
                     {
-                        r.RelativeItem().Text($"IVA {factura.PorcentajeIva:0}%:").FontSize(fsTiny);
+                        r.RelativeItem().Text(T($"IVA {factura.PorcentajeIva:0}%:")).FontSize(fsTiny);
                         r.AutoItem().AlignRight().Text($"{factura.ImporteIva:F2} €").FontSize(fsTiny);
                     });
                     col.Item().PaddingVertical(1).LineHorizontal(0.5f).LineColor(Colors.Black);
                     col.Item().Row(r =>
                     {
-                        r.RelativeItem().Text("TOTAL (IVA incl.):").Bold().FontSize(fsMed);
+                        r.RelativeItem().Text(T("TOTAL (IVA incl.):")).Bold().FontSize(fsMed);
                         r.AutoItem().AlignRight().Text($"{factura.Total:F2} €").Bold().FontSize(fsMed);
                     });
 
                     if (!string.IsNullOrWhiteSpace(factura.Observaciones))
                     {
                         col.Item().PaddingVertical(2).LineHorizontal(0.5f).LineColor(Colors.Black);
-                        col.Item().Text("OBSERVACIONES").Bold().FontSize(fsTiny);
+                        col.Item().Text(T("OBSERVACIONES")).Bold().FontSize(fsTiny);
                         col.Item().Text(factura.Observaciones).FontSize(fsTiny);
                     }
 
@@ -322,7 +326,7 @@ public class PdfService : IPdfService
                         var qrUrlFT = $"{urlPubFact}/api/facturas/{factura.Id}/pdf?t={_enlaces.Crear(EnlacesPublicos.Factura, factura.Id)}";
                         var qrPngFT = GenerarQrPng(qrUrlFT, 120);
                         col.Item().PaddingTop(4).AlignCenter().Width(22, Unit.Millimetre).Image(qrPngFT);
-                        col.Item().AlignCenter().Text("Ver factura digital").FontSize(fsTiny);
+                        col.Item().AlignCenter().Text(T("Ver factura digital")).FontSize(fsTiny);
                     }
 
                     if (!string.IsNullOrEmpty(pie))
@@ -350,9 +354,10 @@ public class PdfService : IPdfService
         {
             container.Page(page =>
             {
+                if (Textos.Rtl) page.ContentFromRightToLeft();
                 page.Size(90, 55, Unit.Millimetre);
                 page.Margin(2.5f, Unit.Millimetre);   // 2.5 mm → área útil 85×50 mm
-                page.DefaultTextStyle(x => x.Bold());
+                page.DefaultTextStyle(x => Fuente(x).Bold());
 
                 page.Content().Column(col =>
                 {
@@ -390,6 +395,7 @@ public class PdfService : IPdfService
     public async Task<byte[]> GenerarOrdenReparacionPdfAsync(ReparacionDto rep, string? formatoOverride = null)
     {
         var config    = await GetConfigAsync();
+        Textos.Usar(config);   // textos y formato en el idioma de la empresa
         var formato   = formatoOverride ?? config.GetValueOrDefault("ticket_formato", "a4");
         var clausRep  = config.GetValueOrDefault("ticket_clausula_reparacion", "");
         var clausRec  = config.GetValueOrDefault("ticket_clausula_recogida",   "");
@@ -414,13 +420,14 @@ public class PdfService : IPdfService
         {
             container.Page(page =>
             {
+                if (Textos.Rtl) page.ContentFromRightToLeft();
                 page.Size(PageSizes.A4);
                 page.Margin(1.5f, Unit.Centimetre);
-                page.DefaultTextStyle(x => x.FontSize(10));
+                page.DefaultTextStyle(x => Fuente(x).FontSize(10));
 
                 page.Content().Column(col =>
                 {
-                    CabeceraPagina(col, config, "ORDEN DE REPARACIÓN",
+                    CabeceraPagina(col, config, T("ORDEN DE REPARACIÓN"),
                         rep.NumeroOrden,
                         rep.FechaRecepcion.ToString("dd/MM/yyyy"),
                         logo);
@@ -428,10 +435,10 @@ public class PdfService : IPdfService
                     // Cliente
                     col.Item().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(8).Column(c =>
                     {
-                        c.Item().Text("CLIENTE").Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
+                        c.Item().Text(T("CLIENTE")).Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
                         c.Item().Text(rep.ClienteNombreCompleto ?? "").Bold();
                         if (!string.IsNullOrEmpty(rep.ClienteTelefono))
-                            c.Item().Text($"Tel: {rep.ClienteTelefono}").FontSize(9);
+                            c.Item().Text(T($"Tel: {rep.ClienteTelefono}")).FontSize(9);
                         if (!string.IsNullOrEmpty(rep.ClienteEmail))
                             c.Item().Text(rep.ClienteEmail).FontSize(9);
                     });
@@ -441,25 +448,25 @@ public class PdfService : IPdfService
                     // Dispositivo
                     col.Item().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(8).Column(c =>
                     {
-                        c.Item().Text("DISPOSITIVO").Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
+                        c.Item().Text(T("DISPOSITIVO")).Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
                         c.Item().Row(r =>
                         {
                             r.RelativeItem().Column(ci =>
                             {
-                                ci.Item().Text($"Tipo: {rep.Dispositivo}");
+                                ci.Item().Text(T($"Tipo: {rep.Dispositivo}"));
                                 if (!string.IsNullOrEmpty(rep.Marca) || !string.IsNullOrEmpty(rep.Modelo))
-                                    ci.Item().Text($"Marca/Modelo: {rep.Marca} {rep.Modelo}".Trim());
+                                    ci.Item().Text(T($"Marca/Modelo: {rep.Marca} {rep.Modelo}").Trim());
                                 if (!string.IsNullOrEmpty(rep.Imei))
-                                    ci.Item().Text($"IMEI/S/N: {rep.Imei}");
+                                    ci.Item().Text(T($"IMEI/S/N: {rep.Imei}"));
                             });
                             r.RelativeItem().Column(ci =>
                             {
-                                ci.Item().AlignRight().Text($"Estado: {EstadoLabel(rep.Estado)}").Bold();
-                                ci.Item().AlignRight().Text($"Prioridad: {rep.Prioridad}");
+                                ci.Item().AlignRight().Text(T($"Estado: {EstadoLabel(rep.Estado)}")).Bold();
+                                ci.Item().AlignRight().Text(T($"Prioridad: {PrioridadLabel(rep.Prioridad)}"));
                                 if (!string.IsNullOrEmpty(rep.TecnicoAsignado))
-                                    ci.Item().AlignRight().Text($"Técnico: {rep.TecnicoAsignado}");
+                                    ci.Item().AlignRight().Text(T($"Técnico: {rep.TecnicoAsignado}"));
                                 if (rep.FechaEstimadaEntrega.HasValue)
-                                    ci.Item().AlignRight().Text($"Entrega est.: {rep.FechaEstimadaEntrega:dd/MM/yyyy}");
+                                    ci.Item().AlignRight().Text(T($"Entrega est.: {rep.FechaEstimadaEntrega:dd/MM/yyyy}"));
                             });
                         });
                     });
@@ -471,25 +478,25 @@ public class PdfService : IPdfService
                         col.Item().PaddingTop(10);
                         col.Item().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(8).Column(c =>
                         {
-                            c.Item().Text("ESTADO DEL EQUIPO A LA ENTRADA").Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
+                            c.Item().Text(T("ESTADO DEL EQUIPO A LA ENTRADA")).Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
                             c.Item().PaddingTop(3).Row(r =>
                             {
                                 r.RelativeItem(3).Column(ci =>
                                 {
-                                    ci.Item().Text("Comprobaciones").Bold().FontSize(8);
+                                    ci.Item().Text(T("Comprobaciones")).Bold().FontSize(8);
                                     foreach (var linea in LineasChecklist(ee))
                                         ci.Item().Text(linea).FontSize(8);
                                     if (ee.Checklist.Count == 0)
-                                        ci.Item().Text("No realizadas").FontSize(8).FontColor(Colors.Grey.Darken1);
+                                        ci.Item().Text(T("No realizadas")).FontSize(8).FontColor(Colors.Grey.Darken1);
                                 });
                                 r.RelativeItem(2).PaddingLeft(6).Column(ci =>
                                 {
-                                    ci.Item().Text("Daños previos").Bold().FontSize(8);
+                                    ci.Item().Text(T("Daños previos")).Bold().FontSize(8);
                                     ci.Item().Text(TextoDanos(ee)).FontSize(8);
                                 });
                                 r.RelativeItem(2).PaddingLeft(6).Column(ci =>
                                 {
-                                    ci.Item().Text("Accesorios entregados").Bold().FontSize(8);
+                                    ci.Item().Text(T("Accesorios entregados")).Bold().FontSize(8);
                                     ci.Item().Text(TextoAccesorios(ee)).FontSize(8);
                                 });
                             });
@@ -501,11 +508,11 @@ public class PdfService : IPdfService
                     // Descripción falla
                     col.Item().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(8).Column(c =>
                     {
-                        c.Item().Text("DESCRIPCIÓN DE LA FALLA").Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
+                        c.Item().Text(T("DESCRIPCIÓN DE LA FALLA")).Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
                         c.Item().Text(rep.DescripcionFalla);
                         if (!string.IsNullOrEmpty(rep.ObservacionesTecnico))
                         {
-                            c.Item().PaddingTop(4).Text("OBSERVACIONES DEL TÉCNICO")
+                            c.Item().PaddingTop(4).Text(T("OBSERVACIONES DEL TÉCNICO"))
                              .Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
                             c.Item().Text(rep.ObservacionesTecnico);
                         }
@@ -527,10 +534,10 @@ public class PdfService : IPdfService
                                 static IContainer H(IContainer c) =>
                                     c.Background(Colors.Blue.Darken2).Padding(5)
                                      .DefaultTextStyle(t => t.FontColor(Colors.White).Bold().FontSize(9));
-                                header.Cell().Element(H).Text("Repuesto / Servicio");
-                                header.Cell().Element(H).AlignCenter().Text("Cant.");
-                                header.Cell().Element(H).AlignRight().Text("Precio unit.");
-                                header.Cell().Element(H).AlignRight().Text("Subtotal");
+                                header.Cell().Element(H).Text(T("Repuesto / Servicio"));
+                                header.Cell().Element(H).AlignCenter().Text(T("Cant."));
+                                header.Cell().Element(H).AlignRight().Text(T("Precio unit."));
+                                header.Cell().Element(H).AlignRight().Text(T("Subtotal"));
                             });
                             bool par = false;
                             foreach (var d in rep.Detalles)
@@ -550,13 +557,13 @@ public class PdfService : IPdfService
                             t.ColumnsDefinition(c => { c.RelativeColumn(3); c.RelativeColumn(2); });
                             if (rep.BaseImponible.HasValue)
                             {
-                                t.Cell().Padding(3).Text("Base imponible:");
+                                t.Cell().Padding(3).Text(T("Base imponible:"));
                                 t.Cell().Padding(3).AlignRight().Text($"{rep.BaseImponible:F2} €");
-                                t.Cell().Padding(3).Text($"IVA ({rep.PorcentajeIva:0}%):");
+                                t.Cell().Padding(3).Text(T($"IVA ({rep.PorcentajeIva:0}%):"));
                                 t.Cell().Padding(3).AlignRight().Text($"{rep.ImporteIva:F2} €");
                                 t.Cell().ColumnSpan(2).LineHorizontal(1).LineColor(Colors.Blue.Darken2);
                             }
-                            t.Cell().Padding(3).Text("TOTAL:").Bold();
+                            t.Cell().Padding(3).Text(T("TOTAL:")).Bold();
                             t.Cell().Padding(3).AlignRight().Text($"{rep.Total:F2} €").Bold();
                         });
                     }
@@ -567,7 +574,7 @@ public class PdfService : IPdfService
                         col.Item().PaddingTop(10).AlignRight().Width(220).Table(t =>
                         {
                             t.ColumnsDefinition(c => { c.RelativeColumn(3); c.RelativeColumn(2); });
-                            t.Cell().Padding(3).Text("Precio estimado:").Bold();
+                            t.Cell().Padding(3).Text(T("Precio estimado:")).Bold();
                             t.Cell().Padding(3).AlignRight().Text($"{rep.PrecioEstimado:F2} €").Bold();
                         });
                     }
@@ -578,13 +585,13 @@ public class PdfService : IPdfService
                         r.RelativeItem().Column(c =>
                         {
                             c.Item().LineHorizontal(0.5f).LineColor(Colors.Grey.Lighten1);
-                            c.Item().AlignCenter().Text("Firma del cliente").FontSize(9).FontColor(Colors.Grey.Darken1);
+                            c.Item().AlignCenter().Text(T("Firma del cliente")).FontSize(9).FontColor(Colors.Grey.Darken1);
                         });
                         r.ConstantItem(60);
                         r.RelativeItem().Column(c =>
                         {
                             c.Item().LineHorizontal(0.5f).LineColor(Colors.Grey.Lighten1);
-                            c.Item().AlignCenter().Text("Firma del técnico").FontSize(9).FontColor(Colors.Grey.Darken1);
+                            c.Item().AlignCenter().Text(T("Firma del técnico")).FontSize(9).FontColor(Colors.Grey.Darken1);
                         });
                     });
 
@@ -593,7 +600,7 @@ public class PdfService : IPdfService
                     {
                         col.Item().PaddingTop(12).Column(c =>
                         {
-                            c.Item().Text("CLÁUSULA DE REPARACIÓN").Bold().FontSize(8).FontColor(Colors.Grey.Darken2);
+                            c.Item().Text(T("CLÁUSULA DE REPARACIÓN")).Bold().FontSize(8).FontColor(Colors.Grey.Darken2);
                             c.Item().PaddingTop(2).Text(clausRep).FontSize(8).FontColor(Colors.Grey.Darken1).Italic();
                         });
                     }
@@ -601,7 +608,7 @@ public class PdfService : IPdfService
                     {
                         col.Item().PaddingTop(8).Column(c =>
                         {
-                            c.Item().Text("CONDICIONES DE RECOGIDA").Bold().FontSize(8).FontColor(Colors.Grey.Darken2);
+                            c.Item().Text(T("CONDICIONES DE RECOGIDA")).Bold().FontSize(8).FontColor(Colors.Grey.Darken2);
                             c.Item().PaddingTop(2).Text(clausRec).FontSize(8).FontColor(Colors.Grey.Darken1).Italic();
                         });
                     }
@@ -667,9 +674,10 @@ public class PdfService : IPdfService
         {
             container.Page(page =>
             {
+                if (Textos.Rtl) page.ContentFromRightToLeft();
                 page.Size(anchoPapelMm, altoRepMm, Unit.Millimetre);
                 page.Margin(3, Unit.Millimetre);
-                page.DefaultTextStyle(x => x.FontSize(fs));
+                page.DefaultTextStyle(x => Fuente(x).FontSize(fs));
 
                 page.Content().Column(col =>
                 {
@@ -689,46 +697,46 @@ public class PdfService : IPdfService
                         col.Item().AlignCenter().Text(empresaEmail).FontSize(fsTiny);
 
                     col.Item().PaddingVertical(2).LineHorizontal(0.5f).LineColor(Colors.Black);
-                    col.Item().AlignCenter().Text("ORDEN DE REPARACIÓN").Bold().FontSize(fsMed);
+                    col.Item().AlignCenter().Text(T("ORDEN DE REPARACIÓN")).Bold().FontSize(fsMed);
                     col.Item().AlignCenter().Text(rep.NumeroOrden).Bold().FontSize(fsBig);
                     col.Item().AlignCenter().Text(rep.FechaRecepcion.ToString("dd/MM/yyyy  HH:mm")).FontSize(fsTiny);
 
                     col.Item().PaddingVertical(2).LineHorizontal(0.5f).LineColor(Colors.Black);
-                    col.Item().Text("CLIENTE").Bold().FontSize(fs);
+                    col.Item().Text(T("CLIENTE")).Bold().FontSize(fs);
                     col.Item().Text(rep.ClienteNombreCompleto ?? "").FontSize(fs);
                     if (!string.IsNullOrEmpty(rep.ClienteTelefono))
-                        col.Item().Text($"Tel: {rep.ClienteTelefono}").FontSize(fsTiny).FontColor(Colors.Grey.Darken1);
+                        col.Item().Text(T($"Tel: {rep.ClienteTelefono}")).FontSize(fsTiny).FontColor(Colors.Grey.Darken1);
                     if (!string.IsNullOrEmpty(rep.ClienteEmail))
                         col.Item().Text(rep.ClienteEmail).FontSize(fsTiny).FontColor(Colors.Grey.Darken1);
 
                     col.Item().PaddingVertical(2).LineHorizontal(0.5f).LineColor(Colors.Black);
-                    col.Item().Text("DISPOSITIVO").Bold().FontSize(fs);
+                    col.Item().Text(T("DISPOSITIVO")).Bold().FontSize(fs);
                     col.Item().Text($"{rep.Dispositivo} {rep.Marca} {rep.Modelo}".Trim()).FontSize(fs);
                     if (!string.IsNullOrEmpty(rep.Imei))
-                        col.Item().Text($"IMEI/S/N: {rep.Imei}").FontSize(fsTiny);
-                    col.Item().Text($"Estado: {EstadoLabel(rep.Estado)}  |  Prio: {rep.Prioridad}").FontSize(fsTiny);
+                        col.Item().Text(T($"IMEI/S/N: {rep.Imei}")).FontSize(fsTiny);
+                    col.Item().Text(T($"Estado: {EstadoLabel(rep.Estado)}  |  Prio: {PrioridadLabel(rep.Prioridad)}")).FontSize(fsTiny);
                     if (!string.IsNullOrEmpty(rep.TecnicoAsignado))
-                        col.Item().Text($"Técnico: {rep.TecnicoAsignado}").FontSize(fsTiny);
+                        col.Item().Text(T($"Técnico: {rep.TecnicoAsignado}")).FontSize(fsTiny);
                     if (rep.FechaEstimadaEntrega.HasValue)
-                        col.Item().Text($"Entrega est.: {rep.FechaEstimadaEntrega:dd/MM/yyyy}").FontSize(fsTiny);
+                        col.Item().Text(T($"Entrega est.: {rep.FechaEstimadaEntrega:dd/MM/yyyy}")).FontSize(fsTiny);
 
                     if (!rep.EstadoEntrada.EstaVacio)
                     {
                         var ee = rep.EstadoEntrada;
                         col.Item().PaddingVertical(2).LineHorizontal(0.5f).LineColor(Colors.Black);
-                        col.Item().Text("ESTADO A LA ENTRADA").Bold().FontSize(fs);
+                        col.Item().Text(T("ESTADO A LA ENTRADA")).Bold().FontSize(fs);
                         foreach (var linea in LineasChecklist(ee))
                             col.Item().Text(linea).FontSize(fsTiny);
-                        col.Item().Text($"Daños: {TextoDanos(ee)}").FontSize(fsTiny);
-                        col.Item().Text($"Accesorios: {TextoAccesorios(ee)}").FontSize(fsTiny);
+                        col.Item().Text(T($"Daños: {TextoDanos(ee)}")).FontSize(fsTiny);
+                        col.Item().Text(T($"Accesorios: {TextoAccesorios(ee)}")).FontSize(fsTiny);
                     }
 
                     col.Item().PaddingVertical(2).LineHorizontal(0.5f).LineColor(Colors.Black);
-                    col.Item().Text("DESCRIPCIÓN").Bold().FontSize(fs);
+                    col.Item().Text(T("DESCRIPCIÓN")).Bold().FontSize(fs);
                     col.Item().Text(rep.DescripcionFalla).FontSize(fs);
                     if (!string.IsNullOrEmpty(rep.ObservacionesTecnico))
                     {
-                        col.Item().PaddingTop(2).Text("OBS. TÉCNICO").Bold().FontSize(fsTiny);
+                        col.Item().PaddingTop(2).Text(T("OBS. TÉCNICO")).Bold().FontSize(fsTiny);
                         col.Item().Text(rep.ObservacionesTecnico).FontSize(fsTiny);
                     }
 
@@ -736,7 +744,7 @@ public class PdfService : IPdfService
                     if (rep.Detalles.Any())
                     {
                         col.Item().PaddingVertical(2).LineHorizontal(0.5f).LineColor(Colors.Black);
-                        col.Item().Text("REPUESTOS / SERVICIOS").Bold().FontSize(fs);
+                        col.Item().Text(T("REPUESTOS / SERVICIOS")).Bold().FontSize(fs);
                         foreach (var d in rep.Detalles)
                         {
                             col.Item().Row(r =>
@@ -750,18 +758,18 @@ public class PdfService : IPdfService
                         {
                             col.Item().Row(r =>
                             {
-                                r.RelativeItem().Text("Base:").FontSize(fsTiny);
+                                r.RelativeItem().Text(T("Base:")).FontSize(fsTiny);
                                 r.AutoItem().AlignRight().Text($"{rep.BaseImponible:F2} €").FontSize(fsTiny);
                             });
                             col.Item().Row(r =>
                             {
-                                r.RelativeItem().Text($"IVA {rep.PorcentajeIva:0}%:").FontSize(fsTiny);
+                                r.RelativeItem().Text(T($"IVA {rep.PorcentajeIva:0}%:")).FontSize(fsTiny);
                                 r.AutoItem().AlignRight().Text($"{rep.ImporteIva:F2} €").FontSize(fsTiny);
                             });
                         }
                         col.Item().Row(r =>
                         {
-                            r.RelativeItem().Text("TOTAL:").Bold().FontSize(fsMed);
+                            r.RelativeItem().Text(T("TOTAL:")).Bold().FontSize(fsMed);
                             r.AutoItem().AlignRight().Text($"{rep.Total:F2} €").Bold().FontSize(fsMed);
                         });
                     }
@@ -772,7 +780,7 @@ public class PdfService : IPdfService
                         col.Item().PaddingVertical(2).LineHorizontal(0.5f).LineColor(Colors.Black);
                         col.Item().Row(r =>
                         {
-                            r.RelativeItem().Text("PRESUPUESTO:").Bold().FontSize(fsMed);
+                            r.RelativeItem().Text(T("PRESUPUESTO:")).Bold().FontSize(fsMed);
                             r.AutoItem().AlignRight().Text($"{rep.PrecioEstimado:F2} €").Bold().FontSize(fsMed);
                         });
                     }
@@ -783,13 +791,13 @@ public class PdfService : IPdfService
                         r.RelativeItem().Column(c =>
                         {
                             c.Item().LineHorizontal(0.5f).LineColor(Colors.Grey.Lighten1);
-                            c.Item().AlignCenter().Text("Firma cliente").FontSize(fsTiny).FontColor(Colors.Grey.Darken1);
+                            c.Item().AlignCenter().Text(T("Firma cliente")).FontSize(fsTiny).FontColor(Colors.Grey.Darken1);
                         });
                         r.ConstantItem(5, Unit.Millimetre);
                         r.RelativeItem().Column(c =>
                         {
                             c.Item().LineHorizontal(0.5f).LineColor(Colors.Grey.Lighten1);
-                            c.Item().AlignCenter().Text("Firma técnico").FontSize(fsTiny).FontColor(Colors.Grey.Darken1);
+                            c.Item().AlignCenter().Text(T("Firma técnico")).FontSize(fsTiny).FontColor(Colors.Grey.Darken1);
                         });
                     });
 
@@ -828,6 +836,7 @@ public class PdfService : IPdfService
     public async Task<byte[]> GenerarTicketVentaPdfAsync(VentaDto venta, string? formatoOverride = null)
     {
         var config  = await GetConfigAsync();
+        Textos.Usar(config);   // textos y formato en el idioma de la empresa
         var formato = formatoOverride ?? config.GetValueOrDefault("ticket_formato", "a4");
         var pie     = config.GetValueOrDefault("factura_pie_texto", "");
         var logo    = await GetLogoAsync(config);
@@ -847,32 +856,33 @@ public class PdfService : IPdfService
         {
             container.Page(page =>
             {
+                if (Textos.Rtl) page.ContentFromRightToLeft();
                 page.Size(PageSizes.A4);
                 page.Margin(1.5f, Unit.Centimetre);
-                page.DefaultTextStyle(x => x.FontSize(10));
+                page.DefaultTextStyle(x => Fuente(x).FontSize(10));
 
                 page.Content().Column(col =>
                 {
-                    CabeceraPagina(col, config, "TICKET DE VENTA",
+                    CabeceraPagina(col, config, T("TICKET DE VENTA"),
                         venta.NumeroVenta,
                         venta.Fecha.ToString("dd/MM/yyyy HH:mm"),
                         logo);
 
                     col.Item().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(8).Column(c =>
                     {
-                        c.Item().Text("CLIENTE").Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
+                        c.Item().Text(T("CLIENTE")).Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
                         c.Item().Text(venta.ClienteNombreCompleto ?? "").Bold();
                         if (!string.IsNullOrEmpty(venta.ClienteNif))
-                            c.Item().Text($"NIF: {venta.ClienteNif}").FontSize(9);
+                            c.Item().Text(T($"NIF: {venta.ClienteNif}")).FontSize(9);
                         if (!string.IsNullOrEmpty(venta.ClienteEmail))
                             c.Item().Text(venta.ClienteEmail).FontSize(9);
                     });
 
                     col.Item().PaddingTop(4).Row(r =>
                     {
-                        r.RelativeItem().Text($"Método de pago: {venta.MetodoPago ?? "—"}").FontSize(9);
+                        r.RelativeItem().Text(T($"Método de pago: {venta.MetodoPago ?? "—"}")).FontSize(9);
                         if (!string.IsNullOrEmpty(venta.NumeroFactura))
-                            r.RelativeItem().AlignRight().Text($"Factura: {venta.NumeroFactura}").FontSize(9);
+                            r.RelativeItem().AlignRight().Text(T($"Factura: {venta.NumeroFactura}")).FontSize(9);
                     });
 
                     col.Item().PaddingTop(10);
@@ -888,10 +898,10 @@ public class PdfService : IPdfService
                             static IContainer H(IContainer c) =>
                                 c.Background(Colors.Blue.Darken2).Padding(5)
                                  .DefaultTextStyle(t => t.FontColor(Colors.White).Bold().FontSize(9));
-                            header.Cell().Element(H).Text("Descripción");
-                            header.Cell().Element(H).AlignCenter().Text("Cant.");
-                            header.Cell().Element(H).AlignRight().Text("Precio unit.");
-                            header.Cell().Element(H).AlignRight().Text("Subtotal");
+                            header.Cell().Element(H).Text(T("Descripción"));
+                            header.Cell().Element(H).AlignCenter().Text(T("Cant."));
+                            header.Cell().Element(H).AlignRight().Text(T("Precio unit."));
+                            header.Cell().Element(H).AlignRight().Text(T("Subtotal"));
                         });
                         bool par = false;
                         foreach (var d in venta.Detalles)
@@ -911,21 +921,21 @@ public class PdfService : IPdfService
                         t.ColumnsDefinition(c => { c.RelativeColumn(3); c.RelativeColumn(2); });
                         if (venta.Descuento > 0)
                         {
-                            t.Cell().Padding(3).Text("Descuento:");
+                            t.Cell().Padding(3).Text(T("Descuento:"));
                             t.Cell().Padding(3).AlignRight().Text($"-{venta.Descuento:F2} €");
                         }
-                        t.Cell().Padding(3).Text("Base imponible:");
+                        t.Cell().Padding(3).Text(T("Base imponible:"));
                         t.Cell().Padding(3).AlignRight().Text($"{venta.BaseImponible:F2} €");
-                        t.Cell().Padding(3).Text($"IVA ({venta.PorcentajeIva:0}%):");
+                        t.Cell().Padding(3).Text(T($"IVA ({venta.PorcentajeIva:0}%):"));
                         t.Cell().Padding(3).AlignRight().Text($"{venta.ImporteIva:F2} €");
                         t.Cell().ColumnSpan(2).LineHorizontal(1).LineColor(Colors.Blue.Darken2);
-                        t.Cell().Padding(3).Text("TOTAL:").Bold();
+                        t.Cell().Padding(3).Text(T("TOTAL:")).Bold();
                         t.Cell().Padding(3).AlignRight().Text($"{venta.Total:F2} €").Bold();
                     });
 
                     if (!string.IsNullOrEmpty(venta.Observaciones))
                     {
-                        col.Item().PaddingTop(10).Text($"Observaciones: {venta.Observaciones}")
+                        col.Item().PaddingTop(10).Text(T($"Observaciones: {venta.Observaciones}"))
                             .FontSize(9).FontColor(Colors.Grey.Darken1).Italic();
                     }
 
@@ -939,7 +949,7 @@ public class PdfService : IPdfService
                         {
                             r.RelativeItem().Column(c =>
                             {
-                                c.Item().Text("Ver ticket digital").FontSize(9).FontColor(Colors.Grey.Darken2);
+                                c.Item().Text(T("Ver ticket digital")).FontSize(9).FontColor(Colors.Grey.Darken2);
                                 c.Item().Text(qrUrlV).FontSize(7).FontColor(Colors.Grey.Darken1);
                             });
                             r.ConstantItem(28, Unit.Millimetre).Image(qrPngV);
@@ -988,9 +998,10 @@ public class PdfService : IPdfService
         {
             container.Page(page =>
             {
+                if (Textos.Rtl) page.ContentFromRightToLeft();
                 page.Size(anchoPapelMm, altoVentaMm, Unit.Millimetre);
                 page.Margin(3, Unit.Millimetre);
-                page.DefaultTextStyle(x => x.FontSize(fs));
+                page.DefaultTextStyle(x => Fuente(x).FontSize(fs));
 
                 page.Content().Column(col =>
                 {
@@ -1009,17 +1020,17 @@ public class PdfService : IPdfService
                         col.Item().AlignCenter().Text(empresaEmail).FontSize(fsTiny);
 
                     col.Item().PaddingVertical(2).LineHorizontal(0.5f).LineColor(Colors.Black);
-                    col.Item().AlignCenter().Text("TICKET DE VENTA").Bold().FontSize(fsMed);
+                    col.Item().AlignCenter().Text(T("TICKET DE VENTA")).Bold().FontSize(fsMed);
                     col.Item().AlignCenter().Text(venta.NumeroVenta).Bold().FontSize(fsBig);
                     col.Item().AlignCenter().Text(venta.Fecha.ToString("dd/MM/yyyy  HH:mm")).FontSize(fsTiny);
 
                     if (!string.IsNullOrEmpty(venta.ClienteNombreCompleto))
                     {
                         col.Item().PaddingVertical(2).LineHorizontal(0.5f).LineColor(Colors.Black);
-                        col.Item().Text("CLIENTE").Bold().FontSize(fs);
+                        col.Item().Text(T("CLIENTE")).Bold().FontSize(fs);
                         col.Item().Text(venta.ClienteNombreCompleto).FontSize(fs);
                         if (!string.IsNullOrEmpty(venta.ClienteNif))
-                            col.Item().Text($"NIF: {venta.ClienteNif}").FontSize(fsTiny);
+                            col.Item().Text(T($"NIF: {venta.ClienteNif}")).FontSize(fsTiny);
                     }
 
                     col.Item().PaddingVertical(2).LineHorizontal(0.5f).LineColor(Colors.Black);
@@ -1039,30 +1050,30 @@ public class PdfService : IPdfService
                     if (venta.Descuento > 0)
                         col.Item().Row(r =>
                         {
-                            r.RelativeItem().Text("Descuento:").FontSize(fsTiny);
+                            r.RelativeItem().Text(T("Descuento:")).FontSize(fsTiny);
                             r.AutoItem().AlignRight().Text($"-{venta.Descuento:F2} €").FontSize(fsTiny);
                         });
                     col.Item().Row(r =>
                     {
-                        r.RelativeItem().Text("Base imponible:").FontSize(fsTiny);
+                        r.RelativeItem().Text(T("Base imponible:")).FontSize(fsTiny);
                         r.AutoItem().AlignRight().Text($"{venta.BaseImponible:F2} €").FontSize(fsTiny);
                     });
                     col.Item().Row(r =>
                     {
-                        r.RelativeItem().Text($"IVA {venta.PorcentajeIva:0}%:").FontSize(fsTiny);
+                        r.RelativeItem().Text(T($"IVA {venta.PorcentajeIva:0}%:")).FontSize(fsTiny);
                         r.AutoItem().AlignRight().Text($"{venta.ImporteIva:F2} €").FontSize(fsTiny);
                     });
                     col.Item().PaddingVertical(1).LineHorizontal(0.5f).LineColor(Colors.Black);
                     col.Item().Row(r =>
                     {
-                        r.RelativeItem().Text("TOTAL:").Bold().FontSize(fsMed);
+                        r.RelativeItem().Text(T("TOTAL:")).Bold().FontSize(fsMed);
                         r.AutoItem().AlignRight().Text($"{venta.Total:F2} €").Bold().FontSize(fsMed);
                     });
 
                     if (!string.IsNullOrEmpty(venta.MetodoPago))
-                        col.Item().Text($"Pago: {venta.MetodoPago}").FontSize(fsTiny);
+                        col.Item().Text(T($"Pago: {venta.MetodoPago}")).FontSize(fsTiny);
                     if (!string.IsNullOrEmpty(venta.NumeroFactura))
-                        col.Item().Text($"Factura: {venta.NumeroFactura}").FontSize(fsTiny);
+                        col.Item().Text(T($"Factura: {venta.NumeroFactura}")).FontSize(fsTiny);
                     if (!string.IsNullOrEmpty(venta.Observaciones))
                     {
                         col.Item().PaddingVertical(2).LineHorizontal(0.5f).LineColor(Colors.Black);
@@ -1075,7 +1086,7 @@ public class PdfService : IPdfService
                         var qrUrlVT = $"{urlPubVenta}/api/ventas/{venta.Id}/pdf?t={_enlaces.Crear(EnlacesPublicos.Venta, venta.Id)}";
                         var qrPngVT = GenerarQrPng(qrUrlVT, 120);
                         col.Item().PaddingTop(4).AlignCenter().Width(22, Unit.Millimetre).Image(qrPngVT);
-                        col.Item().AlignCenter().Text("Ver ticket digital").FontSize(fsTiny);
+                        col.Item().AlignCenter().Text(T("Ver ticket digital")).FontSize(fsTiny);
                     }
 
                     if (!string.IsNullOrEmpty(pie))
@@ -1095,6 +1106,7 @@ public class PdfService : IPdfService
     public async Task<byte[]> GenerarOrdenCompraPdfAsync(CompraDto compra)
     {
         var config = await GetConfigAsync();
+        Textos.Usar(config);   // textos y formato en el idioma de la empresa
         var pie    = config.GetValueOrDefault("factura_pie_texto", "");
         var logo   = await GetLogoAsync(config);
 
@@ -1102,26 +1114,27 @@ public class PdfService : IPdfService
         {
             container.Page(page =>
             {
+                if (Textos.Rtl) page.ContentFromRightToLeft();
                 page.Size(PageSizes.A4);
                 page.Margin(1.5f, Unit.Centimetre);
-                page.DefaultTextStyle(x => x.FontSize(10));
+                page.DefaultTextStyle(x => Fuente(x).FontSize(10));
 
                 page.Content().Column(col =>
                 {
-                    CabeceraPagina(col, config, "ORDEN DE COMPRA",
+                    CabeceraPagina(col, config, T("ORDEN DE COMPRA"),
                         compra.NumeroCompra,
                         compra.Fecha.ToString("dd/MM/yyyy"),
                         logo);
 
                     col.Item().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(8).Column(c =>
                     {
-                        c.Item().Text("PROVEEDOR").Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
+                        c.Item().Text(T("PROVEEDOR")).Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
                         c.Item().Text(compra.ProveedorNombre ?? "").Bold();
                     });
 
                     if (!string.IsNullOrEmpty(compra.Observaciones))
                     {
-                        col.Item().PaddingTop(4).Text($"Observaciones: {compra.Observaciones}")
+                        col.Item().PaddingTop(4).Text(T($"Observaciones: {compra.Observaciones}"))
                             .FontSize(9).FontColor(Colors.Grey.Darken1).Italic();
                     }
 
@@ -1138,10 +1151,10 @@ public class PdfService : IPdfService
                             static IContainer H(IContainer c) =>
                                 c.Background(Colors.Blue.Darken2).Padding(5)
                                  .DefaultTextStyle(t => t.FontColor(Colors.White).Bold().FontSize(9));
-                            header.Cell().Element(H).Text("Producto");
-                            header.Cell().Element(H).AlignCenter().Text("Cant.");
-                            header.Cell().Element(H).AlignRight().Text("Costo unit.");
-                            header.Cell().Element(H).AlignRight().Text("Subtotal");
+                            header.Cell().Element(H).Text(T("Producto"));
+                            header.Cell().Element(H).AlignCenter().Text(T("Cant."));
+                            header.Cell().Element(H).AlignRight().Text(T("Costo unit."));
+                            header.Cell().Element(H).AlignRight().Text(T("Subtotal"));
                         });
                         bool par = false;
                         foreach (var d in compra.Detalles)
@@ -1160,7 +1173,7 @@ public class PdfService : IPdfService
                     {
                         t.ColumnsDefinition(c => { c.RelativeColumn(3); c.RelativeColumn(2); });
                         t.Cell().ColumnSpan(2).LineHorizontal(1).LineColor(Colors.Blue.Darken2);
-                        t.Cell().Padding(3).Text("TOTAL:").Bold();
+                        t.Cell().Padding(3).Text(T("TOTAL:")).Bold();
                         t.Cell().Padding(3).AlignRight().Text($"{compra.Total:F2} €").Bold();
                     });
 
@@ -1213,13 +1226,13 @@ public class PdfService : IPdfService
             {
                 c.Item().Text(empresaNombre).Bold().FontSize(18).FontColor(Colors.Blue.Darken2);
                 if (!string.IsNullOrEmpty(empresaCif))
-                    c.Item().Text($"CIF: {empresaCif}").FontSize(9);
+                    c.Item().Text(T($"CIF: {empresaCif}")).FontSize(9);
                 if (!string.IsNullOrEmpty(empresaDirec))
                     c.Item().Text(empresaDirec).FontSize(9);
                 if (!string.IsNullOrEmpty(empresaCp) || !string.IsNullOrEmpty(empresaCiudad))
                     c.Item().Text($"{empresaCp} {empresaCiudad}".Trim()).FontSize(9);
                 if (!string.IsNullOrEmpty(empresaTel))
-                    c.Item().Text($"Tel: {empresaTel}").FontSize(9);
+                    c.Item().Text(T($"Tel: {empresaTel}")).FontSize(9);
                 if (!string.IsNullOrEmpty(empresaEmail))
                     c.Item().Text(empresaEmail).FontSize(9);
             });
@@ -1230,7 +1243,7 @@ public class PdfService : IPdfService
                 c.Item().AlignRight().Text(titulo)
                     .Bold().FontSize(16).FontColor(Colors.Grey.Darken2);
                 c.Item().AlignRight().Text(numero).Bold().FontSize(14);
-                c.Item().AlignRight().Text($"Fecha: {fecha}");
+                c.Item().AlignRight().Text(T($"Fecha: {fecha}"));
             });
         });
 
@@ -1261,16 +1274,16 @@ public class PdfService : IPdfService
     {
         foreach (var (clave, texto) in EstadoEntrada.Pruebas)
             if (e.Checklist.TryGetValue(clave, out var v))
-                yield return $"{texto}: {EstadoEntrada.TextoResultado(clave, v)}";
+                yield return $"{T(texto)}: {T(EstadoEntrada.TextoResultado(clave, v))}";
         if (e.Checklist.TryGetValue(EstadoEntrada.ClaveMojado, out var m))
-            yield return $"¿Mojado?: {EstadoEntrada.TextoResultado(EstadoEntrada.ClaveMojado, m)}";
+            yield return $"{T("¿Mojado?")}: {T(EstadoEntrada.TextoResultado(EstadoEntrada.ClaveMojado, m))}";
     }
 
     private static string TextoDanos(EstadoEntrada e) => ListaConNota(
-        EstadoEntrada.TiposDano.Where(d => e.Danos.Contains(d.Clave)).Select(d => d.Texto), e.DanosNota, "Sin daños visibles");
+        EstadoEntrada.TiposDano.Where(d => e.Danos.Contains(d.Clave)).Select(d => T(d.Texto)), e.DanosNota, T("Sin daños visibles"));
 
     private static string TextoAccesorios(EstadoEntrada e) => ListaConNota(
-        EstadoEntrada.TiposAccesorio.Where(a => e.Accesorios.Contains(a.Clave)).Select(a => a.Texto), e.AccesoriosNota, "Ninguno");
+        EstadoEntrada.TiposAccesorio.Where(a => e.Accesorios.Contains(a.Clave)).Select(a => T(a.Texto)), e.AccesoriosNota, T("Ninguno"));
 
     private static string ListaConNota(IEnumerable<string> items, string? nota, string vacio)
     {
@@ -1313,14 +1326,26 @@ public class PdfService : IPdfService
     private async Task<Dictionary<string, string>> GetConfigAsync() =>
         await _configRepo.GetAllAsync();
 
+    // Lato (la de QuestPDF) y Tajawal para el árabe: cada letra sale de la primera fuente que la tenga
+    private static TextStyle Fuente(TextStyle x) => x.FontFamily(Fonts.Lato, "Tajawal");
+
+    private static string PrioridadLabel(string? p) => (p ?? "").ToLowerInvariant() switch
+    {
+        "baja"    => T("Baja"),
+        "normal"  => T("Normal"),
+        "alta"    => T("Alta"),
+        "urgente" => T("Urgente"),
+        _         => p ?? ""
+    };
+
     private static string EstadoLabel(string e) => e switch
     {
-        "recibido"      => "Recibido",
-        "diagnosticado" => "Diagnosticado",
-        "en_reparacion" => "En reparación",
-        "reparado"      => "Reparado",
-        "entregado"     => "Entregado",
-        "no_reparable"  => "No reparable",
+        "recibido"      => T("Recibido"),
+        "diagnosticado" => T("Diagnosticado"),
+        "en_reparacion" => T("En reparación"),
+        "reparado"      => T("Reparado"),
+        "entregado"     => T("Entregado"),
+        "no_reparable"  => T("No reparable"),
         _               => e
     };
 
@@ -1342,9 +1367,10 @@ public class PdfService : IPdfService
         {
             container.Page(page =>
             {
+                if (Textos.Rtl) page.ContentFromRightToLeft();
                 page.Size(PageSizes.A4);
                 page.Margin(5, Unit.Millimetre);
-                page.DefaultTextStyle(x => x.FontSize(7));
+                page.DefaultTextStyle(x => Fuente(x).FontSize(7));
 
                 int cols = (int)(190f / anchoMm);
                 page.Content().Column(mainCol =>

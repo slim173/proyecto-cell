@@ -7,17 +7,17 @@
 @inject IJSRuntime JS
 @using CellApp.Components.Shared
 
-<PageTitle>Facturas — CellShop</PageTitle>
+<PageTitle>@L["Facturas — CellShop"]</PageTitle>
 
 <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <h4><i class="fas fa-file-invoice me-2 text-primary"></i>Facturas emitidas</h4>
+    <h4><i class="fas fa-file-invoice me-2 text-primary"></i>@L["Facturas emitidas"]</h4>
     <div class="d-flex gap-2 flex-wrap">
         <button class="btn btn-outline-success btn-sm" @onclick="ExportarCsv" disabled="@_exportando">
             @if (_exportando) { <span class="spinner-border spinner-border-sm me-1"></span> }
-            <i class="fas fa-file-csv me-1"></i>Exportar CSV
+            <i class="fas fa-file-csv me-1"></i>@L["Exportar CSV"]
         </button>
         <a href="/facturas/nueva" class="btn btn-primary btn-sm">
-            <i class="fas fa-plus me-1"></i>Nueva factura
+            <i class="fas fa-plus me-1"></i>@L["Nueva factura"]
         </a>
     </div>
 </div>
@@ -30,7 +30,7 @@
             <div class="col-md-3">
                 <div class="input-group input-group-sm">
                     <span class="input-group-text"><i class="fas fa-search"></i></span>
-                    <input class="form-control" placeholder="N°, cliente, NIF..."
+                    <input class="form-control" placeholder="@L["N°, cliente, NIF..."]"
                            @bind="_busqueda" @bind:event="oninput"
                            @onkeyup="ResetPagina" />
                 </div>
@@ -51,23 +51,23 @@
             <div class="col-auto">
                 <div class="btn-group btn-group-sm">
                     <button class="btn @(_periodo=="mes"?"btn-primary":"btn-outline-secondary")"
-                            @onclick='() => SetPeriodo("mes")'>Mes</button>
+                            @onclick='() => SetPeriodo("mes")'>@L["Mes"]</button>
                     <button class="btn @(_periodo=="trimestre"?"btn-primary":"btn-outline-secondary")"
-                            @onclick='() => SetPeriodo("trimestre")'>Trim.</button>
+                            @onclick='() => SetPeriodo("trimestre")'>@L["Trim."]</button>
                     <button class="btn @(_periodo=="anio"?"btn-primary":"btn-outline-secondary")"
-                            @onclick='() => SetPeriodo("anio")'>Año</button>
+                            @onclick='() => SetPeriodo("anio")'>@L["Año"]</button>
                     <button class="btn @(_periodo=="todo"?"btn-primary":"btn-outline-secondary")"
-                            @onclick='() => SetPeriodo("todo")'>Todo</button>
+                            @onclick='() => SetPeriodo("todo")'>@L["Todo"]</button>
                 </div>
             </div>
             <!-- Origen -->
             <div class="col-auto">
                 <select class="form-select form-select-sm" style="width:auto"
                         @bind="_filtroOrigen" @bind:after="ResetPagina">
-                    <option value="todos">Todos los orígenes</option>
-                    <option value="venta">Solo ventas</option>
-                    <option value="reparacion">Solo reparaciones</option>
-                    <option value="manual">Solo manuales</option>
+                    <option value="todos">@L["Todos los orígenes"]</option>
+                    <option value="venta">@L["Solo ventas"]</option>
+                    <option value="reparacion">@L["Solo reparaciones"]</option>
+                    <option value="manual">@L["Solo manuales"]</option>
                 </select>
             </div>
             <!-- Mostrar anuladas -->
@@ -75,19 +75,19 @@
                 <div class="form-check form-switch mb-0">
                     <input class="form-check-input" type="checkbox" id="chkAnuladas"
                            @bind="_mostrarAnuladas" @bind:after="ResetPagina" />
-                    <label class="form-check-label small" for="chkAnuladas">Ver anuladas</label>
+                    <label class="form-check-label small" for="chkAnuladas">@L["Ver anuladas"]</label>
                 </div>
             </div>
             <!-- Formato PDF -->
             <div class="col-auto ms-auto">
                 <div class="d-flex align-items-center gap-2 small">
-                    <span class="text-muted fw-semibold"><i class="fas fa-ruler me-1"></i>PDF:</span>
+                    <span class="text-muted fw-semibold"><i class="fas fa-ruler me-1"></i>@L["PDF:"]</span>
                     @foreach (var (fmt, lbl) in new[] { ("a4", "A4"), ("ticket_80mm", "80 mm"), ("ticket_58mm", "58 mm") })
                     {
                         <div class="form-check mb-0">
                             <input class="form-check-input" type="radio" name="fmtFact" id="fmt_@fmt"
                                    checked="@(_formato == fmt)" @onchange="() => _formato = fmt" />
-                            <label class="form-check-label" for="fmt_@fmt">@lbl</label>
+                            <label class="form-check-label" for="fmt_@fmt">@L.T(lbl)</label>
                         </div>
                     }
                 </div>
@@ -102,8 +102,8 @@
 {
     <div class="alert alert-danger">
         <i class="fas fa-exclamation-circle mt-1"></i>
-        <span class="flex-grow-1">No se han podido cargar las facturas. @_errorCarga</span>
-        <button class="btn btn-sm btn-outline-danger" @onclick="Cargar">Reintentar</button>
+        <span class="flex-grow-1">@L.F("No se han podido cargar las facturas. {0}", _errorCarga)</span>
+        <button class="btn btn-sm btn-outline-danger" @onclick="Cargar">@L["Reintentar"]</button>
     </div>
 }
 else if (!_cargando)
@@ -120,33 +120,33 @@ else if (!_cargando)
         <div class="col-6 col-md-3">
             <div class="card text-center p-3 fact-kpi" style="border-top:3px solid #6366f1">
                 <div class="fw-800 mb-1 fact-kpi-val" style="color:#3f37c9">
-                    @validas.Sum(f => f.Total).ToString("N2") €
+                    @L.T(validas.Sum(f => f.Total).ToString("N2")) €
                 </div>
-                <small class="text-muted">Total facturado</small>
+                <small class="text-muted">@L["Total facturado"]</small>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="card text-center p-3 fact-kpi" style="border-top:3px solid #f59e0b">
                 <div class="fw-800 mb-1 fact-kpi-val" style="color:#8a3c0c">
-                    @validas.Sum(f => f.ImporteIva).ToString("N2") €
+                    @L.T(validas.Sum(f => f.ImporteIva).ToString("N2")) €
                 </div>
-                <small class="text-muted">Total IVA</small>
+                <small class="text-muted">@L["Total IVA"]</small>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="card text-center p-3 fact-kpi" style="border-top:3px solid #10b981">
                 <div class="fw-800 mb-1 fact-kpi-val" style="color:#065f46">
-                    @validas.Count
+                    @L.T(validas.Count)
                 </div>
-                <small class="text-muted">Facturas válidas</small>
+                <small class="text-muted">@L["Facturas válidas"]</small>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="card text-center p-3 fact-kpi" style="border-top:3px solid #ef4444">
                 <div class="fw-800 mb-1 fact-kpi-val" style="color:#b91c1c">
-                    @anuladas.Count
+                    @L.T(anuladas.Count)
                 </div>
-                <small class="text-muted">Anuladas</small>
+                <small class="text-muted">@L["Anuladas"]</small>
             </div>
         </div>
     </div>
@@ -155,7 +155,7 @@ else if (!_cargando)
     {
         <div class="text-center text-muted py-5">
             <i class="fas fa-file-invoice fa-3x mb-3 opacity-25"></i>
-            <p>No hay facturas con los filtros aplicados.</p>
+            <p>@L["No hay facturas con los filtros aplicados."]</p>
         </div>
     }
     else
@@ -166,24 +166,24 @@ else if (!_cargando)
                     <thead class="table-light">
                         <tr>
                             <th class="col-sort" @onclick='() => OrdenarPor("numero")'>
-                                N° Factura @SortIcon("numero")
+                                @L.F("N° Factura {0}", SortIcon("numero"))
                             </th>
                             <th class="col-sort" @onclick='() => OrdenarPor("cliente")'>
-                                Cliente @SortIcon("cliente")
+                                @L.F("Cliente {0}", SortIcon("cliente"))
                             </th>
-                            <th>NIF</th>
+                            <th>@L["NIF"]</th>
                             <th class="col-sort" @onclick='() => OrdenarPor("fecha")'>
-                                Fecha @SortIcon("fecha")
+                                @L.F("Fecha {0}", SortIcon("fecha"))
                             </th>
-                            <th>Origen</th>
+                            <th>@L["Origen"]</th>
                             <th class="text-end col-sort" @onclick='() => OrdenarPor("base")'>
-                                Base imp. @SortIcon("base")
+                                @L.F("Base imp. {0}", SortIcon("base"))
                             </th>
-                            <th class="text-end">IVA</th>
+                            <th class="text-end">@L["IVA"]</th>
                             <th class="text-end col-sort" @onclick='() => OrdenarPor("total")'>
-                                Total @SortIcon("total")
+                                @L.F("Total {0}", SortIcon("total"))
                             </th>
-                            <th class="text-center">Estado</th>
+                            <th class="text-center">@L["Estado"]</th>
                             <th></th>
                         </tr>
                     </thead>
@@ -191,43 +191,43 @@ else if (!_cargando)
                         @foreach (var f in paginadas)
                         {
                             <tr class="@(f.Anulada ? "fila-anulada" : "")">
-                                <td><strong>@f.NumeroFactura</strong></td>
-                                <td>@f.ClienteNombreCompleto</td>
-                                <td><small class="text-muted">@(f.ClienteNif ?? "—")</small></td>
-                                <td><small>@f.FechaEmision.ToString("dd/MM/yyyy")</small></td>
+                                <td><strong>@L.T(f.NumeroFactura)</strong></td>
+                                <td>@L.T(f.ClienteNombreCompleto)</td>
+                                <td><small class="text-muted">@L.T(f.ClienteNif ?? "—")</small></td>
+                                <td><small>@L.T(f.FechaEmision.ToString("dd/MM/yyyy"))</small></td>
                                 <td>
                                     @if (f.VentaId.HasValue)
                                     {
                                         <a href="/ventas/@f.VentaId" class="badge bg-primary text-decoration-none">
-                                            <i class="fas fa-cash-register me-1"></i>Venta
+                                            <i class="fas fa-cash-register me-1"></i>@L["Venta"]
                                         </a>
                                     }
                                     else if (f.ReparacionId.HasValue)
                                     {
                                         <a href="/reparaciones/@f.ReparacionId" class="badge bg-info text-decoration-none">
-                                            <i class="fas fa-tools me-1"></i>Reparación
+                                            <i class="fas fa-tools me-1"></i>@L["Reparación"]
                                         </a>
                                     }
                                     else
                                     {
-                                        <span class="badge bg-secondary"><i class="fas fa-pen me-1"></i>Manual</span>
+                                        <span class="badge bg-secondary"><i class="fas fa-pen me-1"></i>@L["Manual"]</span>
                                     }
                                 </td>
-                                <td class="text-end">@f.BaseImponible.ToString("N2") €</td>
-                                <td class="text-end text-muted">@f.ImporteIva.ToString("N2") €</td>
-                                <td class="text-end fw-semibold">@f.Total.ToString("N2") €</td>
+                                <td class="text-end">@L.T(f.BaseImponible.ToString("N2")) €</td>
+                                <td class="text-end text-muted">@L.T(f.ImporteIva.ToString("N2")) €</td>
+                                <td class="text-end fw-semibold">@L.T(f.Total.ToString("N2")) €</td>
                                 <td class="text-center">
                                     @if (f.Anulada)
                                     {
-                                        <span class="badge bg-danger">ANULADA</span>
+                                        <span class="badge bg-danger">@L["ANULADA"]</span>
                                         @if (!string.IsNullOrWhiteSpace(f.MotivoAnulacion))
                                         {
-                                            <div class="small text-truncate mx-auto" style="max-width:160px" title="@f.MotivoAnulacion">@f.MotivoAnulacion</div>
+                                            <div class="small text-truncate mx-auto" style="max-width:160px" title="@L.T(f.MotivoAnulacion)">@L.T(f.MotivoAnulacion)</div>
                                         }
                                     }
                                     else
                                     {
-                                        <span class="badge bg-success">Válida</span>
+                                        <span class="badge bg-success">@L["Válida"]</span>
                                     }
                                     @if (f.VerifactuEstado != null)
                                     {
@@ -238,15 +238,15 @@ else if (!_cargando)
                                             "incorrecto"       => ("danger", "AEAT rechazada"),
                                             _                  => ("secondary", "AEAT pendiente"),
                                         };
-                                        <div><span class="badge bg-@vfColor mt-1" style="font-size:.65rem" title="@(f.VerifactuError ?? "VeriFactu")">@vfTexto</span></div>
+                                        <div><span class="badge bg-@vfColor mt-1" style="font-size:.65rem" title="@L.T(f.VerifactuError ?? "VeriFactu")">@L.T(vfTexto)</span></div>
                                     }
                                 </td>
                                 <td class="text-end" style="white-space:nowrap">
-                                    <button class="btn btn-sm btn-outline-secondary me-1" title="Ver PDF"
+                                    <button class="btn btn-sm btn-outline-secondary me-1" title="@L["Ver PDF"]"
                                             @onclick='() => VerPdf(FacturaPdfUrl(f), "Factura — " + f.NumeroFactura)'>
                                         <i class="fas fa-eye"></i>
                                     </button>
-                                    <button class="btn btn-sm btn-outline-primary me-1" title="Descargar PDF"
+                                    <button class="btn btn-sm btn-outline-primary me-1" title="@L["Descargar PDF"]"
                                             @onclick="() => DescargarPdf(f)"
                                             disabled="@(_descargandoId == f.Id)">
                                         @if (_descargandoId == f.Id)
@@ -259,7 +259,7 @@ else if (!_cargando)
                                         <EnviarEmailBtn EmailPorDefecto="@(f.ClienteEmail ?? string.Empty)"
                                                         Enviando="@(_enviandoFacturaId == f.Id)"
                                                         OnEnviar="@(dest => EnviarFacturaEmail(f.Id, dest))" />
-                                        <button class="btn btn-sm btn-outline-danger ms-1" title="Anular"
+                                        <button class="btn btn-sm btn-outline-danger ms-1" title="@L["Anular"]"
                                                 @onclick="() => IniciarAnulacion(f)">
                                             <i class="fas fa-ban"></i>
                                         </button>
@@ -270,10 +270,10 @@ else if (!_cargando)
                     </tbody>
                     <tfoot class="table-light fw-semibold">
                         <tr>
-                            <td colspan="5" class="text-end text-muted small">Totales (sin anuladas):</td>
-                            <td class="text-end">@validas.Sum(f => f.BaseImponible).ToString("N2") €</td>
-                            <td class="text-end">@validas.Sum(f => f.ImporteIva).ToString("N2") €</td>
-                            <td class="text-end text-primary">@validas.Sum(f => f.Total).ToString("N2") €</td>
+                            <td colspan="5" class="text-end text-muted small">@L["Totales (sin anuladas):"]</td>
+                            <td class="text-end">@L.T(validas.Sum(f => f.BaseImponible).ToString("N2")) €</td>
+                            <td class="text-end">@L.T(validas.Sum(f => f.ImporteIva).ToString("N2")) €</td>
+                            <td class="text-end text-primary">@L.T(validas.Sum(f => f.Total).ToString("N2")) €</td>
                             <td colspan="2"></td>
                         </tr>
                     </tfoot>
@@ -284,12 +284,12 @@ else if (!_cargando)
         <!-- Paginación -->
         <div class="d-flex justify-content-between align-items-center mt-2 flex-wrap gap-2">
             <div class="d-flex align-items-center gap-2 small text-muted">
-                <span>@filtradas.Count factura(s)</span>
+                <span>@L.F("{0} factura(s)", filtradas.Count)</span>
                 <select class="form-select form-select-sm" style="width:auto"
                         @bind="_porPagina" @bind:after="ResetPagina">
-                    <option value="25">25 / pág.</option>
-                    <option value="50">50 / pág.</option>
-                    <option value="100">100 / pág.</option>
+                    <option value="25">@L["25 / pág."]</option>
+                    <option value="50">@L["50 / pág."]</option>
+                    <option value="100">@L["100 / pág."]</option>
                 </select>
             </div>
             @if (totalPags > 1)
@@ -303,7 +303,7 @@ else if (!_cargando)
                         {
                             var pg = i;
                             <li class="page-item @(pg == _pagina ? "active" : "")">
-                                <button class="page-link" @onclick="() => _pagina = pg">@pg</button>
+                                <button class="page-link" @onclick="() => _pagina = pg">@L.T(pg)</button>
                             </li>
                         }
                         <li class="page-item @(_pagina >= totalPags ? "disabled" : "")">
@@ -316,7 +316,7 @@ else if (!_cargando)
     }
 }
 
-<PdfViewerModal PdfUrl="@_pdfUrl" Titulo="@_pdfTitulo" OnClose='() => _pdfUrl = string.Empty' />
+<PdfViewerModal PdfUrl="@_pdfUrl" Titulo="@L.T(_pdfTitulo)" OnClose='() => _pdfUrl = string.Empty' />
 
 <!-- Modal anulación -->
 @if (_facturaAnular != null)
@@ -325,30 +325,29 @@ else if (!_cargando)
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title"><i class="fas fa-ban me-2 text-danger"></i>Anular factura</h5>
+                    <h5 class="modal-title"><i class="fas fa-ban me-2 text-danger"></i>@L["Anular factura"]</h5>
                     <button class="btn-close" @onclick="CancelarAnulacion"></button>
                 </div>
                 <div class="modal-body">
                     <p>
-                        ¿Confirmas la anulación de <strong>@_facturaAnular.NumeroFactura</strong>
-                        (@_facturaAnular.ClienteNombreCompleto, @_facturaAnular.Total.ToString("N2") €)?
-                        No se puede deshacer.
+                        @L["¿Confirmas la anulación de"] <strong>@L.T(_facturaAnular.NumeroFactura)</strong>
+                        @L.F("({0}, {1} €)? No se puede deshacer.", _facturaAnular.ClienteNombreCompleto, _facturaAnular.Total.ToString("N2"))
                     </p>
                     <div class="mb-3">
-                        <label class="form-label">Motivo <span class="text-danger">*</span></label>
+                        <label class="form-label">@L["Motivo"] <span class="text-danger">*</span></label>
                         <textarea class="form-control" rows="3" @bind="_motivoAnulacion"
-                                  placeholder="Describe el motivo de la anulación..."></textarea>
+                                  placeholder="@L["Describe el motivo de la anulación..."]"></textarea>
                     </div>
                     @if (!string.IsNullOrEmpty(_errorAnulacion))
                     {
-                        <div class="alert alert-danger py-2 small">@_errorAnulacion</div>
+                        <div class="alert alert-danger py-2 small">@L.T(_errorAnulacion)</div>
                     }
                 </div>
                 <div class="modal-footer">
-                    <button class="btn btn-secondary" @onclick="CancelarAnulacion">Cancelar</button>
+                    <button class="btn btn-secondary" @onclick="CancelarAnulacion">@L["Cancelar"]</button>
                     <button class="btn btn-danger" @onclick="ConfirmarAnulacion" disabled="@_anulando">
                         @if (_anulando) { <span class="spinner-border spinner-border-sm me-1"></span> }
-                        <i class="fas fa-ban me-1"></i>Anular factura
+                        <i class="fas fa-ban me-1"></i>@L["Anular factura"]
                     </button>
                 </div>
             </div>

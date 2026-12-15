@@ -6,22 +6,22 @@
 @inject IConfiguration Config
 @inject NotificacionService Notif
 
-<PageTitle>Detalle de compra — CellShop</PageTitle>
+<PageTitle>@L["Detalle de compra — CellShop"]</PageTitle>
 
 <div class="page-header d-flex justify-content-between align-items-center">
-    <h4><i class="fas fa-shopping-cart me-2 text-primary"></i>Detalle de compra</h4>
+    <h4><i class="fas fa-shopping-cart me-2 text-primary"></i>@L["Detalle de compra"]</h4>
     <div class="d-flex gap-2">
         <button class="btn btn-outline-secondary btn-sm"
                 @onclick='() => VerPdf(_apiBase + $"/api/compras/{Id}/pdf?t={_compra?.TokenPublico}", "Orden compra — " + (_compra?.NumeroCompra ?? ""))'>
-            <i class="fas fa-file-pdf me-1"></i>PDF
+            <i class="fas fa-file-pdf me-1"></i>@L["PDF"]
         </button>
         <WhatsAppBtn Telefono="@(_compra?.ProveedorTelefono ?? string.Empty)"
-                     Mensaje="@WaMsgProveedor()" />
+                     Mensaje="@L.T(WaMsgProveedor())" />
         <EnviarEmailBtn EmailPorDefecto="@(_emailProveedor)"
                         Enviando="_enviandoEmail"
                         OnEnviar="EnviarPdf" />
         <a href="/compras" class="btn btn-outline-secondary btn-sm">
-            <i class="fas fa-arrow-left me-1"></i>Volver
+            <i class="fas fa-arrow-left me-1"></i>@L["Volver"]
         </a>
     </div>
 </div>
@@ -35,28 +35,28 @@
         <div class="col-lg-8">
             <div class="card shadow-sm mb-3">
                 <div class="card-header d-flex justify-content-between align-items-center">
-                    <span><i class="fas fa-info-circle me-2"></i>Información</span>
-                    <span class="badge bg-@EstadoColor(_compra.Estado) fs-6">@EstadoLabel(_compra.Estado)</span>
+                    <span><i class="fas fa-info-circle me-2"></i>@L["Información"]</span>
+                    <span class="badge bg-@EstadoColor(_compra.Estado) fs-6">@L.T(EstadoLabel(_compra.Estado))</span>
                 </div>
                 <div class="card-body">
                     <div class="row g-2">
                         <div class="col-md-4">
-                            <small class="text-muted d-block">Número</small>
-                            <strong>@_compra.NumeroCompra</strong>
+                            <small class="text-muted d-block">@L["Número"]</small>
+                            <strong>@L.T(_compra.NumeroCompra)</strong>
                         </div>
                         <div class="col-md-4">
-                            <small class="text-muted d-block">Proveedor</small>
-                            <strong>@_compra.ProveedorNombre</strong>
+                            <small class="text-muted d-block">@L["Proveedor"]</small>
+                            <strong>@L.T(_compra.ProveedorNombre)</strong>
                         </div>
                         <div class="col-md-4">
-                            <small class="text-muted d-block">Fecha</small>
-                            <strong>@_compra.Fecha.ToString("dd/MM/yyyy HH:mm")</strong>
+                            <small class="text-muted d-block">@L["Fecha"]</small>
+                            <strong>@L.T(_compra.Fecha.ToString("dd/MM/yyyy HH:mm"))</strong>
                         </div>
                         @if (!string.IsNullOrEmpty(_compra.Observaciones))
                         {
                             <div class="col-12">
-                                <small class="text-muted d-block">Observaciones</small>
-                                <span>@_compra.Observaciones</span>
+                                <small class="text-muted d-block">@L["Observaciones"]</small>
+                                <span>@L.T(_compra.Observaciones)</span>
                             </div>
                         }
                     </div>
@@ -64,25 +64,25 @@
             </div>
 
             <div class="card shadow-sm">
-                <div class="card-header"><i class="fas fa-list me-2"></i>Productos recibidos</div>
+                <div class="card-header"><i class="fas fa-list me-2"></i>@L["Productos recibidos"]</div>
                 <div class="card-body p-0">
                     <table class="table table-borderless align-middle mb-0">
                         <thead class="table-light">
                             <tr>
-                                <th>Producto</th>
-                                <th class="text-center" style="width:80px">Cant.</th>
-                                <th class="text-end" style="width:120px">Costo unit.</th>
-                                <th class="text-end" style="width:120px">Subtotal</th>
+                                <th>@L["Producto"]</th>
+                                <th class="text-center" style="width:80px">@L["Cant."]</th>
+                                <th class="text-end" style="width:120px">@L["Costo unit."]</th>
+                                <th class="text-end" style="width:120px">@L["Subtotal"]</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach (var d in _compra.Detalles)
                             {
                                 <tr>
-                                    <td>@d.ProductoNombre</td>
-                                    <td class="text-center">@d.Cantidad</td>
-                                    <td class="text-end">@d.CostoUnitario.ToString("N2") €</td>
-                                    <td class="text-end fw-semibold">@d.Subtotal.ToString("N2") €</td>
+                                    <td>@L.T(d.ProductoNombre)</td>
+                                    <td class="text-center">@L.T(d.Cantidad)</td>
+                                    <td class="text-end">@L.T(d.CostoUnitario.ToString("N2")) €</td>
+                                    <td class="text-end fw-semibold">@L.T(d.Subtotal.ToString("N2")) €</td>
                                 </tr>
                             }
                         </tbody>
@@ -94,20 +94,20 @@
         <!-- Resumen -->
         <div class="col-lg-4">
             <div class="card shadow-sm position-sticky" style="top:20px">
-                <div class="card-header"><i class="fas fa-calculator me-2"></i>Resumen</div>
+                <div class="card-header"><i class="fas fa-calculator me-2"></i>@L["Resumen"]</div>
                 <div class="card-body">
                     <div class="d-flex justify-content-between mb-2">
-                        <span class="text-muted">Líneas</span>
-                        <span>@_compra.Detalles.Count</span>
+                        <span class="text-muted">@L["Líneas"]</span>
+                        <span>@L.T(_compra.Detalles.Count)</span>
                     </div>
                     <div class="d-flex justify-content-between mb-2">
-                        <span class="text-muted">Unidades</span>
-                        <span>@_compra.Detalles.Sum(d => d.Cantidad)</span>
+                        <span class="text-muted">@L["Unidades"]</span>
+                        <span>@L.T(_compra.Detalles.Sum(d => d.Cantidad))</span>
                     </div>
                     <hr />
                     <div class="d-flex justify-content-between">
-                        <span class="fw-bold fs-5">TOTAL</span>
-                        <span class="fw-bold fs-5 text-primary">@_compra.Total.ToString("N2") €</span>
+                        <span class="fw-bold fs-5">@L["TOTAL"]</span>
+                        <span class="fw-bold fs-5 text-primary">@L.T(_compra.Total.ToString("N2")) €</span>
                     </div>
                 </div>
             </div>
@@ -115,7 +115,7 @@
     </div>
 }
 
-<PdfViewerModal PdfUrl="@_pdfUrl" Titulo="@_pdfTitulo" OnClose='() => _pdfUrl = string.Empty' />
+<PdfViewerModal PdfUrl="@_pdfUrl" Titulo="@L.T(_pdfTitulo)" OnClose='() => _pdfUrl = string.Empty' />
 
 @code {
     [Parameter] public int Id { get; set; }

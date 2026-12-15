@@ -5,16 +5,16 @@
 @inject NavigationManager Nav
 @inject NotificacionService Notif
 
-<PageTitle>Alertas de stock — CellShop</PageTitle>
+<PageTitle>@L["Alertas de stock — CellShop"]</PageTitle>
 
 <div class="page-header d-flex justify-content-between align-items-center">
-    <h4><i class="fas fa-exclamation-triangle me-2 text-warning"></i>Alertas de stock bajo</h4>
+    <h4><i class="fas fa-exclamation-triangle me-2 text-warning"></i>@L["Alertas de stock bajo"]</h4>
     <div class="d-flex gap-2">
         <a href="/inventario/kardex" class="btn btn-outline-secondary btn-sm">
-            <i class="fas fa-history me-1"></i>Kardex
+            <i class="fas fa-history me-1"></i>@L["Kardex"]
         </a>
         <a href="/compras/nueva" class="btn btn-primary btn-sm">
-            <i class="fas fa-shopping-cart me-1"></i>Nueva compra
+            <i class="fas fa-shopping-cart me-1"></i>@L["Nueva compra"]
         </a>
     </div>
 </div>
@@ -28,8 +28,8 @@
         <div class="card shadow-sm">
             <div class="card-body text-center py-5">
                 <i class="fas fa-check-circle fa-4x text-success mb-3"></i>
-                <h5 class="text-success">¡Todo en orden!</h5>
-                <p class="text-muted">No hay productos con stock bajo en este momento.</p>
+                <h5 class="text-success">@L["¡Todo en orden!"]</h5>
+                <p class="text-muted">@L["No hay productos con stock bajo en este momento."]</p>
             </div>
         </div>
     }
@@ -37,7 +37,7 @@
     {
         <div class="alert alert-warning d-flex align-items-center mb-3">
             <i class="fas fa-exclamation-triangle me-2"></i>
-            <strong>@_alertas.Count producto(s)</strong> &nbsp;por debajo del stock mínimo.
+            <strong>@L.F("{0} producto(s)", _alertas.Count)</strong> &nbsp;por debajo del stock mínimo.
         </div>
 
         <div class="card shadow-sm">
@@ -45,28 +45,28 @@
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th>Código</th>
-                            <th>Producto</th>
-                            <th>Categoría</th>
-                            <th class="text-center">Stock actual</th>
-                            <th class="text-center">Stock mínimo</th>
-                            <th class="text-center text-danger">Faltan</th>
-                            <th class="text-end">Ajuste rápido</th>
+                            <th>@L["Código"]</th>
+                            <th>@L["Producto"]</th>
+                            <th>@L["Categoría"]</th>
+                            <th class="text-center">@L["Stock actual"]</th>
+                            <th class="text-center">@L["Stock mínimo"]</th>
+                            <th class="text-center text-danger">@L["Faltan"]</th>
+                            <th class="text-end">@L["Ajuste rápido"]</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach (var a in _alertas.OrderByDescending(x => x.UnidadesFaltantes))
                         {
                             <tr class="stock-bajo">
-                                <td><small class="text-muted">@(a.Codigo ?? "—")</small></td>
-                                <td><strong>@a.Nombre</strong></td>
-                                <td><small>@(a.Categoria ?? "—")</small></td>
+                                <td><small class="text-muted">@L.T(a.Codigo ?? "—")</small></td>
+                                <td><strong>@L.T(a.Nombre)</strong></td>
+                                <td><small>@L.T(a.Categoria ?? "—")</small></td>
                                 <td class="text-center">
-                                    <span class="badge bg-danger fs-6">@a.Stock</span>
+                                    <span class="badge bg-danger fs-6">@L.T(a.Stock)</span>
                                 </td>
-                                <td class="text-center text-muted">@a.StockMinimo</td>
+                                <td class="text-center text-muted">@L.T(a.StockMinimo)</td>
                                 <td class="text-center">
-                                    <span class="fw-bold text-danger">@a.UnidadesFaltantes</span>
+                                    <span class="fw-bold text-danger">@L.T(a.UnidadesFaltantes)</span>
                                 </td>
                                 <td class="text-end">
                                     <div class="d-flex gap-1 justify-content-end align-items-center">

@@ -6,12 +6,12 @@
 @inject EmpresaApiService EmpresaSvc
 @inject NavigationManager Nav
 
-<PageTitle>Nueva factura — CellShop</PageTitle>
+<PageTitle>@L["Nueva factura — CellShop"]</PageTitle>
 
 <div class="page-header d-flex justify-content-between align-items-center">
-    <h4><i class="fas fa-file-invoice me-2 text-primary"></i>Nueva factura manual</h4>
+    <h4><i class="fas fa-file-invoice me-2 text-primary"></i>@L["Nueva factura manual"]</h4>
     <a href="/facturas" class="btn btn-outline-secondary btn-sm">
-        <i class="fas fa-arrow-left me-1"></i>Volver
+        <i class="fas fa-arrow-left me-1"></i>@L["Volver"]
     </a>
 </div>
 
@@ -23,13 +23,13 @@
         <!-- Cliente -->
         <div class="card shadow-sm mb-3">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <span><i class="fas fa-user me-2 text-primary"></i>Cliente</span>
+                <span><i class="fas fa-user me-2 text-primary"></i>@L["Cliente"]</span>
                 <div class="btn-group btn-group-sm">
                     <button class="btn @(_clienteNuevo ? "btn-outline-primary" : "btn-primary")" @onclick="() => CambiarModo(false)">
-                        <i class="fas fa-search me-1"></i>Cliente existente
+                        <i class="fas fa-search me-1"></i>@L["Cliente existente"]
                     </button>
                     <button class="btn @(_clienteNuevo ? "btn-primary" : "btn-outline-primary")" @onclick="() => CambiarModo(true)">
-                        <i class="fas fa-user-plus me-1"></i>Escribir datos (cliente nuevo)
+                        <i class="fas fa-user-plus me-1"></i>@L["Escribir datos (cliente nuevo)"]
                     </button>
                 </div>
             </div>
@@ -38,22 +38,22 @@
                     @if (!_clienteNuevo)
                     {
                         <div class="col-12">
-                            <label class="form-label">Buscar cliente <span class="text-danger">*</span></label>
+                            <label class="form-label">@L["Buscar cliente"] <span class="text-danger">*</span></label>
                             <select class="form-select @(_validado && _dto.ClienteId == 0 ? "is-invalid" : "")"
                                     value="@_dto.ClienteId" @onchange="SeleccionarCliente">
-                                <option value="0">— Selecciona un cliente —</option>
+                                <option value="0">@L["— Selecciona un cliente —"]</option>
                                 @foreach (var c in _clientes)
                                 {
-                                    <option value="@c.Id">@c.NombreCompleto @(!string.IsNullOrEmpty(c.Nif) ? $"({c.Nif})" : "")</option>
+                                    <option value="@c.Id">@L.T(c.NombreCompleto) @L.T(!string.IsNullOrEmpty(c.Nif) ? $"({c.Nif})" : "")</option>
                                 }
                             </select>
                             @if (_validado && _dto.ClienteId == 0)
                             {
-                                <div class="invalid-feedback">Selecciona un cliente o escribe los datos de uno nuevo.</div>
+                                <div class="invalid-feedback">@L["Selecciona un cliente o escribe los datos de uno nuevo."]</div>
                             }
                             @if (_dto.ClienteId > 0)
                             {
-                                <small class="text-muted">Puedes cambiar los datos de abajo: solo se modifican en esta factura, no en la ficha del cliente.</small>
+                                <small class="text-muted">@L["Puedes cambiar los datos de abajo: solo se modifican en esta factura, no en la ficha del cliente."]</small>
                             }
                         </div>
                     }
@@ -61,41 +61,41 @@
                     @if (_clienteNuevo || _dto.ClienteId > 0)
                     {
                         <div class="col-md-6">
-                            <label class="form-label">Nombre o razón social <span class="text-danger">*</span></label>
+                            <label class="form-label">@L["Nombre o razón social"] <span class="text-danger">*</span></label>
                             <input class="form-control @(_validado && string.IsNullOrWhiteSpace(_dto.ClienteNombre) ? "is-invalid" : "")"
                                    maxlength="200" @bind="_dto.ClienteNombre" />
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">Apellidos</label>
+                            <label class="form-label">@L["Apellidos"]</label>
                             <input class="form-control" maxlength="200" @bind="_dto.ClienteApellidos" />
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">NIF / CIF / NIE</label>
+                            <label class="form-label">@L["NIF / CIF / NIE"]</label>
                             <input class="form-control text-uppercase" maxlength="20" @bind="_dto.ClienteNif" />
                         </div>
                         <div class="col-md-8">
-                            <label class="form-label">Dirección completa</label>
-                            <input class="form-control" maxlength="500" placeholder="Calle, número, CP, ciudad"
+                            <label class="form-label">@L["Dirección completa"]</label>
+                            <input class="form-control" maxlength="500" placeholder="@L["Calle, número, CP, ciudad"]"
                                    @bind="_dto.ClienteDireccion" />
                         </div>
                         @if (_clienteNuevo)
                         {
                             <div class="col-md-6">
-                                <label class="form-label">Email</label>
+                                <label class="form-label">@L["Email"]</label>
                                 <input class="form-control" type="email" maxlength="200" @bind="_dto.ClienteEmail" />
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label">Teléfono</label>
+                                <label class="form-label">@L["Teléfono"]</label>
                                 <input class="form-control" maxlength="20" @bind="_dto.ClienteTelefono" />
                             </div>
                             <div class="col-12">
-                                <small class="text-muted"><i class="fas fa-info-circle me-1"></i>El cliente se guardará en Clientes al crear la factura.</small>
+                                <small class="text-muted"><i class="fas fa-info-circle me-1"></i>@L["El cliente se guardará en Clientes al crear la factura."]</small>
                             </div>
                         }
                         @if (string.IsNullOrWhiteSpace(_dto.ClienteNif))
                         {
                             <div class="col-12">
-                                <small class="text-warning"><i class="fas fa-exclamation-triangle me-1"></i>Sin NIF la factura será simplificada (ticket).</small>
+                                <small class="text-warning"><i class="fas fa-exclamation-triangle me-1"></i>@L["Sin NIF la factura será simplificada (ticket)."]</small>
                             </div>
                         }
                     }
@@ -105,32 +105,32 @@
 
         <!-- Datos de la factura -->
         <div class="card shadow-sm mb-3">
-            <div class="card-header"><i class="fas fa-info-circle me-2 text-primary"></i>Datos de la factura</div>
+            <div class="card-header"><i class="fas fa-info-circle me-2 text-primary"></i>@L["Datos de la factura"]</div>
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label">Fecha de emisión <span class="text-danger">*</span></label>
+                        <label class="form-label">@L["Fecha de emisión"] <span class="text-danger">*</span></label>
                         <input class="form-control @(_validado && !FechaValida ? "is-invalid" : "")" type="date"
                                min="@DateTime.Today.Year-01-01" max="@DateTime.Today.ToString("yyyy-MM-dd")"
                                @bind="_fecha" />
                         @if (_validado && !FechaValida)
                         {
-                            <div class="invalid-feedback">Debe ser una fecha de este año y no futura.</div>
+                            <div class="invalid-feedback">@L["Debe ser una fecha de este año y no futura."]</div>
                         }
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label">IVA</label>
+                        <label class="form-label">@L["IVA"]</label>
                         <select class="form-select" @bind="_iva">
                             @foreach (var t in TiposIva)
                             {
-                                <option value="@t">@t.ToString("0.##") %@(t == 21 ? " (general)" : t == 10 ? " (reducido)" : t == 4 ? " (superreducido)" : t == 0 ? " (exento)" : "")</option>
+                                <option value="@t">@L.T(t.ToString("0.##")) %@L.T(t == 21 ? " (general)" : t == 10 ? " (reducido)" : t == 4 ? " (superreducido)" : t == 0 ? " (exento)" : "")</option>
                             }
                         </select>
                     </div>
                     <div class="col-12">
-                        <label class="form-label">Observaciones <small class="text-muted">(salen en la factura)</small></label>
+                        <label class="form-label">@L["Observaciones"] <small class="text-muted">@L["(salen en la factura)"]</small></label>
                         <textarea class="form-control" rows="2" maxlength="2000"
-                                  placeholder="Forma de pago, garantía, referencias…" @bind="_dto.Observaciones"></textarea>
+                                  placeholder="@L["Forma de pago, garantía, referencias…"]" @bind="_dto.Observaciones"></textarea>
                     </div>
                 </div>
             </div>
@@ -139,9 +139,9 @@
         <!-- Líneas de factura -->
         <div class="card shadow-sm">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <span><i class="fas fa-list me-2 text-primary"></i>Líneas de la factura</span>
+                <span><i class="fas fa-list me-2 text-primary"></i>@L["Líneas de la factura"]</span>
                 <button class="btn btn-sm btn-outline-primary" @onclick="AgregarLinea">
-                    <i class="fas fa-plus me-1"></i>Añadir línea
+                    <i class="fas fa-plus me-1"></i>@L["Añadir línea"]
                 </button>
             </div>
             <div class="card-body p-0">
@@ -149,10 +149,10 @@
                     <table class="table align-middle mb-0">
                         <thead>
                             <tr>
-                                <th style="min-width:220px">Descripción</th>
-                                <th style="width:90px" class="text-center">Cant.</th>
-                                <th style="width:130px" class="text-end">Precio unit. <small class="text-muted">(sin IVA)</small></th>
-                                <th style="width:120px" class="text-end">Subtotal</th>
+                                <th style="min-width:220px">@L["Descripción"]</th>
+                                <th style="width:90px" class="text-center">@L["Cant."]</th>
+                                <th style="width:130px" class="text-end">@L["Precio unit."] <small class="text-muted">@L["(sin IVA)"]</small></th>
+                                <th style="width:120px" class="text-end">@L["Subtotal"]</th>
                                 <th style="width:42px"></th>
                             </tr>
                         </thead>
@@ -164,7 +164,7 @@
                                 <tr>
                                     <td>
                                         <input class="form-control form-control-sm @(_validado && string.IsNullOrWhiteSpace(linea.Descripcion) ? "is-invalid" : "")"
-                                               placeholder="Descripción del servicio o producto"
+                                               placeholder="@L["Descripción del servicio o producto"]"
                                                @bind="linea.Descripcion" />
                                     </td>
                                     <td>
@@ -181,7 +181,7 @@
                                         </div>
                                     </td>
                                     <td class="text-end fw-semibold" style="color:#3f37c9">
-                                        @linea.Subtotal.ToString("N2") €
+                                        @L.T(linea.Subtotal.ToString("N2")) €
                                     </td>
                                     <td class="text-center">
                                         <button class="btn btn-sm btn-outline-danger"
@@ -200,7 +200,7 @@
                 {
                     <div class="alert alert-danger m-3 py-2 small">
                         <i class="fas fa-exclamation-triangle me-1"></i>
-                        Añade al menos una línea a la factura.
+                        @L["Añade al menos una línea a la factura."]
                     </div>
                 }
             </div>
@@ -210,31 +210,31 @@
     <!-- Columna derecha: resumen y envío -->
     <div class="col-lg-4">
         <div class="card shadow-sm" style="position:sticky;top:70px">
-            <div class="card-header"><i class="fas fa-calculator me-2 text-primary"></i>Resumen</div>
+            <div class="card-header"><i class="fas fa-calculator me-2 text-primary"></i>@L["Resumen"]</div>
             <div class="card-body">
 
                 <!-- Totales calculados -->
                 <div class="d-flex justify-content-between mb-2">
-                    <span class="text-muted">Base imponible</span>
-                    <span class="fw-semibold">@BaseImponible.ToString("N2") €</span>
+                    <span class="text-muted">@L["Base imponible"]</span>
+                    <span class="fw-semibold">@L.T(BaseImponible.ToString("N2")) €</span>
                 </div>
                 <div class="d-flex justify-content-between mb-2">
-                    <span class="text-muted">IVA (@_iva.ToString("0.##")%)</span>
-                    <span class="fw-semibold">@ImporteIva.ToString("N2") €</span>
+                    <span class="text-muted">@L.F("IVA ({0}%)", _iva.ToString("0.##"))</span>
+                    <span class="fw-semibold">@L.T(ImporteIva.ToString("N2")) €</span>
                 </div>
                 <hr />
                 <div class="d-flex justify-content-between mb-3">
-                    <span class="fw-700">TOTAL</span>
-                    <span class="fw-800 fs-5" style="color:#3f37c9">@Total.ToString("N2") €</span>
+                    <span class="fw-700">@L["TOTAL"]</span>
+                    <span class="fw-800 fs-5" style="color:#3f37c9">@L.T(Total.ToString("N2")) €</span>
                 </div>
 
                 @if (!string.IsNullOrWhiteSpace(_dto.ClienteNombre))
                 {
                     <div class="p-2 rounded mb-3" style="background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.2)">
-                        <div class="fw-semibold small">@($"{_dto.ClienteNombre} {_dto.ClienteApellidos}".Trim())</div>
-                        @if (!string.IsNullOrWhiteSpace(_dto.ClienteNif)) { <div class="small text-muted">NIF: @_dto.ClienteNif</div> }
-                        @if (!string.IsNullOrWhiteSpace(_dto.ClienteDireccion)) { <div class="small text-muted">@_dto.ClienteDireccion</div> }
-                        @if (_clienteNuevo) { <span class="badge bg-info text-dark mt-1">Cliente nuevo</span> }
+                        <div class="fw-semibold small">@L.T($"{_dto.ClienteNombre} {_dto.ClienteApellidos}".Trim())</div>
+                        @if (!string.IsNullOrWhiteSpace(_dto.ClienteNif)) { <div class="small text-muted">@L.F("NIF: {0}", _dto.ClienteNif)</div> }
+                        @if (!string.IsNullOrWhiteSpace(_dto.ClienteDireccion)) { <div class="small text-muted">@L.T(_dto.ClienteDireccion)</div> }
+                        @if (_clienteNuevo) { <span class="badge bg-info text-dark mt-1">@L["Cliente nuevo"]</span> }
                     </div>
                 }
 
@@ -244,11 +244,11 @@
                     {
                         <span class="spinner-border spinner-border-sm me-2"></span>
                     }
-                    <i class="fas fa-file-invoice me-2"></i>Crear factura y generar PDF
+                    <i class="fas fa-file-invoice me-2"></i>@L["Crear factura y generar PDF"]
                 </button>
 
                 <p class="text-muted small mt-2 text-center mb-0">
-                    Se asignará el siguiente número de factura correlativo.
+                    @L["Se asignará el siguiente número de factura correlativo."]
                 </p>
             </div>
         </div>

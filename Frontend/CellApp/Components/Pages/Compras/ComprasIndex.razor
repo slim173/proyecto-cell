@@ -3,12 +3,12 @@
 @inject CompraApiService Svc
 @inject NavigationManager Nav
 
-<PageTitle>Compras — CellShop</PageTitle>
+<PageTitle>@L["Compras — CellShop"]</PageTitle>
 
 <div class="page-header d-flex justify-content-between align-items-center">
-    <h4><i class="fas fa-shopping-cart me-2 text-primary"></i>Compras a proveedores</h4>
+    <h4><i class="fas fa-shopping-cart me-2 text-primary"></i>@L["Compras a proveedores"]</h4>
     <a href="/compras/nueva" class="btn btn-primary btn-sm">
-        <i class="fas fa-plus me-1"></i>Nueva compra
+        <i class="fas fa-plus me-1"></i>@L["Nueva compra"]
     </a>
 </div>
 
@@ -17,7 +17,7 @@
     <div class="card-body py-2">
         <div class="row g-2 align-items-center">
             <div class="col-md-4">
-                <input class="form-control form-control-sm" placeholder="Buscar por proveedor o número..."
+                <input class="form-control form-control-sm" placeholder="@L["Buscar por proveedor o número..."]"
                        @bind="_busqueda" @bind:event="oninput" />
             </div>
             <div class="col-auto">
@@ -25,7 +25,7 @@
                 {
                     <button class="btn btn-sm me-1 @((_filtroEstado == e) ? "btn-primary" : "btn-outline-secondary")"
                             @onclick="() => { _filtroEstado = _filtroEstado == e ? null : e; }">
-                        @EstadoLabel(e)
+                        @L.T(EstadoLabel(e))
                     </button>
                 }
             </div>
@@ -42,7 +42,7 @@
     {
         <div class="text-center text-muted py-5">
             <i class="fas fa-shopping-cart fa-3x mb-3 opacity-25"></i>
-            <p>No hay compras registradas.</p>
+            <p>@L["No hay compras registradas."]</p>
         </div>
     }
     else
@@ -52,12 +52,12 @@
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th>N° Compra</th>
-                            <th>Proveedor</th>
-                            <th>Fecha</th>
-                            <th>Estado</th>
-                            <th class="text-end">Total</th>
-                            <th class="text-center">Líneas</th>
+                            <th>@L["N° Compra"]</th>
+                            <th>@L["Proveedor"]</th>
+                            <th>@L["Fecha"]</th>
+                            <th>@L["Estado"]</th>
+                            <th class="text-end">@L["Total"]</th>
+                            <th class="text-center">@L["Líneas"]</th>
                             <th></th>
                         </tr>
                     </thead>
@@ -65,14 +65,14 @@
                         @foreach (var c in lista)
                         {
                             <tr>
-                                <td><strong>@c.NumeroCompra</strong></td>
-                                <td>@c.ProveedorNombre</td>
-                                <td><small>@c.Fecha.ToString("dd/MM/yyyy")</small></td>
+                                <td><strong>@L.T(c.NumeroCompra)</strong></td>
+                                <td>@L.T(c.ProveedorNombre)</td>
+                                <td><small>@L.T(c.Fecha.ToString("dd/MM/yyyy"))</small></td>
                                 <td>
-                                    <span class="badge bg-@EstadoColor(c.Estado)">@EstadoLabel(c.Estado)</span>
+                                    <span class="badge bg-@EstadoColor(c.Estado)">@L.T(EstadoLabel(c.Estado))</span>
                                 </td>
-                                <td class="text-end fw-semibold">@c.Total.ToString("N2") €</td>
-                                <td class="text-center">@c.Detalles.Count</td>
+                                <td class="text-end fw-semibold">@L.T(c.Total.ToString("N2")) €</td>
+                                <td class="text-center">@L.T(c.Detalles.Count)</td>
                                 <td class="text-end">
                                     <a href="/compras/@c.Id" class="btn btn-sm btn-outline-primary">
                                         <i class="fas fa-eye"></i>
@@ -84,7 +84,7 @@
                 </table>
             </div>
         </div>
-        <div class="text-muted small mt-2">@lista.Count compra(s) — Total: @lista.Sum(c => c.Total).ToString("N2") €</div>
+        <div class="text-muted small mt-2">@L.F("{0} compra(s) — Total: {1} €", lista.Count, lista.Sum(c => c.Total).ToString("N2"))</div>
     }
 }
 

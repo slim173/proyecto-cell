@@ -4,10 +4,10 @@
 @inject NavigationManager Nav
 @inject NotificacionService Notif
 
-<PageTitle>Nuevo cliente — CellShop</PageTitle>
+<PageTitle>@L["Nuevo cliente — CellShop"]</PageTitle>
 
 <div class="page-header">
-    <h4><i class="fas fa-user-plus me-2 text-primary"></i>Nuevo cliente</h4>
+    <h4><i class="fas fa-user-plus me-2 text-primary"></i>@L["Nuevo cliente"]</h4>
 </div>
 
 <div class="row justify-content-center">
@@ -18,51 +18,51 @@
                     <DataAnnotationsValidator />
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Nombre <span class="text-danger">*</span></label>
-                            <InputText class="form-control" @bind-Value="_dto.Nombre" placeholder="Nombre" />
+                            <label class="form-label fw-semibold">@L["Nombre"] <span class="text-danger">*</span></label>
+                            <InputText class="form-control" @bind-Value="_dto.Nombre" placeholder="@L["Nombre"]" />
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Apellidos</label>
-                            <InputText class="form-control" @bind-Value="_dto.Apellidos" placeholder="Apellidos" />
+                            <label class="form-label fw-semibold">@L["Apellidos"]</label>
+                            <InputText class="form-control" @bind-Value="_dto.Apellidos" placeholder="@L["Apellidos"]" />
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Teléfono</label>
+                            <label class="form-label fw-semibold">@L["Teléfono"]</label>
                             <InputText class="form-control" @bind-Value="_dto.Telefono" placeholder="+34 600 000 000" />
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">NIF / DNI</label>
-                            <InputText class="form-control" @bind-Value="_dto.Nif" placeholder="12345678A" />
+                            <label class="form-label fw-semibold">@L["NIF / DNI"]</label>
+                            <InputText class="form-control" @bind-Value="_dto.Nif" placeholder="@L["12345678A"]" />
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Ciudad</label>
-                            <InputText class="form-control" @bind-Value="_dto.Ciudad" placeholder="Madrid" />
+                            <label class="form-label fw-semibold">@L["Ciudad"]</label>
+                            <InputText class="form-control" @bind-Value="_dto.Ciudad" placeholder="@L["Madrid"]" />
                         </div>
                         <div class="col-md-10">
-                            <label class="form-label fw-semibold">Dirección</label>
-                            <InputText class="form-control" @bind-Value="_dto.Direccion" placeholder="Calle, número, piso..." />
+                            <label class="form-label fw-semibold">@L["Dirección"]</label>
+                            <InputText class="form-control" @bind-Value="_dto.Direccion" placeholder="@L["Calle, número, piso..."]" />
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label fw-semibold">C.P.</label>
+                            <label class="form-label fw-semibold">@L["C.P."]</label>
                             <InputText class="form-control" @bind-Value="_dto.CodigoPostal" placeholder="28001" />
                         </div>
                         <div class="col-12">
-                            <label class="form-label fw-semibold">Observaciones</label>
+                            <label class="form-label fw-semibold">@L["Observaciones"]</label>
                             <InputTextArea class="form-control" @bind-Value="_dto.Observaciones" rows="2" />
                         </div>
                     </div>
 
                     @if (!string.IsNullOrEmpty(_error))
                     {
-                        <div class="alert alert-danger mt-3"><i class="fas fa-times-circle me-2"></i>@_error</div>
+                        <div class="alert alert-danger mt-3"><i class="fas fa-times-circle me-2"></i>@L.T(_error)</div>
                     }
 
                     <div class="d-flex gap-2 justify-content-end mt-4">
                         <a href="/clientes" class="btn btn-outline-secondary">
-                            <i class="fas fa-arrow-left me-1"></i>Cancelar
+                            <i class="fas fa-arrow-left me-1"></i>@L["Cancelar"]
                         </a>
                         <button type="submit" class="btn btn-primary" disabled="@_guardando">
                             @if (_guardando) { <span class="spinner-border spinner-border-sm me-1"></span> }
-                            <i class="fas fa-save me-1"></i>Guardar cliente
+                            <i class="fas fa-save me-1"></i>@L["Guardar cliente"]
                         </button>
                     </div>
                 </EditForm>
