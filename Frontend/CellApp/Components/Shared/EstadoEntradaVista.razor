@@ -1,0 +1,76 @@
+@* Resumen de solo lectura del estado del equipo a la entrada. *@
+
+@if (Valor.EstaVacio)
+{
+    <p class="text-muted small mb-0">No se registró el estado del equipo a la entrada.</p>
+}
+else
+{
+    <div class="row g-3 small">
+        <div class="col-md-6">
+            <div class="fw-semibold mb-1">Comprobaciones</div>
+            @if (Valor.Checklist.Count == 0)
+            {
+                <span class="text-muted">No realizadas</span>
+            }
+            else
+            {
+                <div class="d-flex flex-wrap gap-1">
+                    @foreach (var (clave, texto, icono) in EstadoEntrada.Pruebas)
+                    {
+                        if (!Valor.Checklist.TryGetValue(clave, out var v)) continue;
+                        var (color, titulo) = v switch
+                        {
+                            "ok" => ("success", "Funciona"),
+                            "ko" => ("danger", "No funciona"),
+                            _    => ("secondary", "No comprobable"),
+                        };
+                        <span class="badge bg-@color" title="@titulo">
+                            <i class="fas @icono me-1"></i>@texto: @titulo
+                        </span>
+                    }
+                    @if (Valor.Checklist.TryGetValue(EstadoEntrada.ClaveMojado, out var m))
+                    {
+                        <span class="badge @(m == "si" ? "bg-danger" : m == "no" ? "bg-success" : "bg-secondary")">
+                            <i class="fas fa-tint me-1"></i>Mojado: @(m == "si" ? "Sí" : m == "no" ? "No" : "No se sabe")
+                        </span>
+                    }
+                </div>
+            }
+        </div>
+        <div class="col-md-3">
+            <div class="fw-semibold mb-1">Daños previos</div>
+            @if (Valor.Danos.Count == 0 && string.IsNullOrWhiteSpace(Valor.DanosNota))
+            {
+                <span class="text-muted">Sin daños visibles</span>
+            }
+            else
+            {
+                @foreach (var (clave, texto) in EstadoEntrada.TiposDano.Where(d => Valor.Danos.Contains(d.Clave)))
+                {
+                    <span class="badge bg-warning text-dark me-1">@texto</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(Valor.DanosNota)) { <div class="mt-1">@Valor.DanosNota</div> }
+            }
+        </div>
+        <div class="col-md-3">
+            <div class="fw-semibold mb-1">Accesorios entregados</div>
+            @if (Valor.Accesorios.Count == 0 && string.IsNullOrWhiteSpace(Valor.AccesoriosNota))
+            {
+                <span class="text-muted">Ninguno</span>
+            }
+            else
+            {
+                @foreach (var (clave, texto) in EstadoEntrada.TiposAccesorio.Where(a => Valor.Accesorios.Contains(a.Clave)))
+                {
+                    <span class="badge bg-primary me-1">@texto</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(Valor.AccesoriosNota)) { <div class="mt-1">@Valor.AccesoriosNota</div> }
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public EstadoEntrada Valor { get; set; } = new();
+}

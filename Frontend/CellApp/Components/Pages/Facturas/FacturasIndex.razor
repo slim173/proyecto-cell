@@ -40,11 +40,11 @@
                 <div class="d-flex align-items-center gap-1">
                     <input class="form-control form-control-sm" type="date" style="width:138px"
                            value="@_fechaDesde?.ToString("yyyy-MM-dd")"
-                           @onchange="e => { _fechaDesde = ParseFecha(e.Value?.ToString()); ResetPagina(); }" />
+                           @onchange="e => { _fechaDesde = ParseFecha(e.Value?.ToString()); _periodo = string.Empty; ResetPagina(); }" />
                     <span class="text-muted">—</span>
                     <input class="form-control form-control-sm" type="date" style="width:138px"
                            value="@_fechaHasta?.ToString("yyyy-MM-dd")"
-                           @onchange="e => { _fechaHasta = ParseFecha(e.Value?.ToString()); ResetPagina(); }" />
+                           @onchange="e => { _fechaHasta = ParseFecha(e.Value?.ToString()); _periodo = string.Empty; ResetPagina(); }" />
                 </div>
             </div>
             <!-- Períodos rápidos -->
@@ -67,6 +67,7 @@
                     <option value="todos">Todos los orígenes</option>
                     <option value="venta">Solo ventas</option>
                     <option value="reparacion">Solo reparaciones</option>
+                    <option value="manual">Solo manuales</option>
                 </select>
             </div>
             <!-- Mostrar anuladas -->
@@ -74,7 +75,7 @@
                 <div class="form-check form-switch mb-0">
                     <input class="form-check-input" type="checkbox" id="chkAnuladas"
                            @bind="_mostrarAnuladas" @bind:after="ResetPagina" />
-                    <label class="form-check-label small" for="chkAnuladas">Anuladas</label>
+                    <label class="form-check-label small" for="chkAnuladas">Ver anuladas</label>
                 </div>
             </div>
             <!-- Formato PDF -->
@@ -97,11 +98,20 @@
 
 <LoadingSpinner Cargando="_cargando" />
 
-@if (!_cargando)
+@if (!_cargando && _errorCarga.Length > 0)
 {
-    var filtradas  = FiltrarYOrdenar();
-    var validas    = filtradas.Where(f => !f.Anulada).ToList();
-    var anuladas   = filtradas.Where(f => f.Anulada).ToList();
+    <div class="alert alert-danger">
+        <i class="fas fa-exclamation-circle mt-1"></i>
+        <span class="flex-grow-1">No se han podido cargar las facturas. @_errorCarga</span>
+        <button class="btn btn-sm btn-outline-danger" @onclick="Cargar">Reintentar</button>
+    </div>
+}
+else if (!_cargando)
+{
+    var todas      = Filtrar();
+    var validas    = todas.Where(f => !f.Anulada).ToList();
+    var anuladas   = todas.Where(f => f.Anulada).ToList();
+    var filtradas  = Ordenar(_mostrarAnuladas ? todas : validas);
     var paginadas  = Paginar(filtradas);
     int totalPags  = Math.Max(1, (int)Math.Ceiling(filtradas.Count / (double)_porPagina));
 
@@ -109,7 +119,7 @@
     <div class="row g-2 mb-3">
         <div class="col-6 col-md-3">
             <div class="card text-center p-3 fact-kpi" style="border-top:3px solid #6366f1">
-                <div class="fw-800 mb-1 fact-kpi-val" style="color:#818cf8">
+                <div class="fw-800 mb-1 fact-kpi-val" style="color:#3f37c9">
                     @validas.Sum(f => f.Total).ToString("N2") €
                 </div>
                 <small class="text-muted">Total facturado</small>
@@ -117,7 +127,7 @@
         </div>
         <div class="col-6 col-md-3">
             <div class="card text-center p-3 fact-kpi" style="border-top:3px solid #f59e0b">
-                <div class="fw-800 mb-1 fact-kpi-val" style="color:#fbbf24">
+                <div class="fw-800 mb-1 fact-kpi-val" style="color:#8a3c0c">
                     @validas.Sum(f => f.ImporteIva).ToString("N2") €
                 </div>
                 <small class="text-muted">Total IVA</small>
@@ -125,7 +135,7 @@
         </div>
         <div class="col-6 col-md-3">
             <div class="card text-center p-3 fact-kpi" style="border-top:3px solid #10b981">
-                <div class="fw-800 mb-1 fact-kpi-val" style="color:#34d399">
+                <div class="fw-800 mb-1 fact-kpi-val" style="color:#065f46">
                     @validas.Count
                 </div>
                 <small class="text-muted">Facturas válidas</small>
@@ -133,7 +143,7 @@
         </div>
         <div class="col-6 col-md-3">
             <div class="card text-center p-3 fact-kpi" style="border-top:3px solid #ef4444">
-                <div class="fw-800 mb-1 fact-kpi-val" style="color:#f87171">
+                <div class="fw-800 mb-1 fact-kpi-val" style="color:#b91c1c">
                     @anuladas.Count
                 </div>
                 <small class="text-muted">Anuladas</small>
@@ -151,7 +161,7 @@
     else
     {
         <div class="card shadow-sm">
-            <div class="card-body p-0">
+            <div class="card-body p-0 table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
                         <tr>
@@ -198,6 +208,10 @@
                                             <i class="fas fa-tools me-1"></i>Reparación
                                         </a>
                                     }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary"><i class="fas fa-pen me-1"></i>Manual</span>
+                                    }
                                 </td>
                                 <td class="text-end">@f.BaseImponible.ToString("N2") €</td>
                                 <td class="text-end text-muted">@f.ImporteIva.ToString("N2") €</td>
@@ -206,27 +220,42 @@
                                     @if (f.Anulada)
                                     {
                                         <span class="badge bg-danger">ANULADA</span>
+                                        @if (!string.IsNullOrWhiteSpace(f.MotivoAnulacion))
+                                        {
+                                            <div class="small text-truncate mx-auto" style="max-width:160px" title="@f.MotivoAnulacion">@f.MotivoAnulacion</div>
+                                        }
                                     }
                                     else
                                     {
                                         <span class="badge bg-success">Válida</span>
                                     }
+                                    @if (f.VerifactuEstado != null)
+                                    {
+                                        var (vfColor, vfTexto) = f.VerifactuEstado switch
+                                        {
+                                            "correcto"         => ("success", "AEAT ✓"),
+                                            "aceptado_errores" => ("warning text-dark", "AEAT con avisos"),
+                                            "incorrecto"       => ("danger", "AEAT rechazada"),
+                                            _                  => ("secondary", "AEAT pendiente"),
+                                        };
+                                        <div><span class="badge bg-@vfColor mt-1" style="font-size:.65rem" title="@(f.VerifactuError ?? "VeriFactu")">@vfTexto</span></div>
+                                    }
                                 </td>
                                 <td class="text-end" style="white-space:nowrap">
+                                    <button class="btn btn-sm btn-outline-secondary me-1" title="Ver PDF"
+                                            @onclick='() => VerPdf(FacturaPdfUrl(f), "Factura — " + f.NumeroFactura)'>
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-primary me-1" title="Descargar PDF"
+                                            @onclick="() => DescargarPdf(f)"
+                                            disabled="@(_descargandoId == f.Id)">
+                                        @if (_descargandoId == f.Id)
+                                        { <span class="spinner-border spinner-border-sm"></span> }
+                                        else
+                                        { <i class="fas fa-download"></i> }
+                                    </button>
                                     @if (!f.Anulada)
                                     {
-                                        <button class="btn btn-sm btn-outline-secondary me-1" title="Ver PDF"
-                                                @onclick='() => VerPdf(FacturaPdfUrl(f.Id), "Factura — " + f.NumeroFactura)'>
-                                            <i class="fas fa-eye"></i>
-                                        </button>
-                                        <button class="btn btn-sm btn-outline-primary me-1" title="Descargar PDF"
-                                                @onclick="() => DescargarPdf(f)"
-                                                disabled="@(_descargandoId == f.Id)">
-                                            @if (_descargandoId == f.Id)
-                                            { <span class="spinner-border spinner-border-sm"></span> }
-                                            else
-                                            { <i class="fas fa-download"></i> }
-                                        </button>
                                         <EnviarEmailBtn EmailPorDefecto="@(f.ClienteEmail ?? string.Empty)"
                                                         Enviando="@(_enviandoFacturaId == f.Id)"
                                                         OnEnviar="@(dest => EnviarFacturaEmail(f.Id, dest))" />
@@ -241,7 +270,7 @@
                     </tbody>
                     <tfoot class="table-light fw-semibold">
                         <tr>
-                            <td colspan="5" class="text-end text-muted small">Totales filtrados:</td>
+                            <td colspan="5" class="text-end text-muted small">Totales (sin anuladas):</td>
                             <td class="text-end">@validas.Sum(f => f.BaseImponible).ToString("N2") €</td>
                             <td class="text-end">@validas.Sum(f => f.ImporteIva).ToString("N2") €</td>
                             <td class="text-end text-primary">@validas.Sum(f => f.Total).ToString("N2") €</td>
@@ -268,7 +297,7 @@
                 <nav>
                     <ul class="pagination pagination-sm mb-0">
                         <li class="page-item @(_pagina == 1 ? "disabled" : "")">
-                            <button class="page-link" @onclick="() => _pagina--">‹</button>
+                            <button class="page-link" disabled="@(_pagina == 1)" @onclick="() => _pagina--">‹</button>
                         </li>
                         @for (int i = Math.Max(1, _pagina - 2); i <= Math.Min(totalPags, _pagina + 2); i++)
                         {
@@ -278,7 +307,7 @@
                             </li>
                         }
                         <li class="page-item @(_pagina >= totalPags ? "disabled" : "")">
-                            <button class="page-link" @onclick="() => _pagina++">›</button>
+                            <button class="page-link" disabled="@(_pagina >= totalPags)" @onclick="() => _pagina++">›</button>
                         </li>
                     </ul>
                 </nav>
@@ -300,7 +329,11 @@
                     <button class="btn-close" @onclick="CancelarAnulacion"></button>
                 </div>
                 <div class="modal-body">
-                    <p>¿Confirmas la anulación de <strong>@_facturaAnular.NumeroFactura</strong>?</p>
+                    <p>
+                        ¿Confirmas la anulación de <strong>@_facturaAnular.NumeroFactura</strong>
+                        (@_facturaAnular.ClienteNombreCompleto, @_facturaAnular.Total.ToString("N2") €)?
+                        No se puede deshacer.
+                    </p>
                     <div class="mb-3">
                         <label class="form-label">Motivo <span class="text-danger">*</span></label>
                         <textarea class="form-control" rows="3" @bind="_motivoAnulacion"
@@ -325,9 +358,9 @@
 
 <style>
     .col-sort { cursor: pointer; user-select: none; white-space: nowrap; }
-    .col-sort:hover { background-color: rgba(255,255,255,.04); }
+    .col-sort:hover { background-color: #c8d3e3; }
     .fact-kpi { transition: box-shadow .17s ease; }
-    .fact-kpi:hover { box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+    .fact-kpi:hover { box-shadow: 0 6px 20px rgba(15,23,42,.12); }
     .fact-kpi-val { font-size: 1.2rem; letter-spacing: -.02em; }
     .fila-anulada { background: rgba(248,113,113,.08) !important; opacity: .8; }
     .fila-anulada td { color: var(--text-muted) !important; }
@@ -336,6 +369,10 @@
 @code {
     List<FacturaDto> _facturas = new();
     bool _cargando = true;
+    string _errorCarga = string.Empty;
+
+    /// <summary>Factura recién creada: se ofrece abrir su PDF al llegar.</summary>
+    [SupplyParameterFromQuery(Name = "ver")] public int? Ver { get; set; }
     string _apiBase = string.Empty;
 
     // Filtros
@@ -351,8 +388,8 @@
     string _pdfUrl    = string.Empty;
     string _pdfTitulo = string.Empty;
     void VerPdf(string url, string titulo) { _pdfUrl = url; _pdfTitulo = titulo; }
-    string FacturaPdfUrl(int id) =>
-        _apiBase + $"/api/facturas/{id}/pdf" + (_formato == "a4" ? "" : $"?formato={_formato}");
+    string FacturaPdfUrl(FacturaDto f) =>
+        _apiBase + $"/api/facturas/{f.Id}/pdf?t={f.TokenPublico}&formato={_formato}";
 
     // Ordenación
     string _columnaOrden = "fecha";
@@ -376,20 +413,28 @@
 
     protected override async Task OnInitializedAsync()
     {
-        _apiBase = Config["ApiBaseUrl"] ?? "http://localhost:51013";
+        _apiBase = (Config["ApiBaseUrl"] ?? "http://localhost:51013").TrimEnd('/');
         SetPeriodo("mes");
-        _facturas = await Svc.GetAllAsync();
-        _cargando = false;
+        await Cargar();
+
+        if (_facturas.FirstOrDefault(f => f.Id == Ver) is { } nueva)
+            VerPdf(FacturaPdfUrl(nueva), "Factura — " + nueva.NumeroFactura);
+    }
+
+    async Task Cargar()
+    {
+        _cargando = true;
+        (var ok, var msg, _facturas) = await Svc.GetAllAsync();
+        _errorCarga = ok ? string.Empty : msg;
+        _cargando   = false;
     }
 
     // ── Filtrado y ordenación ────────────────────────────────────────
 
-    List<FacturaDto> FiltrarYOrdenar()
+    /// <summary>Aplica todos los filtros salvo "Ver anuladas", para poder contarlas siempre.</summary>
+    List<FacturaDto> Filtrar()
     {
         var q = _facturas.AsEnumerable();
-
-        if (!_mostrarAnuladas)
-            q = q.Where(f => !f.Anulada);
 
         if (!string.IsNullOrWhiteSpace(_busqueda))
         {
@@ -407,8 +452,13 @@
 
         if (_filtroOrigen == "venta")      q = q.Where(f => f.VentaId.HasValue);
         if (_filtroOrigen == "reparacion") q = q.Where(f => f.ReparacionId.HasValue);
+        if (_filtroOrigen == "manual")     q = q.Where(f => !f.VentaId.HasValue && !f.ReparacionId.HasValue);
 
-        q = (_columnaOrden, _ordenAsc) switch
+        return q.ToList();
+    }
+
+    List<FacturaDto> Ordenar(IEnumerable<FacturaDto> q) =>
+        ((_columnaOrden, _ordenAsc) switch
         {
             ("numero",  true)  => q.OrderBy(f => f.NumeroFactura),
             ("numero",  false) => q.OrderByDescending(f => f.NumeroFactura),
@@ -418,12 +468,9 @@
             ("base",    false) => q.OrderByDescending(f => f.BaseImponible),
             ("total",   true)  => q.OrderBy(f => f.Total),
             ("total",   false) => q.OrderByDescending(f => f.Total),
-            ("fecha",   true)  => q.OrderBy(f => f.FechaEmision),
-            _                  => q.OrderByDescending(f => f.FechaEmision),
-        };
-
-        return q.ToList();
-    }
+            ("fecha",   true)  => q.OrderBy(f => f.FechaEmision).ThenBy(f => f.NumeroFactura),
+            _                  => q.OrderByDescending(f => f.FechaEmision).ThenByDescending(f => f.NumeroFactura),
+        }).ToList();
 
     List<FacturaDto> Paginar(List<FacturaDto> lista) =>
         lista.Skip((_pagina - 1) * _porPagina).Take(_porPagina).ToList();
@@ -468,7 +515,7 @@
         _exportando = true;
         try
         {
-            var lista = FiltrarYOrdenar();
+            var lista = Ordenar(Filtrar().Where(f => _mostrarAnuladas || !f.Anulada));
             var sb = new System.Text.StringBuilder();
             sb.AppendLine("N° Factura;Cliente;NIF;Fecha;Origen;Base imponible;IVA;Total;Estado");
             foreach (var f in lista)
@@ -476,14 +523,14 @@
                 var origen = f.VentaId.HasValue ? "Venta" :
                              f.ReparacionId.HasValue ? "Reparación" : "Manual";
                 sb.AppendLine(string.Join(";",
-                    f.NumeroFactura,
-                    f.ClienteNombreCompleto,
-                    f.ClienteNif ?? "",
+                    Csv(f.NumeroFactura),
+                    Csv(f.ClienteNombreCompleto),
+                    Csv(f.ClienteNif),
                     f.FechaEmision.ToString("dd/MM/yyyy"),
                     origen,
-                    f.BaseImponible.ToString("N2"),
-                    f.ImporteIva.ToString("N2"),
-                    f.Total.ToString("N2"),
+                    f.BaseImponible.ToString("F2"),
+                    f.ImporteIva.ToString("F2"),
+                    f.Total.ToString("F2"),
                     f.Anulada ? "Anulada" : "Válida"));
             }
             await JS.InvokeVoidAsync("descargarCsv", sb.ToString(),
@@ -492,6 +539,8 @@
         finally { _exportando = false; }
     }
 
+    static string Csv(string? v) => '"' + (v ?? string.Empty).Replace("\"", "\"\"") + '"';
+
     // ── Descarga directa PDF ─────────────────────────────────────────
 
     async Task DescargarPdf(FacturaDto f)
@@ -499,7 +548,7 @@
         _descargandoId = f.Id;
         try
         {
-            var url = $"api/facturas/{f.Id}/pdf" + (_formato == "a4" ? "" : $"?formato={_formato}");
+            var url = $"api/facturas/{f.Id}/pdf?formato={_formato}";
             var bytes = await Http.GetByteArrayAsync(url);
             await JS.InvokeVoidAsync("descargarBlob",
                 Convert.ToBase64String(bytes),
@@ -545,7 +594,7 @@
         {
             Notif.Success("Factura anulada correctamente.");
             _facturaAnular = null;
-            _facturas = await Svc.GetAllAsync();
+            await Cargar();
         }
         else _errorAnulacion = msg;
     }

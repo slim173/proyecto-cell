@@ -25,6 +25,8 @@ public class VentaDto
     public string? Observaciones { get; set; }
     public bool FacturaEnviada { get; set; }
     public string? NumeroFactura { get; set; }
+    /// <summary>Firma para abrir el PDF sin iniciar sesión (?t=…).</summary>
+    public string? TokenPublico { get; set; }
     public List<VentaDetalleDto> Detalles { get; set; } = new();
 }
 

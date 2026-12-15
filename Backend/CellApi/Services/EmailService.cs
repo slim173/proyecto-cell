@@ -22,7 +22,7 @@ public class EmailService : IEmailService
         _logger     = logger;
     }
 
-    public async Task SendAsync(
+    public async Task<string?> SendAsync(
         string destinatario,
         string asunto,
         string cuerpo,
@@ -85,11 +85,20 @@ public class EmailService : IEmailService
 
             await _logRepo.UpdateEstadoAsync(logId, "enviado", null, DateTime.UtcNow);
             _logger.LogInformation("Email enviado a {Dest} — {Asunto}", destinatario, asunto);
+            return null;
         }
         catch (Exception ex)
         {
             await _logRepo.UpdateEstadoAsync(logId, "error", ex.Message, null);
             _logger.LogError(ex, "Error enviando email a {Dest}", destinatario);
+            return ex switch
+            {
+                InvalidOperationException => ex.Message,
+                ParseException            => "La dirección de email no es válida.",
+                AuthenticationException   => "El servidor de correo rechazó el usuario o la contraseña SMTP.",
+                SmtpCommandException      => $"El servidor de correo rechazó el mensaje: {ex.Message}",
+                _                         => "No se pudo conectar con el servidor de correo. Revisa la configuración SMTP."
+            };
         }
     }
 }

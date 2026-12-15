@@ -57,7 +57,6 @@ public class ReparacionRepository : IReparacionRepository
     public async Task<int> CreateAsync(Reparacion r)
     {
         using var conn = _db.CreateConnection();
-        conn.Open();
         using var tx = conn.BeginTransaction();
         try
         {
@@ -68,11 +67,11 @@ public class ReparacionRepository : IReparacionRepository
             const string sql = @"
                 INSERT INTO reparaciones
                     (numero_orden, cliente_id, dispositivo, marca, modelo, imei,
-                     descripcion_falla, estado, prioridad, precio_estimado,
+                     codigo_desbloqueo, patron_desbloqueo, estado_entrada_json, descripcion_falla, estado, prioridad, precio_estimado,
                      tecnico_asignado, fecha_estimada_entrega)
                 VALUES
                     (@NumeroOrden, @ClienteId, @Dispositivo, @Marca, @Modelo, @Imei,
-                     @DescripcionFalla, @Estado, @Prioridad, @PrecioEstimado,
+                     @CodigoDesbloqueo, @PatronDesbloqueo, CAST(@EstadoEntradaJson AS jsonb), @DescripcionFalla, @Estado, @Prioridad, @PrecioEstimado,
                      @TecnicoAsignado, @FechaEstimadaEntrega)
                 RETURNING id";
 
@@ -97,6 +96,9 @@ public class ReparacionRepository : IReparacionRepository
                 marca                   = @Marca,
                 modelo                  = @Modelo,
                 imei                    = @Imei,
+                codigo_desbloqueo       = @CodigoDesbloqueo,
+                patron_desbloqueo       = @PatronDesbloqueo,
+                estado_entrada_json     = CAST(@EstadoEntradaJson AS jsonb),
                 descripcion_falla       = @DescripcionFalla,
                 prioridad               = @Prioridad,
                 precio_estimado         = @PrecioEstimado,
@@ -155,23 +157,38 @@ public class ReparacionRepository : IReparacionRepository
                   ImporteIva = importeIva, Total = total, PrecioFinal = precioFinal });
     }
 
-    public async Task<int> AddDetalleAsync(ReparacionDetalle d)
+    public async Task<int> AddDetalleAsync(ReparacionDetalle d, string numeroOrden)
     {
         using var conn = _db.CreateConnection();
-        const string sql = @"
+        using var tx   = conn.BeginTransaction();
+        if (d.ProductoId.HasValue)
+            await StockHelper.MoverAsync(conn, tx, d.ProductoId.Value, -d.Cantidad,
+                "reparacion", d.ReparacionId, $"Pieza usada en reparación {numeroOrden}");
+
+        var id = await conn.ExecuteScalarAsync<int>(@"
             INSERT INTO reparacion_detalles
                 (reparacion_id, producto_id, descripcion, cantidad, precio_unitario, subtotal)
             VALUES
                 (@ReparacionId, @ProductoId, @Descripcion, @Cantidad, @PrecioUnitario, @Subtotal)
-            RETURNING id";
-        return await conn.ExecuteScalarAsync<int>(sql, d);
+            RETURNING id", d, tx);
+        tx.Commit();
+        return id;
     }
 
-    public async Task RemoveDetalleAsync(int detalleId)
+    /// <summary>Quita la pieza de la reparación y la devuelve al stock.</summary>
+    public async Task RemoveDetalleAsync(int reparacionId, int detalleId, string numeroOrden)
     {
         using var conn = _db.CreateConnection();
-        await conn.ExecuteAsync(
-            "DELETE FROM reparacion_detalles WHERE id = @Id", new { Id = detalleId });
+        using var tx   = conn.BeginTransaction();
+        var d = await conn.QuerySingleOrDefaultAsync<ReparacionDetalle>(
+            "DELETE FROM reparacion_detalles WHERE id = @Id AND reparacion_id = @ReparacionId RETURNING *",
+            new { Id = detalleId, ReparacionId = reparacionId }, tx)
+            ?? throw new KeyNotFoundException($"Detalle {detalleId} no encontrado.");
+
+        if (d.ProductoId.HasValue)
+            await StockHelper.MoverAsync(conn, tx, d.ProductoId.Value, d.Cantidad,
+                "reparacion", reparacionId, $"Pieza retirada de reparación {numeroOrden}");
+        tx.Commit();
     }
 
     public async Task<IEnumerable<ReparacionImagen>> GetImagenesAsync(int reparacionId)

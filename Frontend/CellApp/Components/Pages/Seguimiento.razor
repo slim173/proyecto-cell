@@ -163,9 +163,13 @@
         try
         {
             var resp = await Http.GetFromJsonAsync<ApiResponse<SeguimientoData>>(
-                $"api/reparaciones/seguimiento/{n}");
+                $"api/reparaciones/seguimiento?numero={Uri.EscapeDataString(n)}");
             if (resp?.Data != null) { _data = resp.Data; _buscado = true; }
             else { _error = "Orden no encontrada. Revisa el número."; }
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            _error = "Orden no encontrada. Revisa el número.";
         }
         catch { _error = "No se pudo conectar. Inténtalo de nuevo."; }
         finally { _cargando = false; }

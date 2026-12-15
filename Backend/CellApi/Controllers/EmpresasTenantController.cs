@@ -66,6 +66,8 @@ public class EmpresasTenantController : ControllerBase
         if (!EsSuperAdmin()) return Forbid();
         var e = await _repo.GetByIdAsync(id);
         if (e == null) return NotFound(ApiResponse.Fail("Empresa no encontrada."));
+        if (e.SchemaName == "public" && !activa)
+            return BadRequest(ApiResponse.Fail("La empresa principal no se puede desactivar."));
         await _repo.SetActivaAsync(id, activa);
         return Ok(ApiResponse.Ok(activa ? "Empresa activada." : "Empresa desactivada."));
     }

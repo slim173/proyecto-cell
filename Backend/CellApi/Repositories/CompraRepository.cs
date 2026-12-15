@@ -51,7 +51,6 @@ public class CompraRepository : ICompraRepository
     public async Task<Compra> CreateAsync(Compra compra, List<CompraDetalle> detalles)
     {
         using var conn = _db.CreateConnection();
-        conn.Open();
         using var tx = conn.BeginTransaction();
         try
         {
@@ -78,31 +77,11 @@ public class CompraRepository : ICompraRepository
                         (@CompraId, @ProductoId, @Cantidad, @CostoUnitario, @Subtotal)",
                     d, tx);
 
-                // Actualizar stock e historial
-                var stockActual = await conn.ExecuteScalarAsync<int>(
-                    "SELECT stock FROM productos WHERE id = @Id FOR UPDATE",
-                    new { Id = d.ProductoId }, tx);
-
-                var nuevoStock = stockActual + d.Cantidad;
-
+                await StockHelper.MoverAsync(conn, tx, d.ProductoId, d.Cantidad,
+                    "compra", compra.Id, $"Compra {compra.NumeroCompra}");
                 await conn.ExecuteAsync(
-                    "UPDATE productos SET stock = @Stock, costo = @Costo, fecha_modificacion = NOW() WHERE id = @Id",
-                    new { Stock = nuevoStock, Costo = d.CostoUnitario, Id = d.ProductoId }, tx);
-
-                await conn.ExecuteAsync(@"
-                    INSERT INTO inventario_movimientos
-                        (producto_id, tipo, cantidad, stock_anterior, stock_posterior, referencia_tipo, referencia_id, observaciones)
-                    VALUES
-                        (@ProductoId, 'entrada', @Cantidad, @StockAnterior, @StockPosterior, 'compra', @CompraId, @Obs)",
-                    new
-                    {
-                        ProductoId     = d.ProductoId,
-                        Cantidad       = d.Cantidad,
-                        StockAnterior  = stockActual,
-                        StockPosterior = nuevoStock,
-                        CompraId       = compra.Id,
-                        Obs            = $"Compra {compra.NumeroCompra}"
-                    }, tx);
+                    "UPDATE productos SET costo = @Costo WHERE id = @Id",
+                    new { Costo = d.CostoUnitario, Id = d.ProductoId }, tx);
             }
 
             // Marcar compra como recibida

@@ -1,12 +1,17 @@
+using System.Globalization;
 using System.Text;
 using CellApi.Data;
+using CellApi.DTOs;
 using CellApi.Mappings;
 using CellApi.Repositories;
+using CellApi.Security;
 using CellApi.Services;
 using CellApi.Settings;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using QuestPDF.Infrastructure;
@@ -18,12 +23,15 @@ Environment.CurrentDirectory = AppContext.BaseDirectory;
 var webRootPreBuild = Path.Combine(AppContext.BaseDirectory, "wwwroot");
 Directory.CreateDirectory(webRootPreBuild);
 
+// Importes y fechas en formato español también en los contenedores Linux, que arrancan sin idioma
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICulture = new CultureInfo("es-ES");
+
 Console.WriteLine("[Startup] Iniciando CellApi...");
 
-var builder = WebApplication.CreateBuilder(args);
+// garantiza WebRootPath != null
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, WebRootPath = webRootPreBuild });
 if (OperatingSystem.IsWindows())
     builder.Host.UseWindowsService();
-builder.WebHost.UseWebRoot(webRootPreBuild);   // garantiza WebRootPath != null
 
 // ── DataProtection: usar /tmp para evitar cuelgue en containers ─
 builder.Services.AddDataProtection()
@@ -35,8 +43,16 @@ DefaultTypeMap.MatchNamesWithUnderscores = true;
 // ── QuestPDF: licencia Community (gratuita) ──────────────────────
 QuestPDF.Settings.License = LicenseType.Community;
 
+// ── Configuración local (fuera de git): contraseña de la BD en desarrollo ──
+builder.Configuration
+    .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.Local.json"), optional: true)
+    .AddEnvironmentVariables()
+    .AddCommandLine(args);
+
 // ── JWT Authentication ───────────────────────────────────────────
-var jwtKey = builder.Configuration["Jwt:Key"]!;
+var jwtKey = await ClaveJwt.ResolverAsync(
+    builder.Configuration["Jwt:Key"], builder.Configuration.GetConnectionString("DefaultConnection")!);
+builder.Configuration["Jwt:Key"] = jwtKey;
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -51,12 +67,35 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             IssuerSigningKey         = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
             ClockSkew                = TimeSpan.Zero
         };
+        // Un usuario o empresa desactivados pierden el acceso enseguida, sin esperar a que caduque su token
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async ctx =>
+            {
+                var username = ctx.Principal?.Identity?.Name ?? "";
+                var cache    = ctx.HttpContext.RequestServices.GetRequiredService<IMemoryCache>();
+                var usuario  = await cache.GetOrCreateAsync("sesion:" + username, e =>
+                {
+                    e.AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(30);
+                    return ctx.HttpContext.RequestServices.GetRequiredService<IUsuarioRepository>()
+                        .GetByUsernameAsync(username);
+                });
+                if (usuario == null
+                    || !ctx.Principal!.IsInRole(usuario.Rol)
+                    || ctx.Principal.FindFirst("schema")?.Value != usuario.SchemaName)
+                    ctx.Fail("La sesión ya no es válida.");
+            }
+        };
     });
 
 builder.Services.AddAuthorization();
 
 // ── Controllers + Swagger ────────────────────────────────────────
-builder.Services.AddControllers();
+// Los errores de validación llegan al frontend con el mismo formato que los demás
+builder.Services.AddControllers().ConfigureApiBehaviorOptions(o =>
+    o.InvalidModelStateResponseFactory = ctx => new BadRequestObjectResult(ApiResponse.Fail(
+        ctx.ModelState.Values.SelectMany(v => v.Errors)
+            .Select(e => string.IsNullOrEmpty(e.ErrorMessage) ? "Datos no válidos." : e.ErrorMessage).ToList())));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
@@ -100,14 +139,16 @@ builder.Services.AddCors(options =>
 builder.Services.Configure<EmailSettings>(
     builder.Configuration.GetSection("EmailSettings"));
 
-// ── IHttpContextAccessor (necesario para multi-tenant) ───────────
-builder.Services.AddHttpContextAccessor();
+// ── Seguridad: enlaces firmados y límite de intentos de login ────
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<EnlacesPublicos>();
+builder.Services.AddSingleton<LimiteLogin>();
 
 // ── Infraestructura de datos ─────────────────────────────────────
 builder.Services.AddSingleton<DbConnectionFactory>();
 
-// ── AutoMapper ───────────────────────────────────────────────────
-builder.Services.AddAutoMapper(typeof(AutoMapperProfile));
+// ── Mapeo modelo ↔ DTO ───────────────────────────────────────────
+builder.Services.AddSingleton<IMapper, Mapeador>();
 
 // ── Repositories ─────────────────────────────────────────────────
 builder.Services.AddScoped<IClienteRepository,       ClienteRepository>();
@@ -146,6 +187,12 @@ builder.Services.AddHttpClient("twilio");
 // ── Hosted Services ──────────────────────────────────────────────
 builder.Services.AddHostedService<RecordatorioHostedService>();
 
+// VeriFactu: registros encadenados y envío a la AEAT
+builder.Services.Configure<CellApi.Verifactu.VerifactuSistemaOptions>(builder.Configuration.GetSection("Verifactu"));
+builder.Services.AddScoped<CellApi.Verifactu.VerifactuRepository>();
+builder.Services.AddScoped<CellApi.Verifactu.VerifactuEnvio>();
+builder.Services.AddHostedService<CellApi.Verifactu.VerifactuEnvioHostedService>();
+
 // ── Logging ──────────────────────────────────────────────────────
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
@@ -154,7 +201,6 @@ var app = builder.Build();
 
 // ── Crear directorios necesarios ─────────────────────────────────
 var wwwroot = app.Environment.WebRootPath!;  // garantizado no-null gracias a UseWebRoot()
-Directory.CreateDirectory(Path.Combine(wwwroot, "facturas"));
 Directory.CreateDirectory(Path.Combine(wwwroot, "reparaciones"));
 Directory.CreateDirectory(Path.Combine(wwwroot, "logos"));
 
@@ -176,8 +222,21 @@ await DbMigrator.RunAsync(
 
 app.UseCors("AllowAll");
 
+// Los PDF de facturas antiguos siguen en wwwroot/facturas con nombres previsibles: no se sirven
+app.UseWhen(ctx => ctx.Request.Path.StartsWithSegments("/facturas"),
+    rama => rama.Run(ctx => { ctx.Response.StatusCode = 404; return Task.CompletedTask; }));
 app.UseStaticFiles();
 app.UseAuthentication();
+// Fija la empresa y el usuario de la petición para las consultas a BD
+app.Use(async (ctx, next) =>
+{
+    if (ctx.User.Identity?.IsAuthenticated == true)
+    {
+        ContextoPeticion.Schema  = ctx.User.FindFirst("schema")?.Value ?? ContextoPeticion.SchemaRaiz;
+        ContextoPeticion.Usuario = ctx.User.Identity.Name ?? "sistema";
+    }
+    await next();
+});
 app.UseAuthorization();
 app.MapControllers();
 
@@ -190,3 +249,5 @@ catch (Exception ex)
     Console.Error.WriteLine($"[FATAL] {ex}");
     throw;
 }
+
+public partial class Program;

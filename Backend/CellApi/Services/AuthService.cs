@@ -21,7 +21,7 @@ public class AuthService : IAuthService
 
     public async Task<AuthResponseDto?> LoginAsync(LoginDto dto)
     {
-        var usuario = await _repo.GetByUsernameAsync(dto.Username);
+        var usuario = await _repo.GetParaLoginAsync(dto.Username);
         if (usuario == null) return null;
 
         if (!BCrypt.Net.BCrypt.Verify(dto.Password, usuario.PasswordHash)) return null;

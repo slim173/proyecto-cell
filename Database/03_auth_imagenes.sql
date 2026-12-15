@@ -16,16 +16,8 @@ CREATE TABLE IF NOT EXISTS usuarios (
 CREATE INDEX IF NOT EXISTS idx_usuarios_username ON usuarios(username);
 
 -- ── Usuario inicial ─────────────────────────────────────────
--- Nombre: Dj-Had cont
--- Username: maaroufi
--- Contraseña: 638373510  → BCrypt hash (work factor 12)
-INSERT INTO usuarios (nombre, username, password_hash)
-VALUES (
-    'Dj-Had cont',
-    'maaroufi',
-    '$2a$12$DDetI3Ffxrim9mf.Dku2IuiDaqc4yNqEWtibMdDK1O11mVXYEhk2G'
-)
-ON CONFLICT (username) DO NOTHING;
+-- No se crea aquí: si no hay ningún usuario, la API crea "admin" al arrancar, con la contraseña de
+-- la variable ADMIN_PASSWORD o una aleatoria (ver CREDENCIALES-INICIALES.txt junto a CellApi.exe).
 
 -- ── Tabla imágenes de reparación ────────────────────────────
 CREATE TABLE IF NOT EXISTS reparacion_imagenes (

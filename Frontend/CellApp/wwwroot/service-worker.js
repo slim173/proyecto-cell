@@ -1,10 +1,10 @@
-const CACHE = 'cellshop-v9';
+const CACHE = 'cellshop-v11';
 
 const STATIC_ASSETS = [
   '/offline.html',
   '/icons/icon.svg',
   '/manifest.json',
-  '/css/app.css',
+  '/css/app.css?v=medio1',
   'https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css',
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css',
   'https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js',

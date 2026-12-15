@@ -14,6 +14,8 @@ public class CompraDto
     public decimal Total { get; set; }
     public string Estado { get; set; } = string.Empty;
     public string? Observaciones { get; set; }
+    /// <summary>Firma para abrir el PDF sin iniciar sesión (?t=…).</summary>
+    public string? TokenPublico { get; set; }
     public List<CompraDetalleDto> Detalles { get; set; } = new();
 }
 

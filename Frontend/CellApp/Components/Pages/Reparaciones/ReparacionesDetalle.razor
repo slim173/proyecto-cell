@@ -2,6 +2,7 @@
 @rendermode InteractiveServer
 @inject ReparacionApiService Svc
 @inject ProductoApiService ProductoSvc
+@inject FacturaApiService FacturaSvc
 @inject EmpresaApiService EmpresaSvc
 @inject ClienteApiService ClienteSvc
 @inject NavigationManager Nav
@@ -26,7 +27,7 @@
            class="btn btn-outline-danger btn-sm" title="Imprimir / ver PDF de la orden">
             <i class="fas fa-print me-1"></i>Imprimir
         </a>
-        <a href="@(_apiBase + $"/api/reparaciones/{Id}/etiqueta")" target="_blank" rel="noopener"
+        <a href="@RepPdfUrl("etiqueta")" target="_blank" rel="noopener"
            class="btn btn-outline-success btn-sm" title="Etiqueta con código QR">
             <i class="fas fa-qrcode me-1"></i>Etiqueta QR
         </a>
@@ -95,13 +96,40 @@
                     <label class="form-label fw-semibold">Técnico asignado</label>
                     <input class="form-control" @bind="_editDto.TecnicoAsignado" placeholder="Nombre del técnico" />
                 </div>
+
+                <!-- Desbloqueo -->
+                <div class="col-12 mt-2">
+                    <h6 class="text-muted text-uppercase small fw-bold mb-2">
+                        <i class="fas fa-lock me-1"></i>Desbloqueo del equipo
+                    </h6>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Contraseña / PIN de pantalla</label>
+                    <input class="form-control font-monospace" maxlength="50" autocomplete="off"
+                           placeholder="PIN o contraseña (opcional)" @bind="_editDto.CodigoDesbloqueo" />
+                    <small class="text-muted">Solo uso interno: no aparece en documentos del cliente.</small>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold d-block">Patrón de desbloqueo</label>
+                    <PatronDesbloqueo @bind-Value="_editDto.PatronDesbloqueo" />
+                </div>
+
+                <!-- Estado del equipo a la entrada -->
+                <div class="col-12 mt-2">
+                    <h6 class="text-muted text-uppercase small fw-bold mb-2">
+                        <i class="fas fa-clipboard-check me-1"></i>Estado del equipo a la entrada
+                    </h6>
+                </div>
+                <div class="col-12">
+                    <EstadoEntradaEditor Valor="_editDto.EstadoEntrada" />
+                </div>
                 <div class="col-12">
                     <label class="form-label fw-semibold">Descripción de la falla <span class="text-danger">*</span></label>
                     <textarea class="form-control" rows="3" @bind="_editDto.DescripcionFalla"
                               placeholder="Describe el problema reportado..."></textarea>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label fw-semibold">Precio estimado (€ sin IVA)</label>
+                    <label class="form-label fw-semibold">Precio estimado (€, IVA incluido)</label>
                     <div class="input-group">
                         <input class="form-control" type="number" step="0.01" min="0"
                                @bind="_editDto.PrecioEstimado" />
@@ -172,6 +200,35 @@
                             <small class="text-muted d-block">Técnico</small>
                             <span>@(_rep.TecnicoAsignado ?? "—")</span>
                         </div>
+                        @if (!string.IsNullOrEmpty(_rep.CodigoDesbloqueo) || !string.IsNullOrEmpty(_rep.PatronDesbloqueo))
+                        {
+                            <div class="col-12">
+                                <div class="border rounded p-2 bg-light d-flex flex-wrap gap-4 align-items-start">
+                                    <div>
+                                        <small class="text-muted d-block"><i class="fas fa-lock me-1"></i>Contraseña / PIN</small>
+                                        @if (string.IsNullOrEmpty(_rep.CodigoDesbloqueo))
+                                        {
+                                            <span>—</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="font-monospace fs-5 fw-bold">@(_verCodigo ? _rep.CodigoDesbloqueo : new string('•', _rep.CodigoDesbloqueo.Length))</span>
+                                            <button type="button" class="btn btn-link btn-sm p-0 ms-2" title="@(_verCodigo ? "Ocultar" : "Mostrar")"
+                                                    @onclick="() => _verCodigo = !_verCodigo">
+                                                <i class="fas @(_verCodigo ? "fa-eye-slash" : "fa-eye")"></i>
+                                            </button>
+                                        }
+                                    </div>
+                                    @if (!string.IsNullOrEmpty(_rep.PatronDesbloqueo))
+                                    {
+                                        <div>
+                                            <small class="text-muted d-block"><i class="fas fa-th me-1"></i>Patrón</small>
+                                            <PatronDesbloqueo Value="@_rep.PatronDesbloqueo" ReadOnly="true" Tamano="110" />
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
                         <div class="col-12">
                             <small class="text-muted d-block">Descripción de la falla</small>
                             <p class="mb-0">@_rep.DescripcionFalla</p>
@@ -208,6 +265,19 @@
                 </div>
             </div>
 
+            <!-- Estado del equipo a la entrada -->
+            <div class="card shadow-sm mb-3">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-clipboard-check me-2"></i>Estado del equipo a la entrada</span>
+                    <button class="btn btn-link btn-sm p-0" @onclick="IniciarEdicion" title="Editar">
+                        <i class="fas fa-pen"></i>
+                    </button>
+                </div>
+                <div class="card-body">
+                    <EstadoEntradaVista Valor="_rep.EstadoEntrada" />
+                </div>
+            </div>
+
             <!-- Imágenes del dispositivo -->
             <div class="card shadow-sm mb-3">
                 <div class="card-header d-flex justify-content-between align-items-center">
@@ -240,7 +310,7 @@
                                         else
                                         { <i class="fas fa-times"></i> }
                                     </button>
-                                    <div class="text-truncate mt-1" style="font-size:0.65rem;color:#6b7280;"
+                                    <div class="text-truncate mt-1" style="font-size:0.65rem;color:#39465a;"
                                          title="@img.NombreArchivo">@img.NombreArchivo</div>
                                 </div>
                             }
@@ -273,7 +343,7 @@
                                             <img src="@p.DataUrl" alt="@p.Nombre"
                                                  style="width:80px;height:60px;object-fit:cover;border-radius:6px;"
                                                  class="border" />
-                                            <div class="text-truncate mt-1" style="font-size:0.6rem;color:#6b7280;">@p.Nombre</div>
+                                            <div class="text-truncate mt-1" style="font-size:0.6rem;color:#39465a;">@p.Nombre</div>
                                         </div>
                                     }
                                 </div>
@@ -503,7 +573,7 @@
                         <i class="fas fa-eye me-2"></i>Ver / imprimir orden
                     </a>
 
-                    @if (_facturaId.HasValue)
+                    @if (_factura != null)
                     {
                         <a href="@FacturaPdfUrl()" target="_blank" rel="noopener"
                            class="btn btn-success w-100">
@@ -511,7 +581,7 @@
                         </a>
                     }
 
-                    <a href="@(_apiBase + $"/api/reparaciones/{Id}/etiqueta")" target="_blank" rel="noopener"
+                    <a href="@RepPdfUrl("etiqueta")" target="_blank" rel="noopener"
                        class="btn btn-outline-secondary w-100">
                         <i class="fas fa-qrcode me-2"></i>Etiqueta QR (90×55 mm)
                     </a>
@@ -575,7 +645,7 @@
                         <!-- Selector de estado -->
                         <div class="mb-3">
                             <label class="form-label small fw-semibold">Nuevo estado</label>
-                            <select class="form-select form-select-sm" @bind="_cambioEstado.Estado">
+                            <select class="form-select form-select-sm" @bind="_cambioEstado.Estado" @bind:after="ProponerPrecioFinal">
                                 @foreach (var e in EstadosSiguientes(_rep.Estado))
                                 {
                                     <option value="@e">@EstadoLabel(e)</option>
@@ -588,7 +658,7 @@
                         {
                             <div class="mb-2">
                                 <label class="form-label small fw-semibold">
-                                    <i class="fas fa-tag me-1 text-primary"></i>Presupuesto estimado (€ sin IVA)
+                                    <i class="fas fa-tag me-1 text-primary"></i>Presupuesto estimado (€, IVA incluido)
                                 </label>
                                 <div class="input-group input-group-sm">
                                     <input class="form-control text-end" type="number" step="0.01" min="0"
@@ -645,19 +715,25 @@
                         }
 
                         <!-- Precio final — al marcar reparado o entregar -->
-                        @if (_cambioEstado.Estado is "reparado" or "entregado")
+                        @if (_cambioEstado.Estado is "reparado" or "entregado" && _factura != null)
+                        {
+                            <div class="alert alert-success py-1 small mb-2">
+                                <i class="fas fa-receipt me-1"></i>Ya tiene la factura @_factura.NumeroFactura por @(_factura.Total.ToString("N2")) €
+                            </div>
+                        }
+                        else if (_cambioEstado.Estado is "reparado" or "entregado")
                         {
                             <div class="mb-2">
                                 <label class="form-label small fw-semibold">
-                                    <i class="fas fa-receipt me-1 text-success"></i>Precio final (€ sin IVA)
+                                    <i class="fas fa-receipt me-1 text-success"></i>Precio final (€, IVA incluido)
                                 </label>
                                 <div class="input-group input-group-sm">
                                     <input class="form-control text-end" type="number" step="0.01" min="0"
-                                           placeholder="@(_rep.PrecioEstimado?.ToString("N2") ?? "0.00")"
+                                           placeholder="0.00"
                                            @bind="_cambioEstado.PrecioFinal" />
                                     <span class="input-group-text">€</span>
                                 </div>
-                                <small class="text-muted">Se usará para generar la factura al cliente</small>
+                                <small class="text-muted">La factura se genera sola al aplicar. Si es gratis (garantía), pon 0.</small>
                             </div>
                         }
 
@@ -775,11 +851,29 @@
     bool _autoImprimirPendiente;
 
     // ── Factura vinculada (se carga al cerrar la reparación) ──────
-    int? _facturaId;
+    FacturaDto? _factura;
     bool _mostrarDocsCierre;
 
-    protected override async Task OnInitializedAsync()
+    int _idCargado;
+
+    // No en OnInitialized: al pasar de una orden a otra (historial del equipo) Blazor reutiliza
+    // la página, y se quedarían en pantalla los datos de la orden anterior.
+    protected override async Task OnParametersSetAsync()
     {
+        if (_idCargado == Id) return;
+        _idCargado = Id;
+
+        _cargando = true;
+        _rep      = null;
+        _factura  = null;
+        _editando = _mostrarAddDetalle = _mostrarDocsCierre = false;
+        _errorDetalle = _errorEstado = _errorEdit = _pdfUrl = string.Empty;
+        _historial    = new();
+        _cambioEstado = new();
+        _nuevoDetalle = new() { Cantidad = 1 };
+        _cambioEstadoFechaEstimada = null;
+        _previews.Clear();
+
         _apiBase  = (Config["ApiBaseUrl"] ?? "http://localhost:5000").TrimEnd('/');
         _rep      = await Svc.GetByIdAsync(Id);
         if (_rep == null) { Nav.NavigateTo("/reparaciones"); return; }
@@ -795,14 +889,17 @@
         // Cargar factura si la reparación ya está cerrada
         if (_rep.Estado == "reparado" || _rep.Estado == "entregado")
         {
-            _facturaId = await Svc.GetFacturaIdAsync(Id);
+            await CargarFacturaAsync();
             _mostrarDocsCierre = true;
         }
+        ProponerPrecioFinal();
 
         // Marcar auto-print pendiente DESPUÉS de cargar datos
         if (AutoImprimir == 1)
             _autoImprimirPendiente = true;
     }
+
+    bool _verCodigo;
 
     void IniciarEdicion()
     {
@@ -814,6 +911,9 @@
             Marca            = _rep.Marca,
             Modelo           = _rep.Modelo,
             Imei             = _rep.Imei,
+            CodigoDesbloqueo = _rep.CodigoDesbloqueo,
+            PatronDesbloqueo = _rep.PatronDesbloqueo,
+            EstadoEntrada    = _rep.EstadoEntrada.Copia(),
             DescripcionFalla = _rep.DescripcionFalla,
             Prioridad        = _rep.Prioridad,
             PrecioEstimado   = _rep.PrecioEstimado,
@@ -840,6 +940,7 @@
         {
             _rep     = data ?? await Svc.GetByIdAsync(Id);
             _editando = false;
+            ProponerPrecioFinal();
             Notif.Success("Orden de reparación actualizada correctamente.");
         }
         else _errorEdit = msg;
@@ -852,7 +953,7 @@
         if (_autoImprimirPendiente && _rep != null)
         {
             _autoImprimirPendiente = false;
-            VerPdf(_apiBase + $"/api/reparaciones/{Id}/pdf",
+            VerPdf(RepPdfUrl(),
                    "Orden de reparación — " + _rep.NumeroOrden);
             await InvokeAsync(StateHasChanged);
         }
@@ -904,9 +1005,24 @@
         else Notif.Error(msg);
     }
 
+    /// <summary>Al cerrar, rellena el precio a facturar con el final guardado o el estimado.</summary>
+    void ProponerPrecioFinal()
+    {
+        var facturar = _cambioEstado.Estado is "reparado" or "entregado" && _factura == null;
+        _cambioEstado.PrecioFinal = facturar
+            ? _rep?.PrecioFinal ?? (_rep?.PrecioEstimado > 0 ? _rep.PrecioEstimado : null)
+            : null;
+    }
+
     async Task CambiarEstado()
     {
         _errorEstado = string.Empty;
+        if (_cambioEstado.Estado is "reparado" or "entregado" && _factura == null && _cambioEstado.PrecioFinal == null)
+        {
+            _errorEstado = "Indica el precio final para generar la factura. Si la reparación es gratuita, pon 0.";
+            return;
+        }
+        var facturaAnterior = _factura?.Id;
         _cambioEstado.FechaEstimadaEntrega = _cambioEstadoFechaEstimada;
         _cambiandoEstado = true;
         var (ok, msg) = await Svc.UpdateEstadoAsync(Id, _cambioEstado);
@@ -914,7 +1030,6 @@
 
         if (ok)
         {
-            Notif.Success("Estado actualizado correctamente.");
             _rep = await Svc.GetByIdAsync(Id);
             if (_rep != null)
             {
@@ -929,12 +1044,18 @@
                 // Al cerrar la reparación: mostrar ticket y cargar factura
                 if (_rep.Estado == "reparado" || _rep.Estado == "entregado")
                 {
-                    _facturaId = await Svc.GetFacturaIdAsync(Id);
+                    await CargarFacturaAsync();
                     _mostrarDocsCierre = true;
-                    VerPdf(_apiBase + $"/api/reparaciones/{Id}/pdf",
-                           "Orden de reparación — " + _rep.NumeroOrden);
+                    if (_factura != null)
+                        VerPdf(FacturaPdfUrl(), "Factura — " + _factura.NumeroFactura);
+                    else
+                        VerPdf(RepPdfUrl(), "Orden de reparación — " + _rep.NumeroOrden);
                 }
+                ProponerPrecioFinal();
             }
+            Notif.Success(_factura != null && _factura.Id != facturaAnterior
+                ? $"Estado actualizado. Factura {_factura.NumeroFactura} generada."
+                : "Estado actualizado correctamente.");
         }
         else _errorEstado = msg;
     }
@@ -1002,8 +1123,8 @@
     {
         if (string.IsNullOrEmpty(template) || _rep == null) return string.Empty;
         var urlPublica  = _empresa?.UrlPublica?.TrimEnd('/');
-        var linkTicket  = string.IsNullOrEmpty(urlPublica) ? "" : $"{urlPublica}/api/reparaciones/{Id}/pdf";
-        var linkPortal  = string.IsNullOrEmpty(urlPublica) ? "" : $"{urlPublica}/portal/reparacion/{Id}";
+        var linkTicket  = string.IsNullOrEmpty(urlPublica) ? "" : $"{urlPublica}/api/reparaciones/{Id}/pdf?t={_rep.TokenPublico}";
+        var linkPortal  = string.IsNullOrEmpty(urlPublica) ? "" : $"{urlPublica}/portal/reparacion/{Id}?t={_rep.TokenPublico}";
         var precio = (_rep.Total ?? _rep.PrecioEstimado)?.ToString("N2") ?? "";
         return template
             .Replace("{nombre}",      _rep.ClienteNombreCompleto ?? "")
@@ -1018,13 +1139,19 @@
             .Replace("{link_portal}", linkPortal);
     }
 
-    string RepPdfUrl(string path = "") =>
-        _apiBase + $"/api/reparaciones/{Id}/{(string.IsNullOrEmpty(path) ? "pdf" : path)}" +
-        (string.IsNullOrEmpty(_formato) ? "" : $"?formato={_formato}");
+    string RepPdfUrl(string documento = "pdf") =>
+        _apiBase + $"/api/reparaciones/{Id}/{documento}?t={_rep?.TokenPublico}" +
+        (string.IsNullOrEmpty(_formato) ? "" : $"&formato={_formato}");
 
     string FacturaPdfUrl() =>
-        _apiBase + $"/api/facturas/{_facturaId}/pdf" +
-        (string.IsNullOrEmpty(_formato) ? "" : $"?formato={_formato}");
+        _apiBase + $"/api/facturas/{_factura?.Id}/pdf?t={_factura?.TokenPublico}" +
+        (string.IsNullOrEmpty(_formato) ? "" : $"&formato={_formato}");
+
+    async Task CargarFacturaAsync()
+    {
+        var facturaId = await Svc.GetFacturaIdAsync(Id);
+        _factura = facturaId.HasValue ? await FacturaSvc.GetByIdAsync(facturaId.Value) : null;
+    }
 
     static string[] EstadosSiguientes(string actual) =>
         new[] { "recibido", "diagnosticado", "en_reparacion", "reparado", "no_reparable", "entregado" }

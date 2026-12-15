@@ -1,3 +1,4 @@
+using CellApi.Data;
 using CellApi.DTOs;
 using CellApi.Repositories;
 using CellApi.Services;
@@ -61,7 +62,7 @@ public class ConfiguracionController : ControllerBase
             ["empresa_email"]     = dto.Email        ?? "",
             ["empresa_web"]       = dto.Web          ?? "",
             ["factura_pie_texto"] = dto.PieFactura   ?? "",
-            ["iva_porcentaje"]    = dto.IvaPorcentaje.ToString(),
+            ["iva_porcentaje"]    = dto.IvaPorcentaje.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["smtp_host"]         = dto.SmtpHost     ?? "",
             ["smtp_puerto"]       = dto.SmtpPuerto.ToString(),
             ["smtp_ssl"]          = dto.SmtpSsl.ToString().ToLower(),
@@ -97,6 +98,7 @@ public class ConfiguracionController : ControllerBase
 
     // ── Logo ────────────────────────────────────────────────────────
     [HttpPost("logo")]
+    [Authorize(Roles = "admin")]
     [RequestSizeLimit(5_242_880)] // 5 MB máximo
     public async Task<ActionResult<ApiResponse<string>>> SubirLogo([FromForm] IFormFile archivo)
     {
@@ -110,7 +112,9 @@ public class ConfiguracionController : ControllerBase
 
         // Siempre se sobreescribe con el mismo nombre para simplificar caché
         var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
-        var logoDir = Path.Combine(webRoot, "logos");
+        // Cada empresa en su carpeta, para que una no borre el logo de otra
+        var carpeta = ContextoPeticion.Schema == ContextoPeticion.SchemaRaiz ? "logos" : $"logos/{ContextoPeticion.Schema}";
+        var logoDir = Path.Combine(webRoot, carpeta);
         Directory.CreateDirectory(logoDir);
 
         // Borra logos anteriores de cualquier extensión
@@ -122,7 +126,7 @@ public class ConfiguracionController : ControllerBase
         await using var stream = System.IO.File.Create(rutaFisica);
         await archivo.CopyToAsync(stream);
 
-        var rutaRelativa = $"logos/{fileName}";
+        var rutaRelativa = $"{carpeta}/{fileName}";
         await _repo.SetMultipleAsync(new Dictionary<string, string>
         {
             ["empresa_logo"] = rutaRelativa
@@ -132,6 +136,7 @@ public class ConfiguracionController : ControllerBase
     }
 
     [HttpDelete("logo")]
+    [Authorize(Roles = "admin")]
     public async Task<ActionResult<ApiResponse>> EliminarLogo()
     {
         var cfg      = await _repo.GetAllAsync();
@@ -203,7 +208,7 @@ public class ConfiguracionController : ControllerBase
             Email            = cfg.GetValueOrDefault("empresa_email",     ""),
             Web              = cfg.GetValueOrDefault("empresa_web",       ""),
             PieFactura       = cfg.GetValueOrDefault("factura_pie_texto", ""),
-            IvaPorcentaje    = decimal.TryParse(cfg.GetValueOrDefault("iva_porcentaje","21"), out var iva) ? iva : 21,
+            IvaPorcentaje    = ConfiguracionExtensions.LeerIva(cfg.GetValueOrDefault("iva_porcentaje")),
             SmtpHost         = cfg.GetValueOrDefault("smtp_host",         "smtp.gmail.com"),
             SmtpPuerto       = int.TryParse(cfg.GetValueOrDefault("smtp_puerto","587"), out var pt) ? pt : 587,
             SmtpSsl          = cfg.GetValueOrDefault("smtp_ssl","true").Equals("true", StringComparison.OrdinalIgnoreCase),

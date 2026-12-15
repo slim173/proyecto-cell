@@ -2,7 +2,8 @@ namespace CellApi.Services;
 
 public interface IEmailService
 {
-    Task SendAsync(
+    /// <summary>Envía el correo. Devuelve null si se envió, o el motivo por el que no salió.</summary>
+    Task<string?> SendAsync(
         string destinatario,
         string asunto,
         string cuerpo,

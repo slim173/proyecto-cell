@@ -9,8 +9,8 @@ public interface IReparacionRepository
     Task<int> CreateAsync(Reparacion reparacion);
     Task UpdateAsync(Reparacion reparacion);
     Task UpdateEstadoAsync(Reparacion reparacion);
-    Task<int> AddDetalleAsync(ReparacionDetalle detalle);
-    Task RemoveDetalleAsync(int detalleId);
+    Task<int> AddDetalleAsync(ReparacionDetalle detalle, string numeroOrden);
+    Task RemoveDetalleAsync(int reparacionId, int detalleId, string numeroOrden);
     Task MarcarFacturaEnviadaAsync(int id);
     Task<IEnumerable<Reparacion>> GetHistorialByImeiAsync(string imei, int excluirId);
     Task ActualizarTotalesAsync(int id, decimal baseImponible, decimal porcentajeIva, decimal importeIva, decimal total, decimal precioFinal);

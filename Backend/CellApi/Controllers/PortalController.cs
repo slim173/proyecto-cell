@@ -1,4 +1,5 @@
 using CellApi.Repositories;
+using CellApi.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,16 +11,13 @@ namespace CellApi.Controllers;
 public class PortalController : ControllerBase
 {
     private readonly IReparacionRepository    _repRepo;
-    private readonly IFacturaRepository       _factRepo;
     private readonly IConfiguracionRepository _config;
 
     public PortalController(
         IReparacionRepository    repRepo,
-        IFacturaRepository       factRepo,
         IConfiguracionRepository config)
     {
         _repRepo  = repRepo;
-        _factRepo = factRepo;
         _config   = config;
     }
 
@@ -27,7 +25,7 @@ public class PortalController : ControllerBase
     [HttpGet("/portal/reparacion/{id:int}")]
     public IActionResult HtmlReparacion(int id)
     {
-        var html = $$"""
+        var html = """
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -71,18 +69,22 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
   <div class="spin"><div class="spinner"></div><p style="margin-top:12px">Cargando...</p></div>
 </div>
 <script>
-const ID = {{id}};
+const ID = Number(location.pathname.split('/').pop());
 const ESTADOS = ['recibido','diagnosticado','en_reparacion','reparado','entregado'];
 const LABELS  = {recibido:'Recibido',diagnosticado:'Diagnosticado',en_reparacion:'En reparación',reparado:'Listo para recoger',entregado:'Entregado',no_reparable:'No reparable'};
 const STEP_L  = ['Recibido','Diagnóstico','Reparando','Listo','Entregado'];
 const COLORS  = {recibido:'#6c757d',diagnosticado:'#0dcaf0',en_reparacion:'#ffc107',reparado:'#198754',entregado:'#0d6efd',no_reparable:'#dc3545'};
 
-fetch(`/api/portal/reparacion/${ID}`)
+fetch(`/api/portal/reparacion/${ID}${location.search}`)
   .then(r=>r.ok?r.json():Promise.reject(r.status))
   .then(render)
   .catch(()=>{ document.getElementById('app').innerHTML='<div class="err"><p style="font-size:2rem">⚠️</p><p>No se encontró la reparación.</p></div>'; });
 
+// Los textos los escribe el personal o el cliente: se escapan antes de insertarlos como HTML
+const esc = s => String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 function render(d){
+  for(const k in d) if(typeof d[k]==='string') d[k]=esc(d[k]);
   const paso = d.estadoPaso;
   const color = COLORS[d.estado]||'#6c757d';
 
@@ -144,6 +146,7 @@ function render(d){
 
     // ── JSON API (llamada interna del portal Blazor) ──────────────────
     [HttpGet("reparacion/{id:int}")]
+    [EnlaceFirmado(EnlacesPublicos.Reparacion, PermitirSinToken = true)]
     public async Task<IActionResult> GetReparacion(int id)
     {
         var rep = await _repRepo.GetByIdAsync(id);
@@ -178,34 +181,6 @@ function render(d){
             empresaNombre,
             empresaTelefono = empresaTel,
             empresaLogo     = string.IsNullOrEmpty(empresaLogo) ? null : $"/{empresaLogo}",
-        };
-
-        return Ok(dto);
-    }
-
-    [HttpGet("factura/{id:int}")]
-    public async Task<IActionResult> GetFactura(int id)
-    {
-        var factura = await _factRepo.GetByIdAsync(id);
-        if (factura == null || factura.Anulada)
-            return NotFound(new { error = "Factura no encontrada." });
-
-        var cfg           = await _config.GetAllAsync();
-        var empresaNombre = cfg.GetValueOrDefault("empresa_nombre",   "Doctor Móvil");
-        var empresaTel    = cfg.GetValueOrDefault("empresa_telefono", "");
-
-        var dto = new
-        {
-            numeroFactura   = factura.NumeroFactura,
-            fechaEmision    = factura.FechaEmision,
-            clienteNombre   = $"{factura.ClienteNombre} {factura.ClienteApellidos}".Trim(),
-            baseImponible   = factura.BaseImponible,
-            porcentajeIva   = factura.PorcentajeIva,
-            importeIva      = factura.ImporteIva,
-            total           = factura.Total,
-            anulada         = factura.Anulada,
-            empresaNombre,
-            empresaTelefono = empresaTel,
         };
 
         return Ok(dto);

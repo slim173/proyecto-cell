@@ -42,3 +42,11 @@ Android/CellShopAndroid/local.properties
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# ── Secretos y configuración de cada equipo ───────────────
+appsettings.Local.json
+CREDENCIALES-INICIALES.txt
+
+# ── IDE y salidas locales ─────────────────────────────────
+.idea/
+dist_tmp/

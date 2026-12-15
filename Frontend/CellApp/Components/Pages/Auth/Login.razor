@@ -11,7 +11,7 @@
 .lp-root {
     min-height: 100vh;
     display: flex;
-    background: #0c1120;
+    background: linear-gradient(135deg, #b9c3ee 0%, #d3dbe8 50%, #cfc2ec 100%);
     overflow: hidden;
     position: relative;
 }
@@ -48,14 +48,14 @@
 
 .lp-title {
     font-size: 2.4rem; font-weight: 800;
-    color: #fff; letter-spacing: -0.04em;
+    color: #0f172a; letter-spacing: -0.04em;
     line-height: 1.1; margin-bottom: 14px;
 }
 
-.lp-title span { color: #818cf8; }
+.lp-title span { color: #3f37c9; }
 
 .lp-subtitle {
-    font-size: 1rem; color: rgba(255,255,255,.5);
+    font-size: 1rem; color: #334155;
     line-height: 1.6; max-width: 380px;
 }
 
@@ -66,14 +66,14 @@
 
 .lp-feature {
     display: flex; align-items: center; gap: 12px;
-    color: rgba(255,255,255,.65); font-size: 0.875rem;
+    color: #334155; font-size: 0.875rem;
 }
 
 .lp-feature-dot {
     width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
-    background: rgba(99,102,241,.2); border: 1px solid rgba(99,102,241,.3);
+    background: var(--surface); border: 1px solid #a5b4ec;
     display: flex; align-items: center; justify-content: center;
-    color: #818cf8; font-size: 0.8rem;
+    color: #3f37c9; font-size: 0.8rem;
 }
 
 /* Right side — form */
@@ -83,8 +83,8 @@
     max-width: 460px;
     display: flex; align-items: center; justify-content: center;
     padding: 40px 24px;
-    background: rgba(255,255,255,.03);
-    border-left: 1px solid rgba(255,255,255,.06);
+    background: var(--surface);
+    border-left: 1px solid #b3c0d3;
 }
 
 @@media (min-width: 900px) { .lp-right { width: 460px; } }
@@ -107,37 +107,37 @@
 
 .lp-card-title {
     font-size: 1.5rem; font-weight: 800;
-    color: #f1f5f9; letter-spacing: -0.03em;
+    color: #0f172a; letter-spacing: -0.03em;
     margin-bottom: 4px;
 }
 
 .lp-card-sub {
-    font-size: 0.875rem; color: rgba(255,255,255,.4);
+    font-size: 0.875rem; color: #3b485b;
 }
 
 /* Form */
 .lp-label {
     display: block; font-size: 0.8rem; font-weight: 600;
-    color: rgba(255,255,255,.55); margin-bottom: 7px;
+    color: #334155; margin-bottom: 7px;
     letter-spacing: 0.02em;
 }
 
 .lp-input {
     width: 100%; padding: 11px 14px;
-    background: rgba(255,255,255,.06);
-    border: 1px solid rgba(255,255,255,.1);
+    background: var(--surface);
+    border: 1px solid #8d9cb3;
     border-radius: 9px;
-    color: #f1f5f9; font-size: 0.9rem;
+    color: #0f172a; font-size: 0.9rem;
     outline: none;
     transition: border-color .15s, box-shadow .15s, background .15s;
 }
 
-.lp-input::placeholder { color: rgba(255,255,255,.25); }
+.lp-input::placeholder { color: #64748b; }
 
 .lp-input:focus {
     border-color: rgba(99,102,241,.6);
     box-shadow: 0 0 0 3px rgba(99,102,241,.18);
-    background: rgba(255,255,255,.09);
+    background: var(--surface);
 }
 
 .lp-btn {
@@ -160,9 +160,9 @@
 .lp-btn:disabled { opacity: .55; cursor: not-allowed; }
 
 .lp-error {
-    background: rgba(239,68,68,.12);
-    border: 1px solid rgba(239,68,68,.25);
-    color: #fca5a5;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
     border-radius: 8px; padding: 10px 14px;
     font-size: 0.82rem; margin-bottom: 16px;
     display: flex; align-items: center; gap: 8px;
@@ -170,7 +170,7 @@
 
 .lp-footer {
     text-align: center; margin-top: 24px;
-    font-size: 0.75rem; color: rgba(255,255,255,.2);
+    font-size: 0.75rem; color: #3b485b;
 }
 </style>
 

@@ -1,4 +1,4 @@
-using AutoMapper;
+using CellApi.Mappings;
 using CellApi.DTOs;
 using CellApi.Models;
 using CellApi.Repositories;
@@ -49,7 +49,7 @@ public class ProductoService : IProductoService
                 StockPosterior = dto.Stock,
                 ReferenciaTipo = "ajuste",
                 Observaciones  = "Stock inicial al crear producto",
-                Usuario        = "sistema"
+                Usuario        = CellApi.Data.ContextoPeticion.Usuario
             });
         }
 
@@ -107,7 +107,7 @@ public class ProductoService : IProductoService
             StockPosterior = dto.NuevoStock,
             ReferenciaTipo = "ajuste",
             Observaciones  = dto.Observaciones ?? "Ajuste manual de stock",
-            Usuario        = "sistema"
+            Usuario        = CellApi.Data.ContextoPeticion.Usuario
         });
     }
 

@@ -1,7 +1,8 @@
-using AutoMapper;
+using CellApi.Mappings;
 using CellApi.DTOs;
 using CellApi.Models;
 using CellApi.Repositories;
+using CellApi.Security;
 
 namespace CellApi.Services;
 
@@ -9,30 +10,27 @@ public class ReparacionService : IReparacionService
 {
     private readonly IReparacionRepository _repo;
     private readonly IClienteRepository   _clienteRepo;
-    private readonly IProductoRepository  _productoRepo;
-    private readonly IInventarioRepository _invRepo;
     private readonly IFacturaRepository   _facturaRepo;
     private readonly IEmailService        _emailService;
-    private readonly IPdfService          _pdfService;
+    private readonly IConfiguracionRepository _config;
+    private readonly EnlacesPublicos      _enlaces;
     private readonly IMapper              _mapper;
 
     public ReparacionService(
         IReparacionRepository repo,
         IClienteRepository clienteRepo,
-        IProductoRepository productoRepo,
-        IInventarioRepository invRepo,
         IFacturaRepository facturaRepo,
         IEmailService emailService,
-        IPdfService pdfService,
+        IConfiguracionRepository config,
+        EnlacesPublicos enlaces,
         IMapper mapper)
     {
         _repo         = repo;
         _clienteRepo  = clienteRepo;
-        _productoRepo = productoRepo;
-        _invRepo      = invRepo;
         _facturaRepo  = facturaRepo;
         _emailService = emailService;
-        _pdfService   = pdfService;
+        _config       = config;
+        _enlaces      = enlaces;
         _mapper       = mapper;
     }
 
@@ -45,7 +43,15 @@ public class ReparacionService : IReparacionService
     public async Task<ReparacionDto?> GetByIdAsync(int id)
     {
         var rep = await _repo.GetByIdAsync(id);
-        return rep == null ? null : _mapper.Map<ReparacionDto>(rep);
+        return rep == null ? null : MapConToken(rep);
+    }
+
+    private ReparacionDto MapConToken(Reparacion rep)
+    {
+        var dto = _mapper.Map<ReparacionDto>(rep);
+        dto.EstadoEntrada = EstadoEntrada.Deserializar(rep.EstadoEntradaJson);
+        dto.TokenPublico = _enlaces.Crear(EnlacesPublicos.Reparacion, rep.Id);
+        return dto;
     }
 
     public async Task<ReparacionDto> CreateAsync(CreateReparacionDto dto)
@@ -64,6 +70,9 @@ public class ReparacionService : IReparacionService
             Marca                 = dto.Marca,
             Modelo                = dto.Modelo,
             Imei                  = dto.Imei,
+            CodigoDesbloqueo      = Limpiar(dto.CodigoDesbloqueo),
+            PatronDesbloqueo      = Limpiar(dto.PatronDesbloqueo),
+            EstadoEntradaJson     = EstadoEntrada.Serializar(dto.EstadoEntrada),
             DescripcionFalla      = dto.DescripcionFalla,
             Estado                = "recibido",
             Prioridad             = dto.Prioridad,
@@ -89,12 +98,13 @@ public class ReparacionService : IReparacionService
             <p>Un saludo,<br/>CellShop</p>";
 
         // Fire-and-forget: no bloquear el registro esperando SMTP
-        _ = _emailService.SendAsync(
-            cliente.Email ?? "", asunto, cuerpo,
-            "recepcion_reparacion", "reparacion", id);
+        if (!string.IsNullOrWhiteSpace(cliente.Email))
+            _ = _emailService.SendAsync(
+                cliente.Email, asunto, cuerpo,
+                "recepcion_reparacion", "reparacion", id);
 
         var resultado = await _repo.GetByIdAsync(id);
-        return _mapper.Map<ReparacionDto>(resultado!);
+        return MapConToken(resultado!);
     }
 
     public async Task<ReparacionDto> UpdateAsync(int id, UpdateReparacionDto dto)
@@ -114,6 +124,9 @@ public class ReparacionService : IReparacionService
         rep.Marca                = dto.Marca;
         rep.Modelo               = dto.Modelo;
         rep.Imei                 = dto.Imei;
+        rep.CodigoDesbloqueo     = Limpiar(dto.CodigoDesbloqueo);
+        rep.PatronDesbloqueo     = Limpiar(dto.PatronDesbloqueo);
+        rep.EstadoEntradaJson    = EstadoEntrada.Serializar(dto.EstadoEntrada);
         rep.DescripcionFalla     = dto.DescripcionFalla;
         rep.Prioridad            = dto.Prioridad;
         rep.PrecioEstimado       = dto.PrecioEstimado;
@@ -123,7 +136,7 @@ public class ReparacionService : IReparacionService
         await _repo.UpdateAsync(rep);
 
         var resultado = await _repo.GetByIdAsync(id);
-        return _mapper.Map<ReparacionDto>(resultado!);
+        return MapConToken(resultado!);
     }
 
     public async Task<ReparacionDto> UpdateEstadoAsync(int id, UpdateReparacionEstadoDto dto)
@@ -134,6 +147,14 @@ public class ReparacionService : IReparacionService
         var estadosValidos = new[] { "recibido", "diagnosticado", "en_reparacion", "reparado", "entregado", "no_reparable" };
         if (!estadosValidos.Contains(dto.Estado))
             throw new ArgumentException($"Estado '{dto.Estado}' no válido.");
+
+        // Una factura emitida no se modifica: para cambiar el precio hay que anularla primero
+        var facturaVigente = await _facturaRepo.GetByReparacionIdAsync(id);
+        if (facturaVigente != null && dto.PrecioFinal.HasValue
+            && Math.Round(dto.PrecioFinal.Value, 2) != facturaVigente.Total)
+            throw new InvalidOperationException(
+                $"La reparación ya tiene la factura {facturaVigente.NumeroFactura} por {facturaVigente.Total:F2} €. " +
+                "Anúlala desde Facturas para poder cambiar el precio.");
 
         rep.Estado               = dto.Estado;
         rep.ObservacionesTecnico = dto.ObservacionesTecnico ?? rep.ObservacionesTecnico;
@@ -146,6 +167,11 @@ public class ReparacionService : IReparacionService
         if (dto.Estado == "entregado")
             rep.FechaEntregaReal = DateTime.UtcNow;
 
+        // Al terminar (reparado o entregado) se factura siempre. Va antes de guardar el estado:
+        // si la factura no se puede emitir, la reparación no queda cerrada sin ella.
+        if (dto.Estado is "reparado" or "entregado" && facturaVigente == null)
+            await FacturarAsync(rep);
+
         await _repo.UpdateEstadoAsync(rep);
 
         var cliente = await _clienteRepo.GetByIdAsync(rep.ClienteId);
@@ -153,113 +179,14 @@ public class ReparacionService : IReparacionService
         if (cliente != null)
             _ = EnviarEmailCambioEstado(rep, cliente, dto.Estado);
 
-        // Generar factura automática al finalizar (reparado o entregado) si hay precio final
-        // rep.PrecioFinal ya tiene el valor guardado (dto ?? anterior)
-        var estadoFinaliza = dto.Estado == "reparado" || dto.Estado == "entregado";
-        if (estadoFinaliza && rep.PrecioFinal.HasValue)
-        {
-            const decimal pct = 21m;
-            var total   = Math.Round(rep.PrecioFinal.Value, 2);
-            var baseImp = Math.Round(total / (1m + pct / 100m), 2);
-            var iva     = Math.Round(total - baseImp, 2);
-
-            await _repo.ActualizarTotalesAsync(id, baseImp, pct, iva, total, rep.PrecioFinal.Value);
-
-            // Crear factura solo si todavía no existe una para esta reparación
-            var facturaExistente = await _facturaRepo.GetByReparacionIdAsync(id);
-            if (facturaExistente == null)
-            {
-                var factura = new Factura
-                {
-                    ReparacionId     = id,
-                    ClienteId        = rep.ClienteId,
-                    FechaEmision     = DateTime.Today,
-                    BaseImponible    = baseImp,
-                    PorcentajeIva    = pct,
-                    ImporteIva       = iva,
-                    Total            = total,
-                    ClienteNombre    = cliente?.Nombre,
-                    ClienteApellidos = cliente?.Apellidos,
-                    ClienteEmail     = cliente?.Email,
-                    ClienteNif       = cliente?.Nif,
-                    ClienteDireccion = cliente?.Direccion
-                };
-
-                var facturaId = await _facturaRepo.CreateAsync(factura);
-                factura.Id = facturaId;
-
-                // Descripción: detalles si los hay, si no Solucion o DescripcionFalla
-                var lineas = rep.Detalles.Select(d => new FacturaLineaDto
-                {
-                    Descripcion    = d.Descripcion,
-                    Cantidad       = d.Cantidad,
-                    PrecioUnitario = d.PrecioUnitario,
-                    Subtotal       = d.Subtotal
-                }).ToList();
-
-                if (!lineas.Any())
-                {
-                    var trabajo = !string.IsNullOrWhiteSpace(rep.Solucion)
-                        ? rep.Solucion
-                        : rep.DescripcionFalla;
-                    lineas.Add(new FacturaLineaDto
-                    {
-                        Descripcion    = $"Reparación {rep.Dispositivo} {rep.Marca} {rep.Modelo} — {trabajo}".Trim(),
-                        Cantidad       = 1,
-                        PrecioUnitario = baseImp,
-                        Subtotal       = baseImp
-                    });
-                }
-
-                var facturaDto = _mapper.Map<FacturaDto>(factura);
-                facturaDto.Lineas = lineas;
-
-                var pdfPath = await _pdfService.GenerarFacturaPdfAsync(facturaDto);
-                await _facturaRepo.UpdatePdfPathAsync(facturaId, pdfPath);
-            }
-            else
-            {
-                // Ya existe factura — actualizar totales por si cambió el precio
-                await _facturaRepo.UpdateTotalesAsync(
-                    facturaExistente.Id, baseImp, pct, iva, total);
-            }
-        }
-
         var updated = await _repo.GetByIdAsync(id);
-        return _mapper.Map<ReparacionDto>(updated!);
+        return MapConToken(updated!);
     }
 
     public async Task<ReparacionDetalleDto> AddDetalleAsync(int id, AddReparacionDetalleDto dto)
     {
         var rep = await _repo.GetByIdAsync(id)
             ?? throw new KeyNotFoundException($"Reparación {id} no encontrada.");
-
-        if (dto.ProductoId.HasValue)
-        {
-            var producto = await _productoRepo.GetByIdAsync(dto.ProductoId.Value)
-                ?? throw new KeyNotFoundException($"Producto {dto.ProductoId} no encontrado.");
-
-            if (producto.Stock < dto.Cantidad)
-                throw new InvalidOperationException(
-                    $"Stock insuficiente para '{producto.Nombre}'.");
-
-            var stockActual = producto.Stock;
-            var nuevoStock  = stockActual - dto.Cantidad;
-            await _productoRepo.UpdateStockAsync(dto.ProductoId.Value, nuevoStock);
-
-            await _invRepo.CreateMovimientoAsync(new InventarioMovimiento
-            {
-                ProductoId     = dto.ProductoId.Value,
-                Tipo           = "salida",
-                Cantidad       = dto.Cantidad,
-                StockAnterior  = stockActual,
-                StockPosterior = nuevoStock,
-                ReferenciaTipo = "reparacion",
-                ReferenciaId   = id,
-                Observaciones  = $"Pieza usada en reparación {rep.NumeroOrden}",
-                Usuario        = "sistema"
-            });
-        }
 
         var detalle = new ReparacionDetalle
         {
@@ -271,7 +198,7 @@ public class ReparacionService : IReparacionService
             Subtotal       = Math.Round(dto.Cantidad * dto.PrecioUnitario, 2)
         };
 
-        var detalleId = await _repo.AddDetalleAsync(detalle);
+        var detalleId = await _repo.AddDetalleAsync(detalle, rep.NumeroOrden);
         detalle.Id = detalleId;
 
         return _mapper.Map<ReparacionDetalleDto>(detalle);
@@ -279,10 +206,10 @@ public class ReparacionService : IReparacionService
 
     public async Task RemoveDetalleAsync(int reparacionId, int detalleId)
     {
-        _ = await _repo.GetByIdAsync(reparacionId)
+        var rep = await _repo.GetByIdAsync(reparacionId)
             ?? throw new KeyNotFoundException($"Reparación {reparacionId} no encontrada.");
 
-        await _repo.RemoveDetalleAsync(detalleId);
+        await _repo.RemoveDetalleAsync(reparacionId, detalleId, rep.NumeroOrden);
     }
 
     public async Task EnviarNotificacionAsync(int id)
@@ -320,6 +247,39 @@ public class ReparacionService : IReparacionService
     }
 
     // ── Privado ──────────────────────────────────────────────────
+
+    /// <summary>
+    /// Emite la factura con el precio final o, si no se indicó, con el estimado (ambos con IVA incluido).
+    /// Un precio final de 0 es una reparación gratuita (garantía): se cierra sin factura.
+    /// </summary>
+    private async Task FacturarAsync(Reparacion rep)
+    {
+        var precio = rep.PrecioFinal ?? (rep.PrecioEstimado > 0 ? rep.PrecioEstimado : null)
+            ?? throw new InvalidOperationException(
+                "Indica el precio final para generar la factura. Si la reparación es gratuita, pon 0.");
+
+        var pct     = await _config.GetIvaAsync();
+        var total   = Math.Round(precio, 2);
+        var baseImp = Math.Round(total / (1m + pct / 100m), 2);
+        var iva     = total - baseImp;
+        rep.PrecioFinal = total;
+
+        if (total > 0)
+            await _facturaRepo.CreateAsync(new Factura
+            {
+                ReparacionId  = rep.Id,
+                ClienteId     = rep.ClienteId,
+                FechaEmision  = DateTime.Today,
+                BaseImponible = baseImp,
+                PorcentajeIva = pct,
+                ImporteIva    = iva,
+                Total         = total,
+                Lineas        = rep.LineasFactura(baseImp)
+            });
+
+        await _repo.ActualizarTotalesAsync(rep.Id, baseImp, pct, iva, total, total);
+    }
+
     private async Task EnviarEmailCambioEstado(Reparacion rep, Models.Cliente cliente, string estado)
     {
         string asunto, cuerpo;
@@ -380,4 +340,7 @@ public class ReparacionService : IReparacionService
 
     public Task MarcarRecordatorioEnviadoAsync(int id)
         => _repo.MarcarRecordatorioEnviadoAsync(id);
+
+    private static string? Limpiar(string? valor)
+        => string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
 }

@@ -1,4 +1,5 @@
 using CellApi.DTOs;
+using CellApi.Security;
 using CellApi.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -66,6 +67,7 @@ public class VentasController : ControllerBase
         }
         catch (KeyNotFoundException ex) { return NotFound(ApiResponse.Fail(ex.Message)); }
         catch (ArgumentException ex)    { return BadRequest(ApiResponse.Fail(ex.Message)); }
+        catch (InvalidOperationException ex) { return BadRequest(ApiResponse.Fail(ex.Message)); }
     }
 
     [HttpPost("{id:int}/generar-factura")]
@@ -83,6 +85,7 @@ public class VentasController : ControllerBase
 
     [AllowAnonymous]
     [HttpGet("{id:int}/pdf")]
+    [EnlaceFirmado(EnlacesPublicos.Venta)]
     public async Task<IActionResult> DescargarPdf(int id, [FromQuery] string? formato = null)
     {
         var venta = await _service.GetByIdAsync(id);
@@ -117,7 +120,8 @@ public class VentasController : ControllerBase
             <p><strong>Total:</strong> {venta.Total:F2} € (IVA incluido)</p>
             <p>Gracias por su compra.</p>";
 
-        await _email.SendAsync(dest, asunto, cuerpo, "ticket_venta", "venta", id, pdfBytes, nombre);
+        if (await _email.SendAsync(dest, asunto, cuerpo, "ticket_venta", "venta", id, pdfBytes, nombre) is { } error)
+            return StatusCode(502, ApiResponse.Fail($"Email no enviado. {error}"));
         return Ok(ApiResponse.Ok($"Ticket enviado a {dest}"));
     }
 

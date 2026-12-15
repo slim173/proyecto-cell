@@ -24,7 +24,7 @@ public class VentaRepository : IVentaRepository
                    f.numero_factura
             FROM ventas v
             JOIN clientes c ON c.id = v.cliente_id
-            LEFT JOIN facturas f ON f.venta_id = v.id
+            LEFT JOIN facturas f ON f.venta_id = v.id AND NOT f.anulada
             ORDER BY v.fecha DESC";
         return await conn.QueryAsync<Venta>(sql);
     }
@@ -41,7 +41,7 @@ public class VentaRepository : IVentaRepository
                    f.numero_factura
             FROM ventas v
             JOIN clientes c ON c.id = v.cliente_id
-            LEFT JOIN facturas f ON f.venta_id = v.id
+            LEFT JOIN facturas f ON f.venta_id = v.id AND NOT f.anulada
             WHERE v.id = @Id";
 
         var venta = await conn.QuerySingleOrDefaultAsync<Venta>(sqlVenta, new { Id = id });
@@ -55,84 +55,106 @@ public class VentaRepository : IVentaRepository
         return venta;
     }
 
+    /// <summary>
+    /// Registra venta, líneas, stock, factura y caja en una sola transacción: o se guarda todo o nada.
+    /// </summary>
     public async Task<Venta> CreateAsync(Venta venta, List<VentaDetalle> detalles)
     {
         using var conn = _db.CreateConnection();
-        conn.Open();
-        using var tx = conn.BeginTransaction();
-        try
-        {
-            // Número correlativo desde la función PostgreSQL
-            var numero = await conn.ExecuteScalarAsync<string>(
-                "SELECT generar_numero_venta()", transaction: tx);
-            venta.NumeroVenta = numero!;
+        using var tx   = conn.BeginTransaction();
 
-            const string sqlVenta = @"
-                INSERT INTO ventas
-                    (numero_venta, cliente_id, base_imponible, porcentaje_iva, importe_iva, total, estado, metodo_pago, observaciones)
+        venta.NumeroVenta = (await conn.ExecuteScalarAsync<string>(
+            "SELECT generar_numero_venta()", transaction: tx))!;
+
+        var creada = await conn.QuerySingleAsync<(int Id, DateTime Fecha)>(@"
+            INSERT INTO ventas
+                (numero_venta, cliente_id, base_imponible, porcentaje_iva, importe_iva, total,
+                 descuento, tipo_descuento, estado, metodo_pago, observaciones)
+            VALUES
+                (@NumeroVenta, @ClienteId, @BaseImponible, @PorcentajeIva, @ImporteIva, @Total,
+                 @Descuento, @TipoDescuento, @Estado, @MetodoPago, @Observaciones)
+            RETURNING id, fecha", venta, tx);
+        (venta.Id, venta.Fecha) = creada;
+        venta.Detalles = detalles;
+
+        foreach (var d in detalles)
+        {
+            d.VentaId = venta.Id;
+            d.Id = await conn.ExecuteScalarAsync<int>(@"
+                INSERT INTO venta_detalles
+                    (venta_id, producto_id, descripcion, cantidad, precio_unitario, subtotal)
                 VALUES
-                    (@NumeroVenta, @ClienteId, @BaseImponible, @PorcentajeIva, @ImporteIva, @Total, @Estado, @MetodoPago, @Observaciones)
-                RETURNING id";
+                    (@VentaId, @ProductoId, @Descripcion, @Cantidad, @PrecioUnitario, @Subtotal)
+                RETURNING id", d, tx);
 
-            venta.Id = await conn.ExecuteScalarAsync<int>(sqlVenta, venta, tx);
-
-            foreach (var d in detalles)
-            {
-                d.VentaId = venta.Id;
-                await conn.ExecuteAsync(@"
-                    INSERT INTO venta_detalles
-                        (venta_id, producto_id, descripcion, cantidad, precio_unitario, subtotal)
-                    VALUES
-                        (@VentaId, @ProductoId, @Descripcion, @Cantidad, @PrecioUnitario, @Subtotal)",
-                    d, tx);
-
-                if (d.ProductoId.HasValue)
-                {
-                    var stockActual = await conn.ExecuteScalarAsync<int>(
-                        "SELECT stock FROM productos WHERE id = @Id FOR UPDATE",
-                        new { Id = d.ProductoId.Value }, tx);
-
-                    var nuevoStock = stockActual - d.Cantidad;
-
-                    await conn.ExecuteAsync(
-                        "UPDATE productos SET stock = @Stock, fecha_modificacion = NOW() WHERE id = @Id",
-                        new { Stock = nuevoStock, Id = d.ProductoId.Value }, tx);
-
-                    await conn.ExecuteAsync(@"
-                        INSERT INTO inventario_movimientos
-                            (producto_id, tipo, cantidad, stock_anterior, stock_posterior, referencia_tipo, referencia_id, observaciones)
-                        VALUES
-                            (@ProductoId, 'salida', @Cantidad, @StockAnterior, @StockPosterior, 'venta', @VentaId, @Obs)",
-                        new
-                        {
-                            ProductoId    = d.ProductoId.Value,
-                            Cantidad      = d.Cantidad,
-                            StockAnterior = stockActual,
-                            StockPosterior= nuevoStock,
-                            VentaId       = venta.Id,
-                            Obs           = $"Venta {venta.NumeroVenta}"
-                        }, tx);
-                }
-            }
-
-            tx.Commit();
-            venta.Detalles = detalles;
-            return venta;
+            if (d.ProductoId.HasValue)
+                await StockHelper.MoverAsync(conn, tx, d.ProductoId.Value, -d.Cantidad,
+                    "venta", venta.Id, $"Venta {venta.NumeroVenta}");
         }
-        catch
-        {
-            tx.Rollback();
-            throw;
-        }
+
+        var factura = venta.CrearFactura();
+        await FacturaRepository.InsertarAsync(conn, tx, factura);
+        venta.NumeroFactura = factura.NumeroFactura;
+
+        if (venta.Estado == "cobrada")
+            await CajaRepository.RegistrarCobroVentaAsync(conn, tx, venta);
+
+        tx.Commit();
+        return venta;
     }
 
-    public async Task UpdateEstadoAsync(int id, string estado)
+    public async Task MarcarCobradaAsync(int id)
     {
         using var conn = _db.CreateConnection();
-        await conn.ExecuteAsync(
-            "UPDATE ventas SET estado = @Estado, fecha_modificacion = NOW() WHERE id = @Id",
-            new { Estado = estado, Id = id });
+        using var tx   = conn.BeginTransaction();
+        var venta = await BloquearAsync(conn, tx, id);
+        if (venta.Estado != "pendiente")
+            throw new InvalidOperationException($"La venta está {venta.Estado} y no se puede marcar como cobrada.");
+
+        await CambiarEstadoAsync(conn, tx, id, "cobrada");
+        await CajaRepository.RegistrarCobroVentaAsync(conn, tx, venta);
+        tx.Commit();
     }
+
+    /// <summary>Anula la venta: devuelve el stock, anula su factura y saca el importe de la caja.</summary>
+    public async Task AnularAsync(int id)
+    {
+        using var conn = _db.CreateConnection();
+        using var tx   = conn.BeginTransaction();
+        var venta = await BloquearAsync(conn, tx, id);
+        if (venta.Estado == "anulada")
+            throw new InvalidOperationException("La venta ya está anulada.");
+
+        await CambiarEstadoAsync(conn, tx, id, "anulada");
+
+        var lineas = await conn.QueryAsync<VentaDetalle>(
+            "SELECT * FROM venta_detalles WHERE venta_id = @Id AND producto_id IS NOT NULL", new { Id = id }, tx);
+        foreach (var d in lineas)
+            await StockHelper.MoverAsync(conn, tx, d.ProductoId!.Value, d.Cantidad,
+                "venta", id, $"Anulación venta {venta.NumeroVenta}");
+
+        var facturasAnuladas = await conn.QueryAsync<int>(@"
+            UPDATE facturas SET anulada = true, motivo_anulacion = @Motivo
+            WHERE venta_id = @Id AND NOT anulada
+            RETURNING id",
+            new { Id = id, Motivo = $"Anulación de la venta {venta.NumeroVenta}" }, tx);
+        foreach (var facturaId in facturasAnuladas)
+            await Verifactu.VerifactuRepository.RegistrarAnulacionAsync(conn, tx, facturaId);
+
+        if (venta.Estado == "cobrada")
+            await CajaRepository.RegistrarDevolucionVentaAsync(conn, tx, venta);
+        tx.Commit();
+    }
+
+    private static async Task<Venta> BloquearAsync(IDbConnection conn, IDbTransaction tx, int id) =>
+        await conn.QuerySingleOrDefaultAsync<Venta>(
+            "SELECT * FROM ventas WHERE id = @Id FOR UPDATE", new { Id = id }, tx)
+        ?? throw new KeyNotFoundException($"Venta {id} no encontrada.");
+
+    private static Task CambiarEstadoAsync(IDbConnection conn, IDbTransaction tx, int id, string estado) =>
+        conn.ExecuteAsync(
+            "UPDATE ventas SET estado = @Estado, fecha_modificacion = NOW() WHERE id = @Id",
+            new { Estado = estado, Id = id }, tx);
 
     public async Task MarcarFacturaEnviadaAsync(int id)
     {

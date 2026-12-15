@@ -80,6 +80,33 @@
                         <input class="form-control" placeholder="Nombre del técnico" @bind="_dto.TecnicoAsignado" />
                     </div>
 
+                    <!-- Desbloqueo -->
+                    <div class="col-12 mt-2">
+                        <h6 class="text-muted text-uppercase small fw-bold mb-2">
+                            <i class="fas fa-lock me-1"></i>Desbloqueo del equipo
+                        </h6>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Contraseña / PIN de pantalla</label>
+                        <input class="form-control font-monospace" maxlength="50" autocomplete="off"
+                               placeholder="PIN o contraseña (opcional)" @bind="_dto.CodigoDesbloqueo" />
+                        <small class="text-muted">Solo uso interno: no aparece en documentos del cliente.</small>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold d-block">Patrón de desbloqueo</label>
+                        <PatronDesbloqueo @bind-Value="_dto.PatronDesbloqueo" />
+                    </div>
+
+                    <!-- Estado del equipo a la entrada -->
+                    <div class="col-12 mt-2">
+                        <h6 class="text-muted text-uppercase small fw-bold mb-2">
+                            <i class="fas fa-clipboard-check me-1"></i>Estado del equipo a la entrada
+                        </h6>
+                    </div>
+                    <div class="col-12">
+                        <EstadoEntradaEditor Valor="_dto.EstadoEntrada" />
+                    </div>
+
                     <!-- Falla -->
                     <div class="col-12 mt-2">
                         <h6 class="text-muted text-uppercase small fw-bold mb-2">
@@ -101,7 +128,7 @@
                                    placeholder="0.00" @bind="_dto.PrecioEstimado" />
                             <span class="input-group-text">€</span>
                         </div>
-                        <small class="text-muted">Sin IVA</small>
+                        <small class="text-muted">IVA incluido</small>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Fecha estimada de entrega</label>

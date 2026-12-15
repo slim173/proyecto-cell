@@ -5,6 +5,7 @@
 @inject VentaApiService VentaSvc
 @inject ClienteApiService ClienteSvc
 @inject NotificacionService Notif
+@inject EmpresaApiService EmpresaSvc
 @inject IJSRuntime JS
 
 <PageTitle>Caja / TPV — CellShop</PageTitle>
@@ -149,7 +150,7 @@
                                     </tbody>
                                     <tfoot class="table-light fw-bold">
                                         <tr>
-                                            <td colspan="3" class="text-end">TOTAL</td>
+                                            <td colspan="3" class="text-end">TOTAL <small class="text-muted fw-normal">(IVA @_iva.ToString("0.##")% incl.)</small></td>
                                             <td class="text-end text-primary fs-5">@TotalCarrito.ToString("N2") €</td>
                                             <td></td>
                                         </tr>
@@ -232,7 +233,7 @@
                     </div>
                     <div class="col-6 col-md-3">
                         <div class="card border-0 bg-dark bg-opacity-10 text-center p-2">
-                            <div class="fw-bold fs-5">@(_sesion.EfectivoApertura + _sesion.TotalEfectivo).ToString("N2") €</div>
+                            <div class="fw-bold fs-5">@((_sesion.EfectivoApertura + _sesion.TotalEfectivo).ToString("N2")) €</div>
                             <small class="text-muted">Efectivo real</small>
                         </div>
                     </div>
@@ -261,14 +262,14 @@
                                     <tr>
                                         <td class="text-muted small">@m.Fecha.ToString("HH:mm")</td>
                                         <td>
-                                            <span class="badge @(m.Tipo=="entrada"?"bg-success":"bg-danger")">
-                                                @(m.Tipo == "entrada" ? "Entrada" : "Salida")
+                                            <span class="badge @(EsIngreso(m)?"bg-success":"bg-danger")">
+                                                @(m.Tipo switch { "entrada" => "Entrada", "venta" => "Venta", "devolucion" => "Devolución", _ => "Salida" })
                                             </span>
                                         </td>
                                         <td class="small">@m.Concepto</td>
                                         <td class="small text-muted">@(m.MetodoPago ?? "—")</td>
-                                        <td class="text-end fw-semibold @(m.Tipo=="entrada"?"text-success":"text-danger")">
-                                            @(m.Tipo == "entrada" ? "+" : "-")@m.Importe.ToString("N2") €
+                                        <td class="text-end fw-semibold @(EsIngreso(m)?"text-success":"text-danger")">
+                                            @(EsIngreso(m) ? "+" : "-")@m.Importe.ToString("N2") €
                                         </td>
                                     </tr>
                                 }
@@ -413,7 +414,11 @@
     bool    _cobrando;
     string  _errorCobro = string.Empty;
 
-    decimal TotalCarrito => _carrito.Sum(l => l.Subtotal);
+    // Los precios de los productos son sin IVA; lo que paga el cliente (y entra en caja) lo incluye.
+    // Mismo cálculo y redondeo que el servidor.
+    decimal _iva = 21;
+    decimal BaseCarrito  => _carrito.Sum(l => l.Subtotal);
+    decimal TotalCarrito => BaseCarrito + Math.Round(BaseCarrito * _iva / 100, 2);
 
     class LineaCarrito
     {
@@ -432,6 +437,7 @@
         var clientesTask = ClienteSvc.GetAllAsync();
         await Task.WhenAll(sesionTask, clientesTask);
         _sesion   = sesionTask.Result;
+        _iva      = (await EmpresaSvc.GetAsync())?.IvaPorcentaje ?? 21;
         _clientes = clientesTask.Result;
         if (_sesion != null)
         {
@@ -558,9 +564,8 @@
 
         if (ok && venta != null)
         {
-            var concepto = $"Venta #{venta.NumeroVenta ?? venta.Id.ToString()}";
-            await Svc.AddMovimientoAsync(_sesion.Id, "entrada", concepto, TotalCarrito, _carritoMetodoPago);
-            Notif.Success($"Cobro registrado — {TotalCarrito:N2} €");
+            // El movimiento de caja lo apunta el servidor al crear la venta
+            Notif.Success($"Cobro registrado — {venta.Total:N2} €");
             LimpiarCarrito();
             await CargarAsync();
         }
@@ -572,6 +577,8 @@
         _cobrando = false;
         try { await _scannerRef.FocusAsync(); } catch { }
     }
+
+    static bool EsIngreso(CajaMovimientoDto m) => m.Tipo is "entrada" or "venta";
 
     // ── Caja ───────────────────────────────────────────────────────
 

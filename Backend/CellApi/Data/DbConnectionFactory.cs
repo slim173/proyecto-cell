@@ -1,66 +1,47 @@
 using Npgsql;
 using System.Data;
-using System.Security.Claims;
 
 namespace CellApi.Data;
 
+/// <summary>Todas las conexiones se devuelven YA ABIERTAS.</summary>
 public class DbConnectionFactory
 {
     private readonly string _connectionString;
-    private readonly IHttpContextAccessor _http;
 
-    public DbConnectionFactory(IConfiguration configuration, IHttpContextAccessor http)
+    public DbConnectionFactory(IConfiguration configuration)
     {
         _connectionString = configuration.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
-        _http = http;
     }
 
-    /// <summary>
-    /// Conexión con search_path ajustado al schema del usuario autenticado (multi-tenant).
-    /// </summary>
-    public IDbConnection CreateConnection()
-    {
-        var conn = new NpgsqlConnection(_connectionString);
-        conn.Open();
+    /// <summary>Conexión al schema de la empresa actual (ver <see cref="ContextoPeticion"/>).</summary>
+    public IDbConnection CreateConnection() => CreateConnectionForSchema(ContextoPeticion.Schema);
 
-        var schema = ObtenerSchema();
-        if (!string.IsNullOrEmpty(schema) && schema != "public")
-        {
-            using var cmd = conn.CreateCommand();
-            // search_path: primero el schema del tenant, luego public (para tablas maestras)
-            cmd.CommandText = $"SET search_path = \"{schema}\", public";
-            cmd.ExecuteNonQuery();
-        }
-
-        return conn;
-    }
+    /// <summary>Conexión al schema public, para las tablas maestras (usuarios, empresas_tenant).</summary>
+    public IDbConnection CreateMasterConnection() => CreateConnectionForSchema(ContextoPeticion.SchemaRaiz);
 
     /// <summary>
-    /// Conexión directa al schema public, sin search_path. Para operaciones sobre tablas maestras.
-    /// </summary>
-    public IDbConnection CreateMasterConnection()
-    {
-        var conn = new NpgsqlConnection(_connectionString);
-        conn.Open();
-        return conn;
-    }
-
-    /// <summary>
-    /// Conexión con search_path fijo a un schema concreto (para provisioning de nuevos tenants).
+    /// Conexión a un schema concreto. El search_path NO incluye public: si a una empresa le faltara
+    /// una tabla, la consulta debe fallar en vez de leer los datos de la empresa raíz.
     /// </summary>
     public IDbConnection CreateConnectionForSchema(string schema)
     {
-        var conn = new NpgsqlConnection(_connectionString);
-        conn.Open();
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = $"SET search_path = \"{schema}\", public";
-        cmd.ExecuteNonQuery();
-        return conn;
-    }
+        if (!ContextoPeticion.EsSchemaValido(schema))
+            throw new InvalidOperationException("Nombre de schema no válido.");
 
-    private string? ObtenerSchema()
-    {
-        return _http.HttpContext?.User?.FindFirst("schema")?.Value;
+        var conn = new NpgsqlConnection(_connectionString);
+        try
+        {
+            conn.Open();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = $"SET search_path = \"{schema}\"";
+            cmd.ExecuteNonQuery();
+            return conn;
+        }
+        catch
+        {
+            conn.Dispose();
+            throw;
+        }
     }
 }

@@ -266,6 +266,7 @@ public class VentaDto
     public string? Observaciones { get; set; }
     public bool FacturaEnviada { get; set; }
     public string? NumeroFactura { get; set; }
+    public string? TokenPublico { get; set; }
     public List<VentaDetalleDto> Detalles { get; set; } = new();
 }
 
@@ -313,6 +314,9 @@ public class ReparacionDto
     public string? Marca { get; set; }
     public string? Modelo { get; set; }
     public string? Imei { get; set; }
+    public string? CodigoDesbloqueo { get; set; }
+    public string? PatronDesbloqueo { get; set; }
+    public EstadoEntrada EstadoEntrada { get; set; } = new();
     public string DescripcionFalla { get; set; } = string.Empty;
     public string? ObservacionesTecnico { get; set; }
     public string? Solucion { get; set; }
@@ -329,6 +333,7 @@ public class ReparacionDto
     public DateTime? FechaEstimadaEntrega { get; set; }
     public DateTime? FechaEntregaReal { get; set; }
     public bool FacturaEnviada { get; set; }
+    public string? TokenPublico { get; set; }
     public List<ReparacionDetalleDto> Detalles { get; set; } = new();
     public List<ReparacionImagenDto>  Imagenes { get; set; } = new();
 }
@@ -359,6 +364,9 @@ public class CreateReparacionDto
     public string? Marca { get; set; }
     public string? Modelo { get; set; }
     public string? Imei { get; set; }
+    public string? CodigoDesbloqueo { get; set; }
+    public string? PatronDesbloqueo { get; set; }
+    public EstadoEntrada EstadoEntrada { get; set; } = new();
     public string DescripcionFalla { get; set; } = string.Empty;
     public string Prioridad { get; set; } = "normal";
     public decimal? PrecioEstimado { get; set; }
@@ -373,6 +381,9 @@ public class UpdateReparacionDto
     public string? Marca { get; set; }
     public string? Modelo { get; set; }
     public string? Imei { get; set; }
+    public string? CodigoDesbloqueo { get; set; }
+    public string? PatronDesbloqueo { get; set; }
+    public EstadoEntrada EstadoEntrada { get; set; } = new();
     public string DescripcionFalla { get; set; } = string.Empty;
     public string Prioridad { get; set; } = "normal";
     public decimal? PrecioEstimado { get; set; }
@@ -448,6 +459,7 @@ public class CompraDto
     public decimal Total { get; set; }
     public string Estado { get; set; } = string.Empty;
     public string? Observaciones { get; set; }
+    public string? TokenPublico { get; set; }
     public List<CompraDetalleDto> Detalles { get; set; } = new();
 }
 
@@ -499,6 +511,9 @@ public class FacturaDto
     public bool Anulada { get; set; }
     public string? MotivoAnulacion { get; set; }
     public DateTime FechaCreacion { get; set; }
+    public string? TokenPublico { get; set; }
+    public string? VerifactuEstado { get; set; }
+    public string? VerifactuError { get; set; }
 }
 
 public class CreateFacturaDto
@@ -773,4 +788,85 @@ public class CreateEmpresaTenantDto
     public string  AdminPassword { get; set; } = "";
     public string? AdminEmail    { get; set; }
     public string? EmailContacto { get; set; }
+}
+
+// ── VeriFactu ───────────────────────────────────────────────────
+public class VerifactuEstadoDto
+{
+    public bool Activo { get; set; }
+    public string Entorno { get; set; } = "pruebas";
+    public string Nif { get; set; } = string.Empty;
+    public bool NifValido { get; set; }
+    public bool TieneCertificado { get; set; }
+    public string? CertificadoInfo { get; set; }
+    public int Pendientes { get; set; }
+    public int Correctos { get; set; }
+    public int AceptadosErrores { get; set; }
+    public int Incorrectos { get; set; }
+    public string? UltimoErrorEnvio { get; set; }
+    public DateTime? SiguienteEnvio { get; set; }
+}
+
+public class VerifactuConfigDto
+{
+    public bool Activo { get; set; }
+    public string Entorno { get; set; } = "pruebas";
+}
+
+public class VerifactuRegistroDto
+{
+    public int Id { get; set; }
+    public int FacturaId { get; set; }
+    public string Tipo { get; set; } = string.Empty;
+    public string NumSerieFactura { get; set; } = string.Empty;
+    public DateTime FechaExpedicion { get; set; }
+    public string? TipoFactura { get; set; }
+    public decimal? ImporteTotal { get; set; }
+    public string Huella { get; set; } = string.Empty;
+    public string Estado { get; set; } = string.Empty;
+    public string? Csv { get; set; }
+    public string? CodigoError { get; set; }
+    public string? DescripcionError { get; set; }
+    public int Intentos { get; set; }
+    public DateTime? FechaEnvio { get; set; }
+    public DateTime FechaCreacion { get; set; }
+}
+
+// ── Estado del equipo a la entrada (reparaciones) ───────────────
+public class EstadoEntrada
+{
+    /// <summary>prueba → "ok" / "ko" / "nc"; "mojado" → "si" / "no" / "nc".</summary>
+    public Dictionary<string, string> Checklist { get; set; } = new();
+    public List<string> Danos { get; set; } = new();
+    public string? DanosNota { get; set; }
+    public List<string> Accesorios { get; set; } = new();
+    public string? AccesoriosNota { get; set; }
+
+    public static readonly (string Clave, string Texto, string Icono)[] Pruebas =
+    [
+        ("pantalla", "Pantalla", "fa-mobile-alt"), ("tactil", "Táctil", "fa-hand-pointer"),
+        ("camaras", "Cámaras", "fa-camera"), ("altavoz", "Altavoz", "fa-volume-up"),
+        ("microfono", "Micrófono", "fa-microphone"), ("carga", "Carga", "fa-charging-station"),
+        ("botones", "Botones", "fa-circle"), ("biometria", "Face ID / huella", "fa-fingerprint"),
+        ("conectividad", "WiFi / datos", "fa-wifi"),
+    ];
+
+    public static readonly (string Clave, string Texto)[] TiposDano =
+        [("golpes", "Golpes"), ("aranazos", "Arañazos"), ("cristal_roto", "Cristal roto"), ("chasis_doblado", "Chasis doblado")];
+
+    public static readonly (string Clave, string Texto)[] TiposAccesorio =
+        [("funda", "Funda"), ("cargador", "Cargador"), ("sim", "Tarjeta SIM"), ("sd", "Tarjeta SD"), ("caja", "Caja")];
+
+    public const string ClaveMojado = "mojado";
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool EstaVacio =>
+        Checklist.Count == 0 && Danos.Count == 0 && Accesorios.Count == 0
+        && string.IsNullOrWhiteSpace(DanosNota) && string.IsNullOrWhiteSpace(AccesoriosNota);
+
+    public EstadoEntrada Copia() => new()
+    {
+        Checklist = new(Checklist), Danos = new(Danos), DanosNota = DanosNota,
+        Accesorios = new(Accesorios), AccesoriosNota = AccesoriosNota,
+    };
 }

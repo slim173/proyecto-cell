@@ -3,6 +3,7 @@
 @inject FacturaApiService Svc
 @inject ClienteApiService ClienteSvc
 @inject NotificacionService Notif
+@inject EmpresaApiService EmpresaSvc
 @inject NavigationManager Nav
 
 <PageTitle>Nueva factura — CellShop</PageTitle>
@@ -41,9 +42,13 @@
                     </div>
                     <div class="col-md-5">
                         <label class="form-label">Fecha de emisión <span class="text-danger">*</span></label>
-                        <input class="form-control" type="date"
-                               value="@_dto.FechaEmision.ToString("yyyy-MM-dd")"
-                               @onchange="e => _dto.FechaEmision = DateTime.Parse(e.Value!.ToString()!)" />
+                        <input class="form-control @(_validado && !FechaValida ? "is-invalid" : "")" type="date"
+                               min="@DateTime.Today.Year-01-01" max="@DateTime.Today.ToString("yyyy-MM-dd")"
+                               @bind="_fecha" />
+                        @if (_validado && !FechaValida)
+                        {
+                            <div class="invalid-feedback">Debe ser una fecha de este año y no futura.</div>
+                        }
                     </div>
                 </div>
             </div>
@@ -93,7 +98,7 @@
                                             <span class="input-group-text">€</span>
                                         </div>
                                     </td>
-                                    <td class="text-end fw-semibold" style="color:#818cf8">
+                                    <td class="text-end fw-semibold" style="color:#3f37c9">
                                         @linea.Subtotal.ToString("N2") €
                                     </td>
                                     <td class="text-center">
@@ -132,13 +137,13 @@
                     <span class="fw-semibold">@BaseImponible.ToString("N2") €</span>
                 </div>
                 <div class="d-flex justify-content-between mb-2">
-                    <span class="text-muted">IVA (21%)</span>
+                    <span class="text-muted">IVA (@_iva.ToString("0.##")%)</span>
                     <span class="fw-semibold">@ImporteIva.ToString("N2") €</span>
                 </div>
                 <hr />
                 <div class="d-flex justify-content-between mb-3">
                     <span class="fw-700">TOTAL</span>
-                    <span class="fw-800 fs-5" style="color:#818cf8">@Total.ToString("N2") €</span>
+                    <span class="fw-800 fs-5" style="color:#3f37c9">@Total.ToString("N2") €</span>
                 </div>
 
                 <!-- Info cliente seleccionado -->
@@ -149,6 +154,13 @@
                         @if (!string.IsNullOrEmpty(_clienteSeleccionado.Nif))
                         {
                             <div class="small text-muted">NIF: @_clienteSeleccionado.Nif</div>
+                        }
+                        else
+                        {
+                            <div class="small text-warning">
+                                <i class="fas fa-exclamation-triangle me-1"></i>Sin NIF: la factura saldrá sin él.
+                                <a href="/clientes/@_clienteSeleccionado.Id/editar">Completar ficha</a>
+                            </div>
                         }
                         @if (!string.IsNullOrEmpty(_clienteSeleccionado.Email))
                         {
@@ -179,9 +191,12 @@
     List<ClienteDto> _clientes = new();
     bool _guardando;
     bool _validado;
+    decimal _iva = 21;
+    DateTime? _fecha = DateTime.Today;
+    bool FechaValida => _fecha is { } f && f.Date <= DateTime.Today && f.Year == DateTime.Today.Year;
 
     decimal BaseImponible => _dto.Lineas.Sum(l => l.Subtotal);
-    decimal ImporteIva    => Math.Round(BaseImponible * 0.21m, 2);
+    decimal ImporteIva    => Math.Round(BaseImponible * _iva / 100, 2);
     decimal Total         => BaseImponible + ImporteIva;
 
     ClienteDto? _clienteSeleccionado => _clientes.FirstOrDefault(c => c.Id == _dto.ClienteId);
@@ -189,6 +204,7 @@
     protected override async Task OnInitializedAsync()
     {
         _clientes = await ClienteSvc.GetAllAsync(soloActivos: true);
+        _iva      = (await EmpresaSvc.GetAsync())?.IvaPorcentaje ?? 21;
     }
 
     void AgregarLinea()  => _dto.Lineas.Add(new());
@@ -198,11 +214,12 @@
     {
         _validado = true;
 
-        if (_dto.ClienteId == 0) return;
+        if (_guardando || _dto.ClienteId == 0 || !FechaValida) return;
         if (_dto.Lineas.Count == 0) return;
         if (_dto.Lineas.Any(l => string.IsNullOrWhiteSpace(l.Descripcion) || l.Cantidad <= 0 || l.PrecioUnitario <= 0))
             return;
 
+        _dto.FechaEmision = _fecha!.Value;
         _guardando = true;
         var (ok, id, msg) = await Svc.CreateAsync(_dto);
         _guardando = false;
@@ -210,7 +227,7 @@
         if (ok)
         {
             Notif.Success(msg);
-            Nav.NavigateTo("/facturas");
+            Nav.NavigateTo($"/facturas?ver={id}");
         }
         else
         {

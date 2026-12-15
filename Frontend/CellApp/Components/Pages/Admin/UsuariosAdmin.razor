@@ -47,7 +47,7 @@
     position: relative;
 }
 
-.uc-avatar.admin  { background: linear-gradient(135deg, #ef4444, #dc2626); box-shadow: 0 6px 20px rgba(239,68,68,.35); }
+.uc-avatar.admin  { background: linear-gradient(135deg, #dc2626, #b91c1c); box-shadow: 0 6px 20px rgba(239,68,68,.35); }
 .uc-avatar.empleado { background: linear-gradient(135deg, #6366f1, #818cf8); box-shadow: 0 6px 20px rgba(99,102,241,.35); }
 
 .uc-status-dot {
@@ -68,16 +68,16 @@
     padding: 3px 10px; border-radius: 20px;
     font-size: .7rem; font-weight: 700;
 }
-.uc-role-badge.admin    { background: rgba(239,68,68,.1);  color: #dc2626; border: 1px solid rgba(239,68,68,.2); }
-.uc-role-badge.empleado { background: rgba(99,102,241,.1); color: #4f46e5; border: 1px solid rgba(99,102,241,.2); }
+.uc-role-badge.admin    { background: rgba(239,68,68,.1);  color: #991b1b; border: 1px solid rgba(239,68,68,.2); }
+.uc-role-badge.empleado { background: rgba(99,102,241,.1); color: #3f37c9; border: 1px solid rgba(99,102,241,.2); }
 
 .uc-status-badge {
     display: inline-flex; align-items: center; gap: 5px;
     padding: 3px 10px; border-radius: 20px;
     font-size: .7rem; font-weight: 700;
 }
-.uc-status-badge.activo   { background: rgba(34,197,94,.1);  color: #16a34a; border: 1px solid rgba(34,197,94,.2); }
-.uc-status-badge.inactivo { background: rgba(148,163,184,.1); color: #64748b; border: 1px solid rgba(148,163,184,.2); }
+.uc-status-badge.activo   { background: rgba(34,197,94,.1);  color: #14532d; border: 1px solid rgba(34,197,94,.2); }
+.uc-status-badge.inactivo { background: rgba(148,163,184,.1); color: #39465a; border: 1px solid rgba(148,163,184,.2); }
 
 .uc-card-bottom {
     padding: 12px 16px;
@@ -100,6 +100,8 @@
     padding-left: 36px;
 }
 
+.uc-inactivo .uc-avatar { filter: grayscale(1); opacity: .6; }
+
 /* Empty state */
 .uc-empty { text-align: center; padding: 56px 16px; color: var(--text-muted); }
 .uc-empty i { font-size: 2.5rem; opacity: .2; margin-bottom: 12px; display: block; }
@@ -118,7 +120,15 @@
 
 <LoadingSpinner Cargando="_cargando" />
 
-@if (!_cargando)
+@if (!_cargando && _errorCarga.Length > 0)
+{
+    <div class="alert alert-danger">
+        <i class="fas fa-exclamation-circle mt-1"></i>
+        <span class="flex-grow-1">No se han podido cargar los usuarios. @_errorCarga</span>
+        <button class="btn btn-sm btn-outline-danger" @onclick="Cargar">Reintentar</button>
+    </div>
+}
+else if (!_cargando)
 {
     <!-- Búsqueda -->
     <div class="uc-search">
@@ -140,13 +150,13 @@
         <div class="uc-grid">
             @foreach (var u in Filtrados)
             {
-                <div class="uc-card">
+                <div class="uc-card @(u.Activo ? "" : "uc-inactivo")">
                     <div class="uc-card-top">
                         <div class="uc-avatar @u.Rol">
                             @InicialesTotales(u.Nombre)
                             <div class="uc-status-dot @(u.Activo ? "activo" : "inactivo")"></div>
                         </div>
-                        <div class="uc-fullname">@u.Nombre</div>
+                        <div class="uc-fullname">@u.Nombre @if (EsYo(u)) { <span class="badge bg-primary ms-1">Tú</span> }</div>
                         <div class="uc-username">@@@u.Username</div>
                         <div class="uc-badges">
                             <span class="uc-role-badge @u.Rol">
@@ -208,8 +218,9 @@
                     {
                         <div class="mb-3">
                             <label class="form-label">Usuario <span class="text-danger">*</span></label>
-                            <input class="form-control" @bind="_crear.Username"
+                            <input class="form-control" @bind="_crear.Username" maxlength="50"
                                    placeholder="ej: juan.garcia" autocomplete="off" />
+                            <div class="form-text">Sin espacios. Es el nombre con el que iniciará sesión.</div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Nombre completo <span class="text-danger">*</span></label>
@@ -222,8 +233,14 @@
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Contraseña <span class="text-danger">*</span></label>
-                            <input class="form-control" type="password" @bind="_crear.Password"
-                                   placeholder="Mínimo 6 caracteres" autocomplete="new-password" />
+                            <div class="input-group">
+                                <input class="form-control" type="@(_verClave ? "text" : "password")" @bind="_crear.Password"
+                                       placeholder="Mínimo 6 caracteres" autocomplete="new-password" />
+                                <button class="btn btn-outline-secondary" type="button" title="Mostrar u ocultar"
+                                        @onclick="() => _verClave = !_verClave">
+                                    <i class="fas @(_verClave ? "fa-eye-slash" : "fa-eye")"></i>
+                                </button>
+                            </div>
                         </div>
                         <div class="mb-0">
                             <label class="form-label">Rol</label>
@@ -236,7 +253,7 @@
                     else
                     {
                         <div class="mb-3">
-                            <label class="form-label">Nombre completo</label>
+                            <label class="form-label">Nombre completo <span class="text-danger">*</span></label>
                             <input class="form-control" @bind="_editar.Nombre" />
                         </div>
                         <div class="mb-3">
@@ -245,21 +262,31 @@
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Nueva contraseña</label>
-                            <input class="form-control" type="password" @bind="_editar.PasswordNueva"
-                                   placeholder="Vacío = no cambiar" autocomplete="new-password" />
+                            <div class="input-group">
+                                <input class="form-control" type="@(_verClave ? "text" : "password")" @bind="_editar.PasswordNueva"
+                                       placeholder="Vacío = no cambiar" autocomplete="new-password" />
+                                <button class="btn btn-outline-secondary" type="button" title="Mostrar u ocultar"
+                                        @onclick="() => _verClave = !_verClave">
+                                    <i class="fas @(_verClave ? "fa-eye-slash" : "fa-eye")"></i>
+                                </button>
+                            </div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Rol</label>
-                            <select class="form-select" @bind="_editar.Rol">
+                            <select class="form-select" @bind="_editar.Rol" disabled="@EsYo(_editando)">
                                 <option value="empleado">Empleado</option>
                                 <option value="admin">Administrador</option>
                             </select>
                         </div>
                         <div class="mb-0">
                             <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" @bind="_editar.Activo" id="chkActivo" />
+                                <input class="form-check-input" type="checkbox" @bind="_editar.Activo" id="chkActivo" disabled="@EsYo(_editando)" />
                                 <label class="form-check-label" for="chkActivo">Usuario activo</label>
                             </div>
+                            @if (EsYo(_editando))
+                            {
+                                <div class="form-text">No puedes cambiar tu propio rol ni desactivarte.</div>
+                            }
                         </div>
                     }
 
@@ -286,7 +313,10 @@
 @code {
     List<UsuarioAdminDto> _usuarios = [];
     string _busqueda = string.Empty;
-    bool _cargando = true, _guardando;
+    bool _cargando = true, _guardando, _verClave;
+    string _errorCarga = string.Empty;
+
+    bool EsYo(UsuarioAdminDto u) => u.Username == AuthState.Username;
 
     IReadOnlyList<UsuarioAdminDto> Filtrados =>
         string.IsNullOrWhiteSpace(_busqueda)
@@ -313,18 +343,19 @@
     async Task Cargar()
     {
         _cargando = true;
-        _usuarios = await Svc.GetAllAsync();
+        (var ok, var msg, _usuarios) = await Svc.GetAllAsync();
+        _errorCarga = ok ? string.Empty : msg;
         _cargando = false;
     }
 
     void AbrirNuevo()
     {
-        _editando = null; _crear = new(); _modalError = string.Empty; _modalAbierto = true;
+        _editando = null; _crear = new(); _verClave = false; _modalError = string.Empty; _modalAbierto = true;
     }
 
     void AbrirEditar(UsuarioAdminDto u)
     {
-        _editando = u;
+        _editando = u; _verClave = false;
         _editar   = new() { Nombre = u.Nombre, Email = u.Email, Rol = u.Rol, Activo = u.Activo };
         _modalError = string.Empty; _modalAbierto = true;
     }
@@ -333,6 +364,7 @@
 
     async Task Guardar()
     {
+        if (_guardando) return;
         _modalError = string.Empty; _guardando = true;
         bool ok; string msg;
 
@@ -343,7 +375,13 @@
             { _modalError = "Usuario, nombre y contraseña son obligatorios."; _guardando = false; return; }
             (ok, msg) = await Svc.CreateAsync(_crear);
         }
-        else { (ok, msg) = await Svc.UpdateAsync(_editando.Id, _editar); }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(_editar.Nombre))
+            { _modalError = "El nombre es obligatorio."; _guardando = false; return; }
+            (ok, msg) = await Svc.UpdateAsync(_editando.Id, _editar);
+            if (ok && EsYo(_editando)) AuthState.CambiarNombre(_editar.Nombre.Trim());
+        }
 
         _guardando = false;
         if (ok)

@@ -231,8 +231,8 @@
     void VerPdf(string url, string titulo) { _pdfUrl = url; _pdfTitulo = titulo; }
 
     string VentaPdfUrl() =>
-        _apiBase + $"/api/ventas/{Id}/pdf" +
-        (string.IsNullOrEmpty(_formato) ? "" : $"?formato={_formato}");
+        _apiBase + $"/api/ventas/{Id}/pdf?t={_venta?.TokenPublico}" +
+        (string.IsNullOrEmpty(_formato) ? "" : $"&formato={_formato}");
 
     async Task EnviarTicket(string dest)
     {
@@ -296,7 +296,7 @@
         var tpl = _empresa?.WaMsgListo
                   ?? "¡Hola {nombre}! Tu compra {orden} por {total}€ ha sido procesada. Gracias por tu confianza en {tienda}. 🛍️";
         var urlPublica = _empresa?.UrlPublica?.TrimEnd('/');
-        var linkTicket = string.IsNullOrEmpty(urlPublica) ? "" : $"{urlPublica}/api/ventas/{Id}/pdf";
+        var linkTicket = string.IsNullOrEmpty(urlPublica) ? "" : $"{urlPublica}/api/ventas/{Id}/pdf?t={_venta.TokenPublico}";
         return tpl
             .Replace("{nombre}",      _venta.ClienteNombreCompleto ?? "")
             .Replace("{orden}",       _venta.NumeroVenta)

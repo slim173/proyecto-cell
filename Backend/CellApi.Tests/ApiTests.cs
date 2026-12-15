@@ -1,0 +1,330 @@
+using System.Net;
+using System.Net.Http.Json;
+using CellApi.Security;
+
+namespace CellApi.Tests;
+
+public class ApiTests(ApiFixture f) : IClassFixture<ApiFixture>
+{
+    // ── Aislamiento entre empresas ────────────────────────────────
+
+    [Fact]
+    public async Task Un_admin_solo_ve_y_edita_usuarios_de_su_empresa()
+    {
+        var nombres = (await f.Otra.DatosAsync("api/usuarios")).EnumerateArray()
+            .Select(u => u.GetProperty("username").GetString()).ToList();
+        Assert.Contains("jefe2", nombres);
+        Assert.DoesNotContain("admin", nombres);
+
+        var idRaiz = await f.SqlAsync<int>("SELECT id FROM usuarios WHERE username = 'admin'");
+        var r = await f.Otra.PutAsJsonAsync($"api/usuarios/{idRaiz}",
+            new { Nombre = "x", Rol = "admin", Activo = true, PasswordNueva = "robada123" });
+        Assert.Equal(HttpStatusCode.NotFound, r.StatusCode);
+        await f.LoginAsync("admin", ApiFixture.AdminPassword);
+    }
+
+    [Fact]
+    public async Task Un_usuario_creado_por_otra_empresa_trabaja_con_los_datos_de_esa_empresa()
+    {
+        await f.CrearClienteAsync(f.Raiz, "SoloRaiz");
+        await f.Otra.PostAsJsonAsync("api/usuarios",
+            new { Username = "empleado2", Nombre = "Empleado", Password = "secreto1", Rol = "empleado" }).DatosAsync();
+
+        var api     = await f.LoginAsync("empleado2", "secreto1");
+        var nombres = (await api.DatosAsync("api/clientes")).EnumerateArray().Select(c => c.GetProperty("nombre").GetString());
+        Assert.DoesNotContain("SoloRaiz", nombres);
+        Assert.Equal(HttpStatusCode.Forbidden, (await f.Otra.GetAsync("api/empresas-tenant")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Al_desactivar_una_empresa_sus_usuarios_no_pueden_entrar()
+    {
+        await f.Raiz.PostAsJsonAsync("api/empresas-tenant",
+            new { Nombre = "Cerrada", AdminUsername = "cerrada", ApiFixture.AdminPassword, AdminEmail = "c@example.com" }).DatosAsync();
+        var id = await f.SqlAsync<int>("SELECT id FROM empresas_tenant WHERE nombre = 'Cerrada'");
+        (await f.Raiz.PatchAsJsonAsync($"api/empresas-tenant/{id}/activa", false)).EnsureSuccessStatusCode();
+
+        var r = await f.Anonimo.PostAsJsonAsync("api/auth/login", new { Username = "cerrada", Password = ApiFixture.AdminPassword });
+        Assert.Equal(HttpStatusCode.Unauthorized, r.StatusCode);
+    }
+
+    [Fact]
+    public async Task Todas_las_secciones_funcionan_en_una_empresa_nueva()
+    {
+        foreach (var ruta in new[] { "dashboard", "clientes", "productos", "productos/categorias", "productos/stock-bajo",
+                     "ventas", "reparaciones", "compras", "compras/proveedores", "facturas", "garantias", "citas",
+                     "caja/sesion-actual", "caja/historial", "inventario/kardex",
+                     "inventario/kardex?productoId=1&desde=2026-01-01T00:00:00&hasta=2026-12-31T23:59:59", "inventario/stock-bajo",
+                     "configuracion/empresa", "whatsapp/historial", "usuarios", "usuarios/perfil" })
+        {
+            var r = await f.Otra.GetAsync("api/" + ruta);
+            Assert.True(r.IsSuccessStatusCode, $"{ruta}: {(int)r.StatusCode}");
+        }
+    }
+
+    // ── Enlaces públicos ──────────────────────────────────────────
+
+    [Fact]
+    public async Task Los_pdf_exigen_un_enlace_firmado_del_mismo_documento_y_empresa()
+    {
+        var cliente  = await f.CrearClienteAsync(f.Otra);
+        var producto = await f.CrearProductoAsync(f.Otra, 10);
+        var id1 = (await f.VenderAsync(f.Otra, cliente, producto, 1).DatosAsync()).GetProperty("id").GetInt32();
+        var id2 = (await f.VenderAsync(f.Otra, cliente, producto, 1).DatosAsync()).GetProperty("id").GetInt32();
+        var t   = (await f.Otra.DatosAsync($"api/ventas/{id1}")).GetProperty("tokenPublico").GetString();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await f.Anonimo.GetAsync($"api/ventas/{id1}/pdf")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,     (await f.Anonimo.GetAsync($"api/ventas/{id2}/pdf?t={t}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,     (await f.Anonimo.GetAsync($"api/facturas/{id1}/pdf?t={t}")).StatusCode);
+
+        var ok = await f.Anonimo.GetAsync($"api/ventas/{id1}/pdf?t={t}");
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        Assert.Equal("application/pdf", ok.Content.Headers.ContentType?.MediaType);
+    }
+
+    // ── Ventas, stock, facturas y caja ────────────────────────────
+
+    [Fact]
+    public async Task Vender_y_anular_cuadra_stock_factura_y_caja()
+    {
+        var sesion   = (await f.Raiz.PostAsJsonAsync("api/caja/abrir", new { EfectivoApertura = 50m }).DatosAsync()).GetProperty("id").GetInt32();
+        var cliente  = await f.CrearClienteAsync(f.Raiz);
+        var producto = await f.CrearProductoAsync(f.Raiz, 5);
+
+        var venta = await f.VenderAsync(f.Raiz, cliente, producto, 2, descuento: 5).DatosAsync();
+        var id    = venta.GetProperty("id").GetInt32();
+        Assert.Equal(15m,    venta.Dec("baseImponible"));
+        Assert.Equal(18.15m, venta.Dec("total"));
+        Assert.Equal(3, await f.StockAsync(f.Raiz, producto));
+        Assert.Equal(18.15m, (await f.Raiz.DatosAsync($"api/caja/{sesion}")).Dec("totalEfectivo"));
+        Assert.Equal(15m, await f.SqlAsync<decimal>(
+            $"SELECT SUM(l.subtotal) FROM factura_lineas l JOIN facturas x ON x.id = l.factura_id WHERE x.venta_id = {id}"));
+
+        var anular = () => f.Raiz.PatchAsJsonAsync($"api/ventas/{id}/estado", new { Estado = "anulada" });
+        (await anular()).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.BadRequest, (await anular()).StatusCode);
+
+        Assert.Equal(5, await f.StockAsync(f.Raiz, producto));
+        Assert.Equal(0m, (await f.Raiz.DatosAsync($"api/caja/{sesion}")).Dec("totalEfectivo"));
+        Assert.True(await f.SqlAsync<bool>($"SELECT anulada FROM facturas WHERE venta_id = {id}"));
+    }
+
+    [Fact]
+    public async Task Una_venta_rechazada_no_deja_rastro_ni_huecos_en_la_numeracion()
+    {
+        var cliente  = await f.CrearClienteAsync(f.Otra);
+        var producto = await f.CrearProductoAsync(f.Otra, 1);
+        const string estado = "SELECT (SELECT COUNT(*) FROM {0}.ventas) || '/' || COALESCE((SELECT ultimo FROM {0}.numeracion_secuencias WHERE tipo='factura'), 0)";
+        var schema = await f.SqlAsync<string>("SELECT schema_name FROM usuarios WHERE username = 'jefe2'");
+        var antes  = await f.SqlAsync<string>(string.Format(estado, schema));
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await f.VenderAsync(f.Otra, cliente, producto, 2)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await f.VenderAsync(f.Otra, cliente, producto, 1, descuento: 99)).StatusCode);
+
+        Assert.Equal(1, await f.StockAsync(f.Otra, producto));
+        Assert.Equal(antes, await f.SqlAsync<string>(string.Format(estado, schema)));
+    }
+
+    [Fact]
+    public async Task La_factura_manual_conserva_lineas_y_datos_del_cliente()
+    {
+        var cliente = await f.CrearClienteAsync(f.Raiz, "Original");
+        var id = (await f.Raiz.PostAsJsonAsync("api/facturas", new
+        {
+            ClienteId = cliente, FechaEmision = DateTime.Today,
+            Lineas = new[] { new { Descripcion = "Pantalla", Cantidad = 2, PrecioUnitario = 30m } }
+        }).DatosAsync()).GetProperty("id").GetInt32();
+
+        (await f.Raiz.PutAsJsonAsync($"api/clientes/{cliente}",
+            new { Nombre = "Cambiado", Email = $"{Guid.NewGuid():N}@example.com", Activo = true })).EnsureSuccessStatusCode();
+
+        var factura = await f.Raiz.DatosAsync($"api/facturas/{id}");
+        Assert.Equal("Original", factura.GetProperty("clienteNombre").GetString());
+        Assert.Equal("Pantalla", factura.GetProperty("lineas")[0].GetProperty("descripcion").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await f.Raiz.GetAsync($"api/facturas/{id}/pdf")).StatusCode);
+    }
+
+    // ── Reparaciones y compras ────────────────────────────────────
+
+    [Fact]
+    public async Task Reparacion_devuelve_piezas_y_no_modifica_facturas_emitidas()
+    {
+        var cliente  = await f.CrearClienteAsync(f.Raiz);
+        var producto = await f.CrearProductoAsync(f.Raiz, 4);
+        var rep      = await f.Raiz.PostAsJsonAsync("api/reparaciones",
+            new { ClienteId = cliente, Dispositivo = "Móvil", DescripcionFalla = "Pantalla <b>rota</b>" }).DatosAsync();
+        var id       = rep.GetProperty("id").GetInt32();
+
+        var pieza = () => f.Raiz.PostAsJsonAsync($"api/reparaciones/{id}/detalles",
+            new { ProductoId = producto, Descripcion = "Pieza", Cantidad = 3, PrecioUnitario = 10m }).DatosAsync();
+        var detalle = (await pieza()).GetProperty("id").GetInt32();
+        Assert.Equal(1, await f.StockAsync(f.Raiz, producto));
+        (await f.Raiz.DeleteAsync($"api/reparaciones/{id}/detalles/{detalle}")).EnsureSuccessStatusCode();
+        Assert.Equal(4, await f.StockAsync(f.Raiz, producto));
+        await pieza();
+
+        Task<HttpResponseMessage> Estado(string estado, decimal? precio) =>
+            f.Raiz.PatchAsJsonAsync($"api/reparaciones/{id}/estado", new { Estado = estado, PrecioFinal = precio });
+
+        await Estado("reparado", 121m).DatosAsync();
+        Assert.Equal(HttpStatusCode.BadRequest, (await Estado("entregado", 200m)).StatusCode);
+        await Estado("entregado", null).DatosAsync();
+
+        var facturaId = (await f.Raiz.DatosAsync($"api/reparaciones/{id}/factura-id")).GetInt32();
+        Assert.Equal(121m, (await f.Raiz.DatosAsync($"api/facturas/{facturaId}")).Dec("total"));
+        Assert.Equal(100m, await f.SqlAsync<decimal>($"SELECT SUM(subtotal) FROM factura_lineas WHERE factura_id = {facturaId}"));
+
+        // Anulada la factura, sí se puede cambiar el precio y se emite otra
+        (await f.Raiz.PostAsJsonAsync($"api/facturas/{facturaId}/anular", new { MotivoAnulacion = "Precio" })).EnsureSuccessStatusCode();
+        await Estado("entregado", 242m).DatosAsync();
+        Assert.NotEqual(facturaId, (await f.Raiz.DatosAsync($"api/reparaciones/{id}/factura-id")).GetInt32());
+
+        var t = rep.GetProperty("tokenPublico").GetString();
+        foreach (var doc in new[] { "pdf", "etiqueta", "pdf?formato=ticket_80mm" })
+            Assert.Equal(HttpStatusCode.OK, (await f.Anonimo.GetAsync(
+                $"api/reparaciones/{id}/{doc}{(doc.Contains('?') ? '&' : '?')}t={t}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await f.Anonimo.GetAsync($"portal/reparacion/{id}?t={t}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await f.Anonimo.GetAsync($"api/portal/reparacion/{id}?t={t}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await f.Anonimo.GetAsync(
+            $"api/reparaciones/seguimiento?numero={rep.GetProperty("numeroOrden").GetString()}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Al_marcar_reparado_se_factura_sola()
+    {
+        var cliente = await f.CrearClienteAsync(f.Raiz);
+        async Task<int> Nueva(decimal? estimado) => (await f.Raiz.PostAsJsonAsync("api/reparaciones",
+            new { ClienteId = cliente, Dispositivo = "Móvil", DescripcionFalla = "Batería", PrecioEstimado = estimado })
+            .DatosAsync()).GetProperty("id").GetInt32();
+        Task<HttpResponseMessage> Estado(int id, string estado, decimal? precio = null) =>
+            f.Raiz.PatchAsJsonAsync($"api/reparaciones/{id}/estado", new { Estado = estado, PrecioFinal = precio });
+        Task<long> Facturas(int id) => f.SqlAsync<long>($"SELECT COUNT(*) FROM facturas WHERE reparacion_id = {id}");
+
+        // Sin precio final se usa el estimado, y al entregar no se factura otra vez
+        var conEstimado = await Nueva(60.50m);
+        await Estado(conEstimado, "en_reparacion").DatosAsync();
+        Assert.Equal(0, await Facturas(conEstimado));
+        Assert.Equal(60.50m, (await Estado(conEstimado, "reparado").DatosAsync()).Dec("precioFinal"));
+        await Estado(conEstimado, "entregado").DatosAsync();
+        Assert.Equal(1, await Facturas(conEstimado));
+        Assert.Equal(60.50m, await f.SqlAsync<decimal>($"SELECT total FROM facturas WHERE reparacion_id = {conEstimado}"));
+
+        // Sin ningún precio se avisa y el estado no cambia; con 0 (garantía) se cierra sin factura
+        var sinPrecio = await Nueva(null);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Estado(sinPrecio, "reparado")).StatusCode);
+        Assert.Equal("recibido", await f.SqlAsync<string>($"SELECT estado FROM reparaciones WHERE id = {sinPrecio}"));
+        await Estado(sinPrecio, "reparado", 0m).DatosAsync();
+        Assert.Equal(0, await Facturas(sinPrecio));
+    }
+
+    [Fact]
+    public async Task Comprar_suma_stock()
+    {
+        var producto  = await f.CrearProductoAsync(f.Otra, 1);
+        var proveedor = (await f.Otra.PostAsJsonAsync("api/compras/proveedores", new { Nombre = "Mayorista" }).DatosAsync()).GetProperty("id").GetInt32();
+        await f.Otra.PostAsJsonAsync("api/compras", new
+        {
+            ProveedorId = proveedor, Detalles = new[] { new { ProductoId = producto, Cantidad = 9, CostoUnitario = 2.5m } }
+        }).DatosAsync();
+        Assert.Equal(10, await f.StockAsync(f.Otra, producto));
+    }
+
+    // ── Login ─────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Tras_varios_fallos_el_login_se_bloquea()
+    {
+        var codigos = new List<HttpStatusCode>();
+        for (var i = 0; i < 9; i++)
+            codigos.Add((await f.Anonimo.PostAsJsonAsync("api/auth/login", new { Username = "victima", Password = "mal" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, codigos[0]);
+        Assert.Equal(HttpStatusCode.TooManyRequests, codigos[^1]);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("corta")]
+    public void Se_rechazan_claves_jwt_inseguras(string? clave) => Assert.False(ClaveJwt.EsSegura(clave));
+
+    // ── Facturas y usuarios ───────────────────────────────────────
+
+    [Fact]
+    public async Task Un_email_que_no_sale_no_se_da_por_enviado()
+    {
+        var cliente = await f.CrearClienteAsync(f.Raiz);
+        var id      = await CrearFacturaAsync(cliente, DateTime.Today);
+
+        var r = await f.Raiz.PostAsJsonAsync($"api/facturas/{id}/enviar-email", new { Destinatario = "a@example.com" });
+        Assert.False(r.IsSuccessStatusCode); // en las pruebas no hay SMTP configurado
+        Assert.Contains("SMTP no configurado", await r.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task La_factura_manual_exige_una_fecha_del_ejercicio_actual()
+    {
+        var cliente = await f.CrearClienteAsync(f.Raiz);
+        foreach (var fecha in new[] { DateTime.Today.AddDays(1), DateTime.Today.AddYears(-1) })
+            Assert.Equal(HttpStatusCode.BadRequest, (await PostFacturaAsync(cliente, fecha)).StatusCode);
+    }
+
+    [Fact]
+    public async Task El_pdf_de_una_factura_anulada_se_puede_abrir_y_es_distinto()
+    {
+        var id    = await CrearFacturaAsync(await f.CrearClienteAsync(f.Raiz), DateTime.Today);
+        foreach (var formato in new[] { "a4", "ticket_80mm", "ticket_58mm" })
+            (await f.Raiz.GetAsync($"api/facturas/{id}/pdf?formato={formato}")).EnsureSuccessStatusCode();
+        var antes = (await f.Raiz.GetByteArrayAsync($"api/facturas/{id}/pdf?formato=a4")).Length;
+        (await f.Raiz.PostAsJsonAsync($"api/facturas/{id}/anular", new { MotivoAnulacion = "Error" })).EnsureSuccessStatusCode();
+        foreach (var formato in new[] { "a4", "ticket_80mm", "ticket_58mm" })
+            (await f.Raiz.GetAsync($"api/facturas/{id}/pdf?formato={formato}")).EnsureSuccessStatusCode();
+        Assert.NotEqual(antes, (await f.Raiz.GetByteArrayAsync($"api/facturas/{id}/pdf?formato=a4")).Length);
+    }
+
+    [Fact]
+    public async Task El_login_no_distingue_mayusculas_ni_permite_usuarios_repetidos()
+    {
+        (await CrearUsuarioAsync("  Marta.Lopez ")).EnsureSuccessStatusCode();
+        await f.LoginAsync("MARTA.lopez", ApiFixture.AdminPassword);
+        Assert.Equal(HttpStatusCode.Conflict, (await CrearUsuarioAsync("marta.LOPEZ")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("con espacios", "Ana", null)]
+    [InlineData("ab", "Ana", null)]
+    [InlineData("valido1", " ", null)]
+    [InlineData("valido2", "Ana", "no-es-email")]
+    public async Task Los_datos_de_usuario_no_validos_devuelven_un_mensaje(string usuario, string nombre, string? email)
+    {
+        var r = await CrearUsuarioAsync(usuario, nombre, email);
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        var json = System.Text.Json.JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement;
+        Assert.NotEqual("", json.GetProperty("message").GetString());
+    }
+
+    [Fact]
+    public async Task Un_admin_no_puede_desactivarse_ni_quitarse_el_rol()
+    {
+        (await CrearUsuarioAsync("admin.dos", rol: "admin")).EnsureSuccessStatusCode();
+        var api = await f.LoginAsync("admin.dos", ApiFixture.AdminPassword);
+        var id  = await f.SqlAsync<int>("SELECT id FROM usuarios WHERE username = 'admin.dos'");
+
+        Task<HttpResponseMessage> Editar(string rol, bool activo) =>
+            api.PutAsJsonAsync($"api/usuarios/{id}", new { Nombre = "Dos", Rol = rol, Activo = activo });
+        Assert.Equal(HttpStatusCode.BadRequest, (await Editar("empleado", true)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Editar("admin", false)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,         (await Editar("admin", true)).StatusCode);
+    }
+
+    private Task<HttpResponseMessage> CrearUsuarioAsync(string usuario, string nombre = "Ana", string? email = null, string rol = "empleado") =>
+        f.Raiz.PostAsJsonAsync("api/usuarios", new { Username = usuario, Nombre = nombre, Email = email, Password = ApiFixture.AdminPassword, Rol = rol });
+
+    private Task<HttpResponseMessage> PostFacturaAsync(int cliente, DateTime fecha) =>
+        f.Raiz.PostAsJsonAsync("api/facturas", new
+        {
+            ClienteId = cliente, FechaEmision = fecha,
+            Lineas = new[] { new { Descripcion = "Pantalla", Cantidad = 1, PrecioUnitario = 50m } }
+        });
+
+    private async Task<int> CrearFacturaAsync(int cliente, DateTime fecha) =>
+        (await PostFacturaAsync(cliente, fecha).DatosAsync()).GetProperty("id").GetInt32();
+}

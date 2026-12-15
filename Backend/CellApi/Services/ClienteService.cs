@@ -1,4 +1,4 @@
-using AutoMapper;
+using CellApi.Mappings;
 using CellApi.DTOs;
 using CellApi.Models;
 using CellApi.Repositories;

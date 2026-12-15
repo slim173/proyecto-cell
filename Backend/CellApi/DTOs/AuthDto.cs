@@ -5,6 +5,7 @@ namespace CellApi.DTOs;
 public class LoginDto
 {
     [Required(ErrorMessage = "El username es obligatorio")]
+    [MaxLength(50)]
     public string Username { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "La contraseña es obligatoria")]
@@ -36,9 +37,9 @@ public class UsuarioAdminDto
 
 public class CreateUsuarioDto
 {
-    [Required(ErrorMessage = "El username es obligatorio")]
+    [Required(ErrorMessage = "El nombre de usuario es obligatorio.")]
     public string Username { get; set; } = string.Empty;
-    [Required(ErrorMessage = "El nombre es obligatorio")]
+    [Required(ErrorMessage = "El nombre es obligatorio."), MaxLength(100, ErrorMessage = "El nombre es demasiado largo.")]
     public string Nombre { get; set; } = string.Empty;
     [Required(ErrorMessage = "La contraseña es obligatoria")]
     public string Password { get; set; } = string.Empty;
@@ -48,7 +49,7 @@ public class CreateUsuarioDto
 
 public class UpdateUsuarioAdminDto
 {
-    [Required]
+    [Required(ErrorMessage = "El nombre es obligatorio."), MaxLength(100, ErrorMessage = "El nombre es demasiado largo.")]
     public string Nombre { get; set; } = string.Empty;
     public string? Email { get; set; }
     public string Rol { get; set; } = "empleado";
@@ -66,6 +67,7 @@ public class PerfilDto
 
 public class UpdatePerfilDto
 {
+    [Required(ErrorMessage = "El nombre es obligatorio."), MaxLength(100, ErrorMessage = "El nombre es demasiado largo.")]
     public string  Nombre           { get; set; } = string.Empty;
     public string? Email            { get; set; }
     public string? PasswordActual   { get; set; }

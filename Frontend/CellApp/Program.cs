@@ -1,9 +1,13 @@
+using System.Globalization;
 using CellApp.Handlers;
 using CellApp.Services;
 using Microsoft.AspNetCore.DataProtection;
 
 // Fijar directorio de trabajo al del exe (necesario para Windows Service)
 Environment.CurrentDirectory = AppContext.BaseDirectory;
+
+// Importes y fechas en formato español también en los contenedores Linux, que arrancan sin idioma
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICulture = new CultureInfo("es-ES");
 
 Console.WriteLine($"[Startup] PORT={Environment.GetEnvironmentVariable("PORT")} | HTTP_PORTS={Environment.GetEnvironmentVariable("HTTP_PORTS")} | ASPNETCORE_URLS={Environment.GetEnvironmentVariable("ASPNETCORE_URLS")}");
 
@@ -50,6 +54,7 @@ builder.Services.AddScoped<DashboardApiService>();
 builder.Services.AddScoped<NotificacionService>();
 builder.Services.AddScoped<UsuarioApiService>();
 builder.Services.AddScoped<EmpresaApiService>();
+builder.Services.AddScoped<VerifactuApiService>();
 builder.Services.AddScoped<GarantiaApiService>();
 builder.Services.AddScoped<CajaApiService>();
 builder.Services.AddScoped<CitaApiService>();

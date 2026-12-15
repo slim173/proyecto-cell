@@ -1,35 +1,39 @@
-using AutoMapper;
+using CellApi.Mappings;
 using CellApi.DTOs;
 using CellApi.Models;
 using CellApi.Repositories;
+using CellApi.Security;
 
 namespace CellApi.Services;
 
 public class VentaService : IVentaService
 {
-    private readonly IVentaRepository     _ventaRepo;
-    private readonly IClienteRepository   _clienteRepo;
-    private readonly IProductoRepository  _productoRepo;
-    private readonly IFacturaRepository   _facturaRepo;
-    private readonly IEmailService        _emailService;
-    private readonly IPdfService          _pdfService;
-    private readonly IMapper              _mapper;
+    private readonly IVentaRepository         _ventaRepo;
+    private readonly IClienteRepository       _clienteRepo;
+    private readonly IFacturaRepository       _facturaRepo;
+    private readonly IFacturaService          _facturas;
+    private readonly IEmailService            _emailService;
+    private readonly IConfiguracionRepository _config;
+    private readonly EnlacesPublicos          _enlaces;
+    private readonly IMapper                  _mapper;
 
     public VentaService(
         IVentaRepository ventaRepo,
         IClienteRepository clienteRepo,
-        IProductoRepository productoRepo,
         IFacturaRepository facturaRepo,
+        IFacturaService facturas,
         IEmailService emailService,
-        IPdfService pdfService,
+        IConfiguracionRepository config,
+        EnlacesPublicos enlaces,
         IMapper mapper)
     {
         _ventaRepo    = ventaRepo;
         _clienteRepo  = clienteRepo;
-        _productoRepo = productoRepo;
         _facturaRepo  = facturaRepo;
+        _facturas     = facturas;
         _emailService = emailService;
-        _pdfService   = pdfService;
+        _config       = config;
+        _enlaces      = enlaces;
         _mapper       = mapper;
     }
 
@@ -42,51 +46,40 @@ public class VentaService : IVentaService
     public async Task<VentaDto?> GetByIdAsync(int id)
     {
         var venta = await _ventaRepo.GetByIdAsync(id);
-        return venta == null ? null : _mapper.Map<VentaDto>(venta);
+        if (venta == null) return null;
+        var dto = _mapper.Map<VentaDto>(venta);
+        dto.TokenPublico = _enlaces.Crear(EnlacesPublicos.Venta, id);
+        return dto;
     }
 
     public async Task<VentaDto> CreateAsync(CreateVentaDto dto)
     {
-        // 1. Validar cliente
-        var cliente = await _clienteRepo.GetByIdAsync(dto.ClienteId)
+        _ = await _clienteRepo.GetByIdAsync(dto.ClienteId)
             ?? throw new KeyNotFoundException($"Cliente {dto.ClienteId} no encontrado.");
 
-        // 2. Construir detalles y calcular importes
-        const decimal porcentajeIva = 21m;
-        var detalles = new List<VentaDetalle>();
-
-        foreach (var item in dto.Detalles)
+        var porcentajeIva = await _config.GetIvaAsync();
+        var detalles = dto.Detalles.Select(item => new VentaDetalle
         {
-            if (item.ProductoId.HasValue)
-            {
-                var producto = await _productoRepo.GetByIdAsync(item.ProductoId.Value)
-                    ?? throw new KeyNotFoundException($"Producto {item.ProductoId} no encontrado.");
-
-                if (producto.Stock < item.Cantidad)
-                    throw new InvalidOperationException(
-                        $"Stock insuficiente para '{producto.Nombre}'. Disponible: {producto.Stock}, solicitado: {item.Cantidad}.");
-            }
-
-            detalles.Add(new VentaDetalle
-            {
-                ProductoId     = item.ProductoId,
-                Descripcion    = item.Descripcion,
-                Cantidad       = item.Cantidad,
-                PrecioUnitario = item.PrecioUnitario,
-                Subtotal       = Math.Round(item.Cantidad * item.PrecioUnitario, 2)
-            });
-        }
+            ProductoId     = item.ProductoId,
+            Descripcion    = item.Descripcion,
+            Cantidad       = item.Cantidad,
+            PrecioUnitario = item.PrecioUnitario,
+            Subtotal       = Math.Round(item.Cantidad * item.PrecioUnitario, 2)
+        }).ToList();
 
         var subtotalLineas = detalles.Sum(d => d.Subtotal);
-        var descuento      = dto.Descuento > 0 ? dto.Descuento : 0m;
+        var descuento      = Math.Max(dto.Descuento, 0m);
         var descuentoReal  = dto.TipoDescuento == "porcentaje"
             ? Math.Round(subtotalLineas * descuento / 100, 2)
             : Math.Round(descuento, 2);
-        var baseImponible  = Math.Round(subtotalLineas - descuentoReal, 2);
-        var importeIva     = Math.Round(baseImponible * porcentajeIva / 100, 2);
-        var total          = baseImponible + importeIva;
+        if (descuentoReal > subtotalLineas)
+            throw new InvalidOperationException("El descuento no puede ser mayor que el importe de la venta.");
 
-        var venta = new Venta
+        var baseImponible = subtotalLineas - descuentoReal;
+        var importeIva    = Math.Round(baseImponible * porcentajeIva / 100, 2);
+
+        // Venta, stock, factura y caja se guardan en una única transacción
+        var venta = await _ventaRepo.CreateAsync(new Venta
         {
             ClienteId      = dto.ClienteId,
             BaseImponible  = baseImponible,
@@ -97,29 +90,18 @@ public class VentaService : IVentaService
             Estado         = "cobrada",
             MetodoPago     = dto.MetodoPago,
             Observaciones  = dto.Observaciones,
-            Total          = total
-        };
+            Total          = baseImponible + importeIva
+        }, detalles);
 
-        // 3. Persistir (transacción interna en repo: venta + detalles + stock + kardex)
-        var ventaCreada = await _ventaRepo.CreateAsync(venta, detalles);
-
-        // 4. Crear factura + PDF
-        await CrearFacturaParaVentaAsync(ventaCreada, cliente, detalles, baseImponible, porcentajeIva, importeIva, total);
-
-        return _mapper.Map<VentaDto>(ventaCreada);
+        return _mapper.Map<VentaDto>(venta);
     }
 
-    public async Task UpdateEstadoAsync(int id, string estado)
+    public Task UpdateEstadoAsync(int id, string estado) => estado switch
     {
-        var estadosValidos = new[] { "pendiente", "cobrada", "anulada" };
-        if (!estadosValidos.Contains(estado))
-            throw new ArgumentException($"Estado '{estado}' no válido.");
-
-        _ = await _ventaRepo.GetByIdAsync(id)
-            ?? throw new KeyNotFoundException($"Venta {id} no encontrada.");
-
-        await _ventaRepo.UpdateEstadoAsync(id, estado);
-    }
+        "cobrada" => _ventaRepo.MarcarCobradaAsync(id),
+        "anulada" => _ventaRepo.AnularAsync(id),
+        _         => throw new ArgumentException($"No se puede cambiar una venta al estado '{estado}'.")
+    };
 
     public async Task EnviarFacturaAsync(int id)
     {
@@ -129,14 +111,11 @@ public class VentaService : IVentaService
         var factura = await _facturaRepo.GetByVentaIdAsync(id)
             ?? throw new InvalidOperationException($"No existe factura para la venta {id}.");
 
-        byte[]? pdfBytes = null;
-        string? nombrePdf = null;
+        if (string.IsNullOrWhiteSpace(venta.ClienteEmail))
+            throw new InvalidOperationException("El cliente no tiene email registrado.");
 
-        if (factura.PdfPath != null && File.Exists(factura.PdfPath))
-        {
-            pdfBytes  = await File.ReadAllBytesAsync(factura.PdfPath);
-            nombrePdf = Path.GetFileName(factura.PdfPath);
-        }
+        var pdfBytes  = await _facturas.DescargarPdfAsync(factura.Id);
+        var nombrePdf = $"Factura_{factura.NumeroFactura}.pdf";
 
         var asunto = $"Factura {factura.NumeroFactura} - CellShop";
         var cuerpo = $@"
@@ -149,8 +128,8 @@ public class VentaService : IVentaService
             </table>
             <p>Un saludo,<br/>CellShop</p>";
 
-        await _emailService.SendAsync(
-            venta.ClienteEmail!,
+        var error = await _emailService.SendAsync(
+            venta.ClienteEmail,
             asunto,
             cuerpo,
             "factura_venta",
@@ -158,6 +137,7 @@ public class VentaService : IVentaService
             id,
             pdfBytes,
             nombrePdf);
+        if (error != null) throw new InvalidOperationException($"Email no enviado. {error}");
 
         await _ventaRepo.MarcarFacturaEnviadaAsync(id);
     }
@@ -167,65 +147,11 @@ public class VentaService : IVentaService
         var venta = await _ventaRepo.GetByIdAsync(id)
             ?? throw new KeyNotFoundException($"Venta {id} no encontrada.");
 
-        // Verificar que no tenga ya factura
-        var existing = await _facturaRepo.GetByVentaIdAsync(id);
-        if (existing != null)
+        if (venta.Estado == "anulada")
+            throw new InvalidOperationException("No se puede facturar una venta anulada.");
+        if (await _facturaRepo.GetByVentaIdAsync(id) != null)
             throw new InvalidOperationException("Esta venta ya tiene una factura generada.");
 
-        var cliente = await _clienteRepo.GetByIdAsync(venta.ClienteId)
-            ?? throw new KeyNotFoundException("Cliente no encontrado.");
-
-        // Reconstruir líneas desde los detalles ya guardados
-        var detalles = venta.Detalles.Select(d => new VentaDetalle
-        {
-            ProductoId     = d.ProductoId,
-            Descripcion    = d.Descripcion,
-            Cantidad       = d.Cantidad,
-            PrecioUnitario = d.PrecioUnitario,
-            Subtotal       = d.Subtotal
-        }).ToList();
-
-        await CrearFacturaParaVentaAsync(
-            venta, cliente, detalles,
-            venta.BaseImponible, venta.PorcentajeIva, venta.ImporteIva, venta.Total);
-    }
-
-    // ── Helper compartido ─────────────────────────────────────────
-    private async Task CrearFacturaParaVentaAsync(
-        Venta venta, Models.Cliente cliente, List<VentaDetalle> detalles,
-        decimal baseImponible, decimal porcentajeIva, decimal importeIva, decimal total)
-    {
-        var factura = new Factura
-        {
-            VentaId          = venta.Id,
-            ClienteId        = venta.ClienteId,
-            FechaEmision     = DateTime.Today,
-            BaseImponible    = baseImponible,
-            PorcentajeIva    = porcentajeIva,
-            ImporteIva       = importeIva,
-            Total            = total,
-            ClienteNombre    = cliente.Nombre,
-            ClienteApellidos = cliente.Apellidos,
-            ClienteEmail     = cliente.Email,
-            ClienteNif       = cliente.Nif,
-            ClienteDireccion = cliente.Direccion
-        };
-
-        var facturaId = await _facturaRepo.CreateAsync(factura);
-        factura.Id = facturaId;
-
-        var lineas = detalles.Select(d => new FacturaLineaDto
-        {
-            Descripcion    = d.Descripcion,
-            Cantidad       = d.Cantidad,
-            PrecioUnitario = d.PrecioUnitario,
-            Subtotal       = d.Subtotal
-        }).ToList();
-
-        var facturaDto = _mapper.Map<FacturaDto>(factura);
-        facturaDto.Lineas = lineas;
-
-        var pdfPath = await _pdfService.GenerarFacturaPdfAsync(facturaDto);
-        await _facturaRepo.UpdatePdfPathAsync(facturaId, pdfPath);
+        await _facturaRepo.CreateAsync(venta.CrearFactura());
     }
 }

@@ -13,6 +13,11 @@ public class Reparacion
     public string? Marca { get; set; }
     public string? Modelo { get; set; }
     public string? Imei { get; set; }
+    public string? CodigoDesbloqueo { get; set; }
+    /// <summary>Patrón de desbloqueo: secuencia de puntos 1-9 (fila a fila), p. ej. "14789".</summary>
+    public string? PatronDesbloqueo { get; set; }
+    /// <summary>JSON de <see cref="EstadoEntrada"/>.</summary>
+    public string? EstadoEntradaJson { get; set; }
     public string DescripcionFalla { get; set; } = string.Empty;
     public string? ObservacionesTecnico { get; set; }
     public string? Solucion { get; set; }
@@ -33,4 +38,27 @@ public class Reparacion
     public DateTime? FechaModificacion { get; set; }
     public List<ReparacionDetalle> Detalles { get; set; } = new();
     public List<ReparacionImagen> Imagenes { get; set; } = new();
+
+    public List<FacturaLinea> LineasFactura(decimal baseImponible)
+    {
+        if (Detalles.Count > 0)
+            return FacturaLinea.Cuadrar(Detalles.Select(d => new FacturaLinea
+            {
+                Descripcion    = d.Descripcion,
+                Cantidad       = d.Cantidad,
+                PrecioUnitario = d.PrecioUnitario,
+                Subtotal       = d.Subtotal
+            }), baseImponible);
+
+        var trabajo = string.IsNullOrWhiteSpace(Solucion) ? DescripcionFalla : Solucion;
+        return
+        [
+            new FacturaLinea
+            {
+                Descripcion    = $"Reparación {Dispositivo} {Marca} {Modelo} — {trabajo}".Trim(),
+                PrecioUnitario = baseImponible,
+                Subtotal       = baseImponible
+            }
+        ];
+    }
 }

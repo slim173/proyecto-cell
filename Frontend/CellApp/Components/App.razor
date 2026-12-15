@@ -9,10 +9,10 @@
 
     <!-- PWA -->
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#4f6ef7" />
+    <meta name="theme-color" content="#c3cfe0" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="CellShop" />
     <link rel="apple-touch-icon" href="/icons/icon.svg" />
 
@@ -21,7 +21,7 @@
     <!-- Font Awesome 6 -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
     <!-- App CSS -->
-    <link rel="stylesheet" href="css/app.css" />
+    <link rel="stylesheet" href="css/app.css?v=medio1" />
     <HeadOutlet />
 </head>
 
@@ -101,9 +101,9 @@
                         callbacks: { label: ctx => ' ' + ctx.parsed.y.toLocaleString('es-ES', { minimumFractionDigits: 2 }) + ' €' }
                     }},
                     scales: {
-                        y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,.06)' },
-                             ticks: { color: '#64748b', callback: v => v.toLocaleString('es-ES', { notation: 'compact' }) + ' €', font: { size: 11 } }},
-                        x: { grid: { display: false }, ticks: { color: '#64748b', font: { size: 11 } }}
+                        y: { beginAtZero: true, grid: { color: '#d3dbe8' },
+                             ticks: { color: '#39465a', callback: v => v.toLocaleString('es-ES', { notation: 'compact' }) + ' €', font: { size: 11 } }},
+                        x: { grid: { display: false }, ticks: { color: '#39465a', font: { size: 11 } }}
                     }
                 }
             });
@@ -116,13 +116,13 @@
             const palette = ['#94a3b8','#22d3ee','#f59e0b','#6366f1','#10b981','#ef4444','#a78bfa'];
             _charts[id] = new Chart(ctx, {
                 type: 'doughnut',
-                data: { labels, datasets: [{ data, backgroundColor: palette, borderWidth: 2, borderColor: '#13172a' }] },
+                data: { labels, datasets: [{ data, backgroundColor: palette, borderWidth: 2, borderColor: '#ffffff' }] },
                 options: {
                     responsive: true, maintainAspectRatio: false, cutout: '65%',
                     plugins: {
                         legend: {
                             position: 'bottom',
-                            labels: { color: '#94a3b8', font: { size: 11 }, padding: 10, boxWidth: 12 }
+                            labels: { color: '#334155', font: { size: 11 }, padding: 10, boxWidth: 12 }
                         }
                     }
                 }

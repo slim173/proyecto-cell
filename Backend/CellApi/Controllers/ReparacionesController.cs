@@ -1,6 +1,7 @@
 using CellApi.DTOs;
 using CellApi.Models;
 using CellApi.Repositories;
+using CellApi.Security;
 using CellApi.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,6 +20,7 @@ public class ReparacionesController : ControllerBase
     private readonly IPdfService           _pdf;
     private readonly IEmailService         _email;
     private readonly IFacturaRepository    _facturas;
+    private readonly ILogger<ReparacionesController> _log;
 
     public ReparacionesController(
         IReparacionService    service,
@@ -26,7 +28,8 @@ public class ReparacionesController : ControllerBase
         IWebHostEnvironment   env,
         IPdfService           pdf,
         IEmailService         email,
-        IFacturaRepository    facturas)
+        IFacturaRepository    facturas,
+        ILogger<ReparacionesController> log)
     {
         _service  = service;
         _repo     = repo;
@@ -34,6 +37,7 @@ public class ReparacionesController : ControllerBase
         _pdf      = pdf;
         _email    = email;
         _facturas = facturas;
+        _log      = log;
     }
 
     [HttpGet]
@@ -95,6 +99,7 @@ public class ReparacionesController : ControllerBase
             return Ok(ApiResponse<ReparacionDto>.Ok(data, "Estado actualizado correctamente."));
         }
         catch (KeyNotFoundException ex) { return NotFound(ApiResponse<ReparacionDto>.Fail(ex.Message)); }
+        catch (InvalidOperationException ex) { return BadRequest(ApiResponse<ReparacionDto>.Fail(ex.Message)); }
         catch (ArgumentException ex)    { return BadRequest(ApiResponse<ReparacionDto>.Fail(ex.Message)); }
     }
 
@@ -139,6 +144,7 @@ public class ReparacionesController : ControllerBase
     // ── PDF ──────────────────────────────────────────────────────
     [AllowAnonymous]
     [HttpGet("{id:int}/pdf")]
+    [EnlaceFirmado(EnlacesPublicos.Reparacion)]
     public async Task<IActionResult> DescargarPdf(int id, [FromQuery] string? formato = null)
     {
         try
@@ -153,14 +159,14 @@ public class ReparacionesController : ControllerBase
         }
         catch (Exception ex)
         {
-            var msg = $"ERROR PDF reparacion {id}: {ex.GetType().Name}: {ex.Message}";
-            if (ex.InnerException != null) msg += $"\nCausa: {ex.InnerException.Message}";
-            return StatusCode(500, msg);
+            _log.LogError(ex, "Error generando el PDF de la reparación {Id}", id);
+            return StatusCode(500, "No se pudo generar el PDF.");
         }
     }
 
     [AllowAnonymous]
     [HttpGet("{id:int}/etiqueta")]
+    [EnlaceFirmado(EnlacesPublicos.Reparacion)]
     public async Task<IActionResult> DescargarEtiqueta(int id)
     {
         try
@@ -174,7 +180,8 @@ public class ReparacionesController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, $"ERROR etiqueta {id}: {ex.GetType().Name}: {ex.Message}");
+            _log.LogError(ex, "Error generando la etiqueta de la reparación {Id}", id);
+            return StatusCode(500, "No se pudo generar la etiqueta.");
         }
     }
 
@@ -209,11 +216,11 @@ public class ReparacionesController : ControllerBase
             <p>Cualquier consulta, no dude en contactarnos.</p>
             <p>Un saludo.</p>";
 
-        await _email.SendAsync(dest, asunto, cuerpo, "orden_reparacion", "reparacion", id, pdfBytes, nombre);
+        if (await _email.SendAsync(dest, asunto, cuerpo, "orden_reparacion", "reparacion", id, pdfBytes, nombre) is { } error)
+            return StatusCode(502, ApiResponse.Fail($"Email no enviado. {error}"));
         return Ok(ApiResponse.Ok($"Orden de reparación enviada a {dest}"));
     }
 
-    [AllowAnonymous]
     [HttpGet("{id:int}/factura-id")]
     public async Task<ActionResult<ApiResponse<int?>>> GetFacturaId(int id)
     {

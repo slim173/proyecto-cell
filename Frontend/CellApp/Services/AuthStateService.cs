@@ -28,6 +28,12 @@ public class AuthStateService
         OnChange?.Invoke();
     }
 
+    public void CambiarNombre(string nombre)
+    {
+        Nombre = nombre;
+        OnChange?.Invoke();
+    }
+
     public void Clear()
     {
         IsAuthenticated = false;

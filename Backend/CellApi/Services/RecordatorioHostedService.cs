@@ -1,4 +1,6 @@
+using CellApi.Data;
 using CellApi.Repositories;
+using CellApi.Security;
 
 namespace CellApi.Services;
 
@@ -20,7 +22,12 @@ public class RecordatorioHostedService : BackgroundService
         {
             try
             {
-                await ProcesarRecordatorios();
+                foreach (var schema in await EmpresasActivasAsync())
+                {
+                    ContextoPeticion.Schema = schema;
+                    try { await ProcesarRecordatorios(); }
+                    catch (Exception ex) { _log.LogError(ex, "Error en los recordatorios de {Schema}", schema); }
+                }
             }
             catch (Exception ex)
             {
@@ -31,9 +38,17 @@ public class RecordatorioHostedService : BackgroundService
         }
     }
 
+    private async Task<List<string>> EmpresasActivasAsync()
+    {
+        using var scope = _scopes.CreateScope();
+        var empresas = await scope.ServiceProvider.GetRequiredService<IEmpresaTenantRepository>().GetAllAsync();
+        return empresas.Where(e => e.Activa).Select(e => e.SchemaName).ToList();
+    }
+
     private async Task ProcesarRecordatorios()
     {
         using var scope = _scopes.CreateScope();
+        var enlaces = scope.ServiceProvider.GetRequiredService<EnlacesPublicos>();
         var repo    = scope.ServiceProvider.GetRequiredService<IReparacionRepository>();
         var email   = scope.ServiceProvider.GetRequiredService<IEmailService>();
         var wa      = scope.ServiceProvider.GetRequiredService<IWhatsAppService>();
@@ -77,7 +92,7 @@ public class RecordatorioHostedService : BackgroundService
                 var importeWa = rep.Total.HasValue      ? $". Total: {rep.Total:F2}€"
                              : rep.PrecioEstimado.HasValue ? $". Presupuesto: {rep.PrecioEstimado:F2}€"
                              : "";
-                var linkPortal = string.IsNullOrEmpty(urlPublica) ? "" : $"\n🔗 Ver estado: {urlPublica}/portal/reparacion/{rep.Id}";
+                var linkPortal = string.IsNullOrEmpty(urlPublica) ? "" : $"\n🔗 Ver estado: {urlPublica}/portal/reparacion/{rep.Id}?t={enlaces.Crear(EnlacesPublicos.Reparacion, rep.Id)}";
                 var msg = $"Hola {cl.Nombre}, su {rep.Dispositivo} {rep.Marca} está listo para recoger " +
                           $"(Orden: {rep.NumeroOrden}){importeWa}." +
                           $" — {empresa}" +

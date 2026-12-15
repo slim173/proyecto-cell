@@ -1,0 +1,117 @@
+@* Patrón de desbloqueo Android: cuadrícula 3×3.
+   El valor es la secuencia de puntos (1-9, fila a fila), p. ej. "14789".
+   Como en Android, al unir dos puntos se incluye el punto intermedio si aún no se había usado. *@
+
+<div class="patron-desbloqueo d-inline-flex flex-column align-items-center">
+    <svg viewBox="0 0 120 120" width="@Tamano" height="@Tamano"
+         style="background:#f8f9fa;border:1px solid #dee2e6;border-radius:10px;touch-action:manipulation;user-select:none;">
+        @for (var i = 1; i < _puntos.Count; i++)
+        {
+            var (x1, y1) = Coord(_puntos[i - 1]);
+            var (x2, y2) = Coord(_puntos[i]);
+            <line x1="@x1" y1="@y1" x2="@x2" y2="@y2" stroke="#0d6efd" stroke-width="4" stroke-linecap="round" opacity="0.75" />
+        }
+        @for (var p = 1; p <= 9; p++)
+        {
+            var punto = p;
+            var (cx, cy) = Coord(punto);
+            var orden = _puntos.IndexOf(punto);
+            var usado = orden >= 0;
+            var esInicio = orden == 0;
+            <g style="@(ReadOnly ? "" : "cursor:pointer")" @onclick="() => Pulsar(punto)">
+                <circle cx="@cx" cy="@cy" r="16" fill="transparent" />
+                <circle cx="@cx" cy="@cy" r="@(usado ? 9 : 5)"
+                        fill="@(esInicio ? "#198754" : usado ? "#0d6efd" : "#adb5bd")" />
+                @if (usado)
+                {
+                    @* <text> dentro de un bloque C# lo interpreta Razor: se emite como marcado *@
+                    @((MarkupString)$"<text x=\"{cx}\" y=\"{cy + 3}\" text-anchor=\"middle\" font-size=\"9\" font-weight=\"bold\" fill=\"#fff\">{orden + 1}</text>")
+                }
+            </g>
+        }
+    </svg>
+
+    @if (!ReadOnly)
+    {
+        <div class="d-flex gap-1 mt-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm" disabled="@(_puntos.Count == 0)" @onclick="Deshacer">
+                <i class="fas fa-undo me-1"></i>Deshacer
+            </button>
+            <button type="button" class="btn btn-outline-danger btn-sm" disabled="@(_puntos.Count == 0)" @onclick="Borrar">
+                <i class="fas fa-eraser me-1"></i>Borrar
+            </button>
+        </div>
+        <small class="text-muted mt-1">
+            @(_puntos.Count == 0 ? "Pulsa los puntos en orden" : _puntos.Count == 1 ? "Mínimo 2 puntos" : $"{_puntos.Count} puntos · verde = inicio")
+        </small>
+    }
+</div>
+
+@code {
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
+    [Parameter] public int Tamano { get; set; } = 150;
+
+    private List<int> _puntos = new();
+    private string? _ultimoValor;
+
+    protected override void OnParametersSet()
+    {
+        if (Value == _ultimoValor) return;
+        _ultimoValor = Value;
+        _puntos = (Value ?? "")
+            .Where(c => c is >= '1' and <= '9')
+            .Select(c => c - '0')
+            .Distinct()
+            .ToList();
+    }
+
+    private static (int X, int Y) Coord(int punto)
+    {
+        var i = punto - 1;
+        return (20 + (i % 3) * 40, 20 + (i / 3) * 40);
+    }
+
+    private async Task Pulsar(int punto)
+    {
+        if (ReadOnly || _puntos.Contains(punto)) return;
+
+        // Punto intermedio (p. ej. 1→3 pasa por 2) si aún no está usado
+        if (_puntos.Count > 0)
+        {
+            var a = _puntos[^1] - 1;
+            var b = punto - 1;
+            int fa = a / 3, ca = a % 3, fb = b / 3, cb = b % 3;
+            if ((fa + fb) % 2 == 0 && (ca + cb) % 2 == 0)
+            {
+                var medio = ((fa + fb) / 2) * 3 + (ca + cb) / 2 + 1;
+                if (!_puntos.Contains(medio)) _puntos.Add(medio);
+            }
+        }
+
+        _puntos.Add(punto);
+        await Notificar();
+    }
+
+    private async Task Deshacer()
+    {
+        if (_puntos.Count == 0) return;
+        _puntos.RemoveAt(_puntos.Count - 1);
+        await Notificar();
+    }
+
+    private async Task Borrar()
+    {
+        _puntos.Clear();
+        await Notificar();
+    }
+
+    private async Task Notificar()
+    {
+        // Un solo punto no es un patrón válido: se guarda vacío hasta tener 2
+        var valor = _puntos.Count >= 2 ? string.Concat(_puntos) : null;
+        _ultimoValor = valor;
+        await ValueChanged.InvokeAsync(valor);
+    }
+}

@@ -335,7 +335,7 @@ else
     text-align: center;
     font-size: .68rem;
     font-weight: 700;
-    color: #6c757d;
+    color: var(--text-2);
     text-transform: uppercase;
     letter-spacing: .05em;
     padding: 4px 2px;
@@ -356,11 +356,11 @@ else
     min-height: 36px;
 }
 .cita-day:hover { background: rgba(0,0,0,.06); }
-.cita-day-otro  { color: #adb5bd; pointer-events: none; }
-.cita-day-hoy   { background: rgba(13,110,253,.1); color: #0d6efd; font-weight: 700; }
-.cita-day-sel   { border-color: #0d6efd !important; background: rgba(13,110,253,.15); }
+.cita-day-otro  { color: #64748b; pointer-events: none; }
+.cita-day-hoy   { background: #c9d3f8; color: #3730a3; font-weight: 700; }
+.cita-day-sel   { border-color: #4f46e5 !important; background: #c9d3f8; }
 .cita-badge {
-    background: #0d6efd;
+    background: #4f46e5;
     color: #fff;
     font-size: .58rem;
     font-weight: 700;
@@ -371,13 +371,13 @@ else
     text-align: center;
 }
 .cita-card {
-    border: 1px solid #dee2e6;
+    border: 1px solid var(--border);
     border-left: 3px solid #adb5bd;
     border-radius: 8px;
     padding: 10px 12px;
 }
 .cita-card-pendiente  { border-left-color: #ffc107; }
-.cita-card-confirmada { border-left-color: #0d6efd; }
+.cita-card-confirmada { border-left-color: #4f46e5; }
 .cita-card-completada { border-left-color: #198754; }
 .cita-card-cancelada  { border-left-color: #dc3545; opacity: .7; }
 </style>

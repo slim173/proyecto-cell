@@ -1,3 +1,4 @@
+using System.Data;
 using CellApi.Data;
 using CellApi.Models;
 using Dapper;
@@ -12,7 +13,6 @@ public interface ICajaRepository
     Task<int> AbrirSesionAsync(CajaSesion sesion);
     Task CerrarSesionAsync(int id, decimal efectivoCierre, decimal diferencia, string? obs, string? usuario);
     Task<int> AddMovimientoAsync(CajaMovimiento mov);
-    Task ActualizarTotalesAsync(int sesionId);
 }
 
 public class CajaRepository : ICajaRepository
@@ -83,6 +83,53 @@ public class CajaRepository : ICajaRepository
     public async Task<int> AddMovimientoAsync(CajaMovimiento m)
     {
         using var conn = _db.CreateConnection();
+        using var tx   = conn.BeginTransaction();
+        var id = await InsertarMovimientoAsync(conn, tx, m);
+        tx.Commit();
+        return id;
+    }
+
+    /// <summary>Anota el cobro en la caja abierta. Si no hay caja abierta no hace nada.</summary>
+    internal static async Task RegistrarCobroVentaAsync(IDbConnection conn, IDbTransaction tx, Venta v)
+    {
+        if (await SesionAbiertaIdAsync(conn, tx) is not int sesionId) return;
+        await InsertarMovimientoAsync(conn, tx, MovimientoVenta(sesionId, v, "venta", $"Venta {v.NumeroVenta}"));
+    }
+
+    /// <summary>
+    /// Anota la devolución, solo si el cobro llegó a apuntarse en alguna caja:
+    /// si no, la caja quedaría descuadrada por un dinero que nunca constó.
+    /// </summary>
+    internal static async Task RegistrarDevolucionVentaAsync(IDbConnection conn, IDbTransaction tx, Venta v)
+    {
+        var apuntada = await conn.ExecuteScalarAsync<bool>(@"
+            SELECT EXISTS (SELECT 1 FROM caja_movimientos
+                           WHERE referencia_tipo = 'venta' AND referencia_id = @Id AND tipo = 'venta')",
+            new { v.Id }, tx);
+        if (!apuntada || await SesionAbiertaIdAsync(conn, tx) is not int sesionId) return;
+        await InsertarMovimientoAsync(conn, tx,
+            MovimientoVenta(sesionId, v, "devolucion", $"Anulación venta {v.NumeroVenta}"));
+    }
+
+    private static Task<int?> SesionAbiertaIdAsync(IDbConnection conn, IDbTransaction tx) =>
+        conn.ExecuteScalarAsync<int?>(
+            "SELECT id FROM caja_sesiones WHERE estado = 'abierta' ORDER BY fecha_apertura DESC LIMIT 1 FOR UPDATE",
+            transaction: tx);
+
+    private static CajaMovimiento MovimientoVenta(int sesionId, Venta v, string tipo, string concepto) => new()
+    {
+        SesionId       = sesionId,
+        Tipo           = tipo,
+        Concepto       = concepto,
+        Importe        = v.Total,
+        MetodoPago     = v.MetodoPago,
+        ReferenciaTipo = "venta",
+        ReferenciaId   = v.Id,
+        Usuario        = ContextoPeticion.Usuario
+    };
+
+    private static async Task<int> InsertarMovimientoAsync(IDbConnection conn, IDbTransaction tx, CajaMovimiento m)
+    {
         var id = await conn.ExecuteScalarAsync<int>(@"
             INSERT INTO caja_movimientos
                 (sesion_id, tipo, concepto, importe, metodo_pago,
@@ -90,35 +137,25 @@ public class CajaRepository : ICajaRepository
             VALUES
                 (@SesionId, @Tipo, @Concepto, @Importe, @MetodoPago,
                  @ReferenciaTipo, @ReferenciaId, @Usuario)
-            RETURNING id", m);
-        await ActualizarTotalesAsync(m.SesionId);
+            RETURNING id", m, tx);
+        await ActualizarTotalesAsync(conn, tx, m.SesionId);
         return id;
     }
 
-    public async Task ActualizarTotalesAsync(int sesionId)
-    {
-        using var conn = _db.CreateConnection();
-        await conn.ExecuteAsync(@"
-            UPDATE caja_sesiones SET
-                total_efectivo = COALESCE((
-                    SELECT SUM(CASE WHEN tipo IN ('entrada','venta') THEN importe
-                                    WHEN tipo IN ('salida','devolucion') THEN -importe
-                                    ELSE 0 END)
-                    FROM caja_movimientos
-                    WHERE sesion_id = @Id AND (metodo_pago = 'efectivo' OR metodo_pago IS NULL)
-                ), 0),
-                total_tarjeta = COALESCE((
-                    SELECT SUM(importe) FROM caja_movimientos
-                    WHERE sesion_id = @Id AND metodo_pago = 'tarjeta'
-                      AND tipo IN ('entrada','venta')
-                ), 0),
-                total_otros = COALESCE((
-                    SELECT SUM(importe) FROM caja_movimientos
-                    WHERE sesion_id = @Id
-                      AND metodo_pago NOT IN ('efectivo','tarjeta')
-                      AND metodo_pago IS NOT NULL
-                      AND tipo IN ('entrada','venta')
-                ), 0)
-            WHERE id = @Id", new { Id = sesionId });
-    }
+    // Entradas y ventas suman; salidas y devoluciones restan, sea cual sea el método de pago
+    private static Task ActualizarTotalesAsync(IDbConnection conn, IDbTransaction tx, int sesionId) =>
+        conn.ExecuteAsync(@"
+            UPDATE caja_sesiones s SET
+                total_efectivo = t.efectivo,
+                total_tarjeta  = t.tarjeta,
+                total_otros    = t.otros
+            FROM (
+                SELECT COALESCE(SUM(imp) FILTER (WHERE metodo = 'efectivo'), 0)                  AS efectivo,
+                       COALESCE(SUM(imp) FILTER (WHERE metodo = 'tarjeta'), 0)                   AS tarjeta,
+                       COALESCE(SUM(imp) FILTER (WHERE metodo NOT IN ('efectivo','tarjeta')), 0) AS otros
+                FROM (SELECT COALESCE(metodo_pago, 'efectivo') AS metodo,
+                             CASE WHEN tipo IN ('salida','devolucion') THEN -importe ELSE importe END AS imp
+                      FROM caja_movimientos WHERE sesion_id = @Id) m
+            ) t
+            WHERE s.id = @Id", new { Id = sesionId }, tx);
 }

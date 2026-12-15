@@ -5,6 +5,7 @@
 @inject ProductoApiService ProductoSvc
 @inject NavigationManager Nav
 @inject NotificacionService Notif
+@inject EmpresaApiService EmpresaSvc
 
 <PageTitle>Nueva venta — CellShop</PageTitle>
 
@@ -159,7 +160,7 @@
                     <span>@BaseImponible.ToString("N2") €</span>
                 </div>
                 <div class="d-flex justify-content-between mb-2">
-                    <span class="text-muted">IVA (21%)</span>
+                    <span class="text-muted">IVA (@_iva.ToString("0.##")%)</span>
                     <span>@ImporteIva.ToString("N2") €</span>
                 </div>
                 <hr />
@@ -192,13 +193,14 @@
     List<ProductoDto> _productos = new();
     bool _guardando;
     string _error = string.Empty;
+    decimal _iva = 21;
 
     decimal SubtotalLineas => _dto.Detalles.Sum(d => d.Subtotal);
     decimal DescuentoReal  => _dto.TipoDescuento == "porcentaje"
         ? Math.Round(SubtotalLineas * _dto.Descuento / 100, 2)
         : Math.Min(_dto.Descuento, SubtotalLineas);
     decimal BaseImponible  => SubtotalLineas - DescuentoReal;
-    decimal ImporteIva     => Math.Round(BaseImponible * 0.21m, 2);
+    decimal ImporteIva     => Math.Round(BaseImponible * _iva / 100, 2);
     decimal Total          => BaseImponible + ImporteIva;
 
     [SupplyParameterFromQuery] public int? ClienteId { get; set; }
@@ -207,6 +209,7 @@
     {
         _clientes  = await ClienteSvc.GetAllAsync();
         _productos = await ProductoSvc.GetAllAsync();
+        _iva       = (await EmpresaSvc.GetAsync())?.IvaPorcentaje ?? 21;
         if (ClienteId.HasValue) _dto.ClienteId = ClienteId.Value;
         AgregarLinea();
     }

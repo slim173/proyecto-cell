@@ -1,4 +1,5 @@
 using CellApi.DTOs;
+using CellApi.Security;
 using CellApi.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,13 +13,13 @@ public class FacturasController : ControllerBase
 {
     private readonly IFacturaService _service;
     private readonly IEmailService   _email;
-    private readonly IPdfService     _pdf;
+    private readonly ILogger<FacturasController> _log;
 
-    public FacturasController(IFacturaService service, IEmailService email, IPdfService pdf)
+    public FacturasController(IFacturaService service, IEmailService email, ILogger<FacturasController> log)
     {
         _service = service;
         _email   = email;
-        _pdf     = pdf;
+        _log     = log;
     }
 
     [HttpPost]
@@ -33,9 +34,18 @@ public class FacturasController : ControllerBase
         if (dto.Lineas.Any(l => l.Cantidad <= 0 || l.PrecioUnitario <= 0))
             return BadRequest(ApiResponse<CrearFacturaResponseDto>.Fail("Cantidad y precio unitario deben ser mayores que 0."));
 
-        var result = await _service.CreateManualAsync(dto);
-        return Ok(ApiResponse<CrearFacturaResponseDto>.Ok(result,
-            $"Factura {result.NumeroFactura} creada correctamente."));
+        // El número lleva el año actual: la fecha no puede ser de otro ejercicio ni futura
+        if (dto.FechaEmision.Date > DateTime.Today || dto.FechaEmision.Year != DateTime.Today.Year)
+            return BadRequest(ApiResponse<CrearFacturaResponseDto>.Fail(
+                "La fecha de emisión debe ser del año en curso y no puede ser futura."));
+
+        try
+        {
+            var result = await _service.CreateManualAsync(dto);
+            return Ok(ApiResponse<CrearFacturaResponseDto>.Ok(result,
+                $"Factura {result.NumeroFactura} creada correctamente."));
+        }
+        catch (KeyNotFoundException ex) { return NotFound(ApiResponse<CrearFacturaResponseDto>.Fail(ex.Message)); }
     }
 
     [HttpGet]
@@ -55,6 +65,7 @@ public class FacturasController : ControllerBase
 
     [AllowAnonymous]
     [HttpGet("{id:int}/pdf")]
+    [EnlaceFirmado(EnlacesPublicos.Factura)]
     public async Task<IActionResult> DescargarPdf(int id, [FromQuery] string? formato = null)
     {
         try
@@ -71,9 +82,8 @@ public class FacturasController : ControllerBase
         catch (KeyNotFoundException ex) { return NotFound(ApiResponse.Fail(ex.Message)); }
         catch (Exception ex)
         {
-            var msg = $"ERROR PDF factura {id}: {ex.GetType().Name}: {ex.Message}";
-            if (ex.InnerException != null) msg += $"\nCausa: {ex.InnerException.Message}";
-            return StatusCode(500, msg);
+            _log.LogError(ex, "Error generando el PDF de la factura {Id}", id);
+            return StatusCode(500, "No se pudo generar el PDF.");
         }
     }
 
@@ -104,7 +114,8 @@ public class FacturasController : ControllerBase
             <p><strong>Total:</strong> {factura.Total:F2} € (IVA {factura.PorcentajeIva:0}% incluido)</p>
             <p>Quedo a su disposición para cualquier consulta.</p>";
 
-        await _email.SendAsync(dest, asunto, cuerpo, "factura", "factura", id, pdfBytes, nombre);
+        if (await _email.SendAsync(dest, asunto, cuerpo, "factura", "factura", id, pdfBytes, nombre) is { } error)
+            return StatusCode(502, ApiResponse.Fail($"Email no enviado. {error}"));
         return Ok(ApiResponse.Ok($"Factura enviada a {dest}"));
     }
 
@@ -116,6 +127,7 @@ public class FacturasController : ControllerBase
             await _service.AnularAsync(id, dto.MotivoAnulacion);
             return Ok(ApiResponse.Ok("Factura anulada correctamente."));
         }
+        catch (InvalidOperationException ex) { return BadRequest(ApiResponse.Fail(ex.Message)); }
         catch (KeyNotFoundException ex) { return NotFound(ApiResponse.Fail(ex.Message)); }
     }
 }

@@ -1,18 +1,21 @@
-using AutoMapper;
+using CellApi.Mappings;
 using CellApi.DTOs;
 using CellApi.Models;
 using CellApi.Repositories;
+using CellApi.Security;
 
 namespace CellApi.Services;
 
 public class CompraService : ICompraService
 {
     private readonly ICompraRepository _repo;
+    private readonly EnlacesPublicos _enlaces;
     private readonly IMapper _mapper;
 
-    public CompraService(ICompraRepository repo, IMapper mapper)
+    public CompraService(ICompraRepository repo, EnlacesPublicos enlaces, IMapper mapper)
     {
         _repo = repo;
+        _enlaces = enlaces;
         _mapper = mapper;
     }
 
@@ -25,7 +28,10 @@ public class CompraService : ICompraService
     public async Task<CompraDto?> GetByIdAsync(int id)
     {
         var compra = await _repo.GetByIdAsync(id);
-        return compra == null ? null : _mapper.Map<CompraDto>(compra);
+        if (compra == null) return null;
+        var dto = _mapper.Map<CompraDto>(compra);
+        dto.TokenPublico = _enlaces.Crear(EnlacesPublicos.Compra, id);
+        return dto;
     }
 
     public async Task<CompraDto> CreateAsync(CreateCompraDto dto)

@@ -1,0 +1,104 @@
+@* Checklist de entrada, daños previos y accesorios entregados de una reparación.
+   Edita el objeto que recibe (sin copiarlo): pasa una copia si hay que poder cancelar. *@
+
+<div class="row g-3">
+    <!-- Comprobaciones -->
+    <div class="col-lg-7">
+        <label class="form-label fw-semibold mb-1">Comprobaciones a la entrada</label>
+        <div class="d-flex gap-1 mb-2">
+            <button type="button" class="btn btn-outline-success btn-sm" @onclick='() => MarcarTodas("ok")'>Todo funciona</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" @onclick='() => MarcarTodas("nc")'>No se puede comprobar (no enciende)</button>
+            <button type="button" class="btn btn-link btn-sm text-muted" @onclick="LimpiarChecklist">Limpiar</button>
+        </div>
+        <table class="table table-sm align-middle mb-0 small">
+            <tbody>
+                @foreach (var (clave, texto, icono) in EstadoEntrada.Pruebas)
+                {
+                    <tr>
+                        <td><i class="fas @icono fa-fw text-muted me-1"></i>@texto</td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm">
+                                @Opcion(clave, "ok", "Funciona", "success")
+                                @Opcion(clave, "ko", "No funciona", "danger")
+                                @Opcion(clave, "nc", "No comprobable", "secondary")
+                            </div>
+                        </td>
+                    </tr>
+                }
+                <tr>
+                    <td><i class="fas fa-tint fa-fw text-muted me-1"></i>¿Viene mojado?</td>
+                    <td class="text-end">
+                        <div class="btn-group btn-group-sm">
+                            @Opcion(EstadoEntrada.ClaveMojado, "si", "Sí", "danger")
+                            @Opcion(EstadoEntrada.ClaveMojado, "no", "No", "success")
+                            @Opcion(EstadoEntrada.ClaveMojado, "nc", "No se sabe", "secondary")
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Daños y accesorios -->
+    <div class="col-lg-5">
+        <label class="form-label fw-semibold mb-1">Daños que ya trae</label>
+        <div class="d-flex flex-wrap gap-2 mb-2">
+            @foreach (var (clave, texto) in EstadoEntrada.TiposDano)
+            {
+                <button type="button" class="btn btn-sm @(Valor.Danos.Contains(clave) ? "btn-warning" : "btn-outline-secondary")"
+                        @onclick="() => Alternar(Valor.Danos, clave)">
+                    @if (Valor.Danos.Contains(clave)) { <i class="fas fa-check me-1"></i> }@texto
+                </button>
+            }
+        </div>
+        <textarea class="form-control form-control-sm mb-1" rows="2" maxlength="500"
+                  placeholder="Detalle de los daños (dónde, cuánto…)" @bind="Valor.DanosNota"></textarea>
+        <small class="text-muted d-block mb-3"><i class="fas fa-camera me-1"></i>Añade fotos de los daños desde la ficha de la orden.</small>
+
+        <label class="form-label fw-semibold mb-1">Accesorios entregados</label>
+        <div class="d-flex flex-wrap gap-2 mb-2">
+            @foreach (var (clave, texto) in EstadoEntrada.TiposAccesorio)
+            {
+                <button type="button" class="btn btn-sm @(Valor.Accesorios.Contains(clave) ? "btn-primary" : "btn-outline-secondary")"
+                        @onclick="() => Alternar(Valor.Accesorios, clave)">
+                    @if (Valor.Accesorios.Contains(clave)) { <i class="fas fa-check me-1"></i> }@texto
+                </button>
+            }
+        </div>
+        <input class="form-control form-control-sm" maxlength="500"
+               placeholder="Otros accesorios (lápiz, correa…)" @bind="Valor.AccesoriosNota" />
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public EstadoEntrada Valor { get; set; } = new();
+
+    RenderFragment Opcion(string clave, string valor, string texto, string color) => __builder =>
+    {
+        var activo = Valor.Checklist.TryGetValue(clave, out var v) && v == valor;
+        <button type="button" class="btn @(activo ? $"btn-{color}" : $"btn-outline-{color}")"
+                style="min-width:70px" @onclick="() => Marcar(clave, valor)">@texto</button>
+    };
+
+    void Marcar(string clave, string valor)
+    {
+        // Pulsar otra vez la opción marcada la desmarca
+        if (Valor.Checklist.TryGetValue(clave, out var actual) && actual == valor)
+            Valor.Checklist.Remove(clave);
+        else
+            Valor.Checklist[clave] = valor;
+    }
+
+    void MarcarTodas(string valor)
+    {
+        foreach (var (clave, _, _) in EstadoEntrada.Pruebas)
+            Valor.Checklist[clave] = valor;
+    }
+
+    void LimpiarChecklist() => Valor.Checklist.Clear();
+
+    static void Alternar(List<string> lista, string clave)
+    {
+        if (!lista.Remove(clave)) lista.Add(clave);
+    }
+}

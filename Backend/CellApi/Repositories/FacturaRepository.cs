@@ -1,5 +1,7 @@
+using System.Data;
 using CellApi.Data;
 using CellApi.Models;
+using CellApi.Verifactu;
 using Dapper;
 
 namespace CellApi.Repositories;
@@ -10,15 +12,17 @@ public class FacturaRepository : IFacturaRepository
 
     public FacturaRepository(DbConnectionFactory db) => _db = db;
 
+    // Nombre, NIF y dirección salen de la propia factura (copia congelada al emitirla), no del
+    // cliente actual. El email sí es el actual: solo se usa para enviarla.
     private const string SelectBase = @"
-        SELECT f.*,
-               c.nombre    AS cliente_nombre,
-               c.apellidos AS cliente_apellidos,
-               c.email     AS cliente_email,
-               c.nif       AS cliente_nif,
-               c.direccion AS cliente_direccion
+        SELECT f.*, c.email AS cliente_email,
+               vf.estado AS verifactu_estado, vf.descripcion_error AS verifactu_error, vf.nif_emisor AS verifactu_nif
         FROM facturas f
-        JOIN clientes c ON c.id = f.cliente_id";
+        JOIN clientes c ON c.id = f.cliente_id
+        LEFT JOIN LATERAL (
+            SELECT v.estado, v.descripcion_error, v.nif_emisor
+            FROM verifactu_registros v WHERE v.factura_id = f.id
+            ORDER BY v.id DESC LIMIT 1) vf ON true";
 
     public async Task<IEnumerable<Factura>> GetAllAsync()
     {
@@ -29,79 +33,82 @@ public class FacturaRepository : IFacturaRepository
     public async Task<Factura?> GetByIdAsync(int id)
     {
         using var conn = _db.CreateConnection();
-        return await conn.QuerySingleOrDefaultAsync<Factura>(
+        var factura = await conn.QuerySingleOrDefaultAsync<Factura>(
             $"{SelectBase} WHERE f.id = @Id", new { Id = id });
+        if (factura != null)
+            factura.Lineas = (await conn.QueryAsync<FacturaLinea>(
+                "SELECT * FROM factura_lineas WHERE factura_id = @Id ORDER BY id", new { Id = id })).ToList();
+        return factura;
     }
 
     public async Task<Factura?> GetByVentaIdAsync(int ventaId)
     {
         using var conn = _db.CreateConnection();
-        return await conn.QuerySingleOrDefaultAsync<Factura>(
-            $"{SelectBase} WHERE f.venta_id = @VentaId", new { VentaId = ventaId });
+        return await conn.QueryFirstOrDefaultAsync<Factura>(
+            $"{SelectBase} WHERE f.venta_id = @VentaId AND NOT f.anulada ORDER BY f.id DESC", new { VentaId = ventaId });
     }
 
     public async Task<Factura?> GetByReparacionIdAsync(int reparacionId)
     {
         using var conn = _db.CreateConnection();
-        return await conn.QuerySingleOrDefaultAsync<Factura>(
-            $"{SelectBase} WHERE f.reparacion_id = @ReparacionId", new { ReparacionId = reparacionId });
+        return await conn.QueryFirstOrDefaultAsync<Factura>(
+            $"{SelectBase} WHERE f.reparacion_id = @ReparacionId AND NOT f.anulada ORDER BY f.id DESC",
+            new { ReparacionId = reparacionId });
     }
 
     public async Task<int> CreateAsync(Factura f)
     {
         using var conn = _db.CreateConnection();
-        var numero = await conn.ExecuteScalarAsync<string>("SELECT generar_numero_factura()");
-        f.NumeroFactura = numero!;
+        using var tx   = conn.BeginTransaction();
+        await InsertarAsync(conn, tx, f);
+        tx.Commit();
+        return f.Id;
+    }
 
-        const string sql = @"
+    /// <summary>
+    /// Inserta dentro de una transacción ajena. El número se reserva en la misma transacción,
+    /// de modo que un error no deja huecos en la numeración.
+    /// </summary>
+    internal static async Task InsertarAsync(IDbConnection conn, IDbTransaction tx, Factura f)
+    {
+        f.NumeroFactura = (await conn.ExecuteScalarAsync<string>("SELECT generar_numero_factura()", transaction: tx))!;
+
+        var id = await conn.ExecuteScalarAsync<int?>(@"
             INSERT INTO facturas
-                (numero_factura, venta_id, reparacion_id, cliente_id, fecha_emision,
-                 base_imponible, porcentaje_iva, importe_iva, total)
-            VALUES
-                (@NumeroFactura, @VentaId, @ReparacionId, @ClienteId, @FechaEmision,
-                 @BaseImponible, @PorcentajeIva, @ImporteIva, @Total)
-            RETURNING id";
-
-        return await conn.ExecuteScalarAsync<int>(sql, new
+                (numero_factura, venta_id, reparacion_id, cliente_id,
+                 cliente_nombre, cliente_apellidos, cliente_nif, cliente_direccion,
+                 fecha_emision, base_imponible, porcentaje_iva, importe_iva, total)
+            SELECT @NumeroFactura, @VentaId, @ReparacionId, c.id,
+                   c.nombre, c.apellidos, c.nif,
+                   NULLIF(CONCAT_WS(', ', NULLIF(c.direccion, ''), NULLIF(TRIM(CONCAT_WS(' ', c.codigo_postal, c.ciudad)), '')), ''),
+                   @FechaEmision, @BaseImponible, @PorcentajeIva, @ImporteIva, @Total
+            FROM clientes c WHERE c.id = @ClienteId
+            RETURNING id", new
         {
-            f.NumeroFactura,
-            VentaId       = (object?)(f.VentaId.HasValue       ? f.VentaId       : null) ?? DBNull.Value,
-            ReparacionId  = (object?)(f.ReparacionId.HasValue  ? f.ReparacionId  : null) ?? DBNull.Value,
-            f.ClienteId,
-            FechaEmision  = f.FechaEmision.Date,
-            f.BaseImponible,
-            f.PorcentajeIva,
-            f.ImporteIva,
-            f.Total
-        });
-    }
+            f.NumeroFactura, f.VentaId, f.ReparacionId, f.ClienteId,
+            FechaEmision = f.FechaEmision.Date,
+            f.BaseImponible, f.PorcentajeIva, f.ImporteIva, f.Total
+        }, tx);
 
-    public async Task UpdatePdfPathAsync(int id, string pdfPath)
-    {
-        using var conn = _db.CreateConnection();
-        await conn.ExecuteAsync(
-            "UPDATE facturas SET pdf_path = @PdfPath WHERE id = @Id",
-            new { PdfPath = pdfPath, Id = id });
-    }
+        f.Id = id ?? throw new KeyNotFoundException($"Cliente {f.ClienteId} no encontrado.");
 
-    public async Task UpdateTotalesAsync(int id, decimal baseImp, decimal pct, decimal iva, decimal total)
-    {
-        using var conn = _db.CreateConnection();
         await conn.ExecuteAsync(@"
-            UPDATE facturas
-               SET base_imponible  = @BaseImp,
-                   porcentaje_iva  = @Pct,
-                   importe_iva     = @Iva,
-                   total           = @Total
-             WHERE id = @Id AND anulada = false",
-            new { BaseImp = baseImp, Pct = pct, Iva = iva, Total = total, Id = id });
+            INSERT INTO factura_lineas (factura_id, descripcion, cantidad, precio_unitario, subtotal)
+            VALUES (@FacturaId, @Descripcion, @Cantidad, @PrecioUnitario, @Subtotal)",
+            f.Lineas.Select(l => new { FacturaId = f.Id, l.Descripcion, l.Cantidad, l.PrecioUnitario, l.Subtotal }), tx);
+
+        await VerifactuRepository.RegistrarAltaAsync(conn, tx, f.Id);
     }
 
     public async Task AnularAsync(int id, string motivo)
     {
         using var conn = _db.CreateConnection();
-        await conn.ExecuteAsync(
-            "UPDATE facturas SET anulada = true, motivo_anulacion = @Motivo WHERE id = @Id",
-            new { Motivo = motivo, Id = id });
+        using var tx   = conn.BeginTransaction();
+        var filas = await conn.ExecuteAsync(
+            "UPDATE facturas SET anulada = true, motivo_anulacion = @Motivo WHERE id = @Id AND NOT anulada",
+            new { Motivo = motivo, Id = id }, tx);
+        if (filas > 0)
+            await VerifactuRepository.RegistrarAnulacionAsync(conn, tx, id);
+        tx.Commit();
     }
 }

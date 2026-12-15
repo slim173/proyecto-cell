@@ -1,9 +1,9 @@
 @if (!string.IsNullOrEmpty(PdfUrl))
 {
-    <div style="position:fixed;bottom:24px;right:24px;z-index:1070;
-                background:#1e2430;color:#fff;border-radius:10px;
+    <div style="position:fixed;bottom:96px;right:16px;z-index:1070;
+                background: var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:10px;
                 padding:14px 18px;display:flex;align-items:center;gap:12px;
-                box-shadow:0 6px 24px rgba(0,0,0,.4);max-width:340px;">
+                box-shadow:0 6px 24px rgba(15,23,42,.2);max-width:340px;">
         <i class="fas fa-file-pdf text-danger" style="font-size:1.4rem;flex-shrink:0;"></i>
         <div style="flex:1;min-width:0;">
             <div style="font-size:.85rem;font-weight:600;
@@ -20,7 +20,7 @@
             <i class="fas fa-external-link-alt me-1"></i>Abrir
         </a>
         <button class="btn btn-sm flex-shrink-0"
-                style="background:rgba(255,255,255,.1);color:#fff;border:none;"
+                style="background:var(--surface-3);color:var(--text-2);border:none;"
                 @onclick="Cerrar" title="Cerrar">
             <i class="fas fa-times"></i>
         </button>

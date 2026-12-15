@@ -15,8 +15,8 @@
     padding: 48px 24px 36px;
     text-align: center;
     margin-bottom: 28px;
-    background: linear-gradient(135deg, #0c1120 0%, #161d35 55%, #1a1433 100%);
-    border: 1px solid rgba(255,255,255,.06);
+    background: linear-gradient(135deg, #b9c3ee 0%, #e3e8f2 55%, #cfc2ec 100%);
+    border: 1px solid #a9b7cc;
 }
 
 .pr-hero-orb {
@@ -38,7 +38,7 @@
     color: #fff;
     font-size: 2.1rem; font-weight: 900;
     display: flex; align-items: center; justify-content: center;
-    border: 4px solid rgba(255,255,255,.12);
+    border: 4px solid #fff;
     box-shadow: 0 0 0 8px rgba(99,102,241,.12), 0 12px 40px rgba(99,102,241,.5);
     letter-spacing: -1px;
 }
@@ -53,42 +53,42 @@
 @@keyframes pr-spin { to { transform: rotate(360deg); } }
 
 .pr-name {
-    font-size: 1.55rem; font-weight: 800; color: #fff;
+    font-size: 1.55rem; font-weight: 800; color: var(--text);
     letter-spacing: -0.03em; margin-bottom: 4px;
     position: relative; z-index: 1;
 }
 
 .pr-username {
-    font-size: 0.88rem; color: rgba(255,255,255,.38);
+    font-size: 0.88rem; color: var(--text-muted);
     margin-bottom: 14px; position: relative; z-index: 1;
 }
 
 .pr-role {
     display: inline-flex; align-items: center; gap: 7px;
     padding: 5px 16px;
-    background: rgba(99,102,241,.18);
+    background: #c9d3f8;
     border: 1px solid rgba(99,102,241,.35);
-    color: #c7d2fe;
+    color: #3730a3;
     border-radius: 20px;
     font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em;
     position: relative; z-index: 1;
 }
 
-.pr-role.admin { background:rgba(239,68,68,.15); border-color:rgba(239,68,68,.3); color:#fca5a5; }
+.pr-role.admin { background:rgba(239,68,68,.15); border-color:rgba(239,68,68,.3); color:#991b1b; }
 
 /* Strip de info */
 .pr-strip {
     display: flex; justify-content: center;
     margin-top: 28px; padding-top: 22px;
-    border-top: 1px solid rgba(255,255,255,.07);
+    border-top: 1px solid #b3c0d3;
     position: relative; z-index: 1;
     gap: 0;
 }
 
-.pr-stat { padding: 0 28px; text-align: center; border-right: 1px solid rgba(255,255,255,.07); }
+.pr-stat { padding: 0 28px; text-align: center; border-right: 1px solid #b3c0d3; }
 .pr-stat:last-child { border-right: none; }
-.pr-stat-val { font-size: 1.15rem; font-weight: 800; color: #e2e8f0; line-height: 1.1; }
-.pr-stat-label { font-size: 0.67rem; color: rgba(255,255,255,.3); margin-top: 3px; letter-spacing: 0.05em; text-transform: uppercase; }
+.pr-stat-val { font-size: 1.15rem; font-weight: 800; color: var(--text); line-height: 1.1; }
+.pr-stat-label { font-size: 0.67rem; color: var(--text-muted); margin-top: 3px; letter-spacing: 0.05em; text-transform: uppercase; }
 
 /* ── Section card headers ──────────────────────────────────── */
 .pr-ch {
@@ -105,8 +105,8 @@
 }
 
 .pr-ch-icon.indigo { background: rgba(99,102,241,.1); color: #6366f1; }
-.pr-ch-icon.green  { background: rgba(16,185,129,.1);  color: #10b981; }
-.pr-ch-icon.amber  { background: rgba(245,158,11,.1);  color: #f59e0b; }
+.pr-ch-icon.green  { background: rgba(16,185,129,.1);  color: #065f46; }
+.pr-ch-icon.amber  { background: rgba(245,158,11,.1);  color: #8a3c0c; }
 
 .pr-ch-title { font-weight: 700; font-size: 0.9rem; color: var(--text); line-height: 1.1; }
 .pr-ch-sub   { font-size: 0.73rem; color: var(--text-muted); }
@@ -156,18 +156,21 @@
         <div class="pr-strip">
             <div class="pr-stat">
                 <div class="pr-stat-val">
-                    @if (!string.IsNullOrWhiteSpace(_dto.Email)) { <i class="fas fa-check" style="color:#34d399;font-size:.9rem;"></i> } else { <span style="color:rgba(255,255,255,.3);">—</span> }
+                    @if (!string.IsNullOrWhiteSpace(_dto.Email)) { <i class="fas fa-check" style="color:#065f46;font-size:.9rem;"></i> } else { <span style="color:var(--text-muted);">—</span> }
                 </div>
                 <div class="pr-stat-label">Email</div>
             </div>
+            @if (AuthState.IsAdmin)
+            {
             <div class="pr-stat">
                 <div class="pr-stat-val">
-                    @if (_tieneSmtpPassword) { <i class="fas fa-check" style="color:#34d399;font-size:.9rem;"></i> } else { <span style="color:rgba(255,255,255,.3);">—</span> }
+                    @if (_tieneSmtpPassword) { <i class="fas fa-check" style="color:#065f46;font-size:.9rem;"></i> } else { <span style="color:var(--text-muted);">—</span> }
                 </div>
                 <div class="pr-stat-label">SMTP</div>
             </div>
+            }
             <div class="pr-stat">
-                <div class="pr-stat-val" style="color:#a5b4fc;">@DateTime.Now.ToString("dd/MM/yy")</div>
+                <div class="pr-stat-val" style="color:#3730a3;">@DateTime.Now.ToString("dd/MM/yy")</div>
                 <div class="pr-stat-label">Sesión activa</div>
             </div>
         </div>
@@ -238,7 +241,9 @@
         <!-- Columna derecha -->
         <div class="col-xl-5 col-lg-6">
 
-            <!-- SMTP -->
+            @* El correo de la empresa solo lo puede cambiar un administrador *@
+            @if (AuthState.IsAdmin)
+            {
             <div class="card shadow-sm mb-4">
                 <div class="pr-ch">
                     <div class="pr-ch-icon green"><i class="fas fa-envelope"></i></div>
@@ -291,6 +296,8 @@
                 </div>
             </div>
 
+            }
+
             <!-- Accesos rápidos -->
             <div class="card shadow-sm">
                 <div class="pr-ch">
@@ -325,7 +332,7 @@
                         </a>
                     }
                     <a href="/cliente" target="_blank" class="pr-link">
-                        <div class="pr-link-icon" style="background:rgba(16,185,129,.08);color:#10b981;">
+                        <div class="pr-link-icon" style="background:rgba(16,185,129,.08);color:#065f46;">
                             <i class="fas fa-mobile-alt"></i>
                         </div>
                         <div class="flex-grow-1">
@@ -335,7 +342,7 @@
                         <i class="fas fa-external-link-alt text-muted" style="font-size:.7rem;"></i>
                     </a>
                     <a href="/inventario/alertas" class="pr-link">
-                        <div class="pr-link-icon" style="background:rgba(245,158,11,.08);color:#f59e0b;">
+                        <div class="pr-link-icon" style="background:rgba(245,158,11,.08);color:#8a3c0c;">
                             <i class="fas fa-exclamation-triangle"></i>
                         </div>
                         <div class="flex-grow-1">
@@ -407,6 +414,7 @@
             var (ok, msg) = await Svc.UpdatePerfilAsync(_dto);
             if (ok)
             {
+                AuthState.CambiarNombre(_dto.Nombre.Trim());
                 Notif.Success("Datos de cuenta actualizados.");
                 _dto.PasswordActual = null;
                 _dto.PasswordNueva  = null;

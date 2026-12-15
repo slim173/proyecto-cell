@@ -1,0 +1,292 @@
+@page "/verifactu"
+@rendermode InteractiveServer
+@inject VerifactuApiService Svc
+@inject AuthStateService AuthState
+@inject NavigationManager Nav
+@inject NotificacionService Notif
+
+<PageTitle>VeriFactu — CellShop</PageTitle>
+
+<div class="page-header d-flex justify-content-between align-items-center">
+    <h4><i class="fas fa-shield-alt me-2 text-primary"></i>VeriFactu — envío de facturas a la AEAT</h4>
+    <button class="btn btn-outline-secondary btn-sm" @onclick="Cargar" disabled="@_cargando">
+        <i class="fas fa-sync-alt me-1"></i>Actualizar
+    </button>
+</div>
+
+@if (_estado == null)
+{
+    <LoadingSpinner />
+}
+else
+{
+    <div class="row g-3">
+        <!-- Estado -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header fw-semibold"><i class="fas fa-toggle-on me-2 text-primary"></i>Activación</div>
+                <div class="card-body">
+                    @if (!_estado.NifValido)
+                    {
+                        <div class="alert alert-warning py-2 small">
+                            <i class="fas fa-exclamation-triangle me-1"></i>
+                            El NIF/CIF de la empresa (<strong>@(string.IsNullOrEmpty(_estado.Nif) ? "vacío" : _estado.Nif)</strong>) no es válido.
+                            Corrígelo en <a href="/empresa">Empresa</a> antes de activar VeriFactu.
+                        </div>
+                    }
+
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" id="vfActivo" @bind="_config.Activo" disabled="@(!_estado.NifValido && !_config.Activo)" />
+                        <label class="form-check-label fw-semibold" for="vfActivo">Registrar y enviar las facturas a la AEAT</label>
+                    </div>
+
+                    <label class="form-label fw-semibold">Entorno</label>
+                    <select class="form-select mb-2" @bind="_config.Entorno">
+                        <option value="pruebas">Pruebas (preproducción AEAT, sin validez fiscal)</option>
+                        <option value="produccion">Producción (envío real a Hacienda)</option>
+                    </select>
+                    <small class="text-muted d-block mb-3">
+                        Para probar, usa una empresa de prueba: la cadena de registros de pruebas no debe
+                        mezclarse con la de producción.
+                    </small>
+
+                    @if (_estado.Activo && !_config.Activo)
+                    {
+                        <div class="alert alert-danger py-2 small">
+                            Una vez usado VeriFactu, las facturas deben seguir enviándose a la AEAT.
+                            Desactívalo solo si estás haciendo pruebas.
+                        </div>
+                    }
+
+                    <button class="btn btn-primary" @onclick="GuardarConfig" disabled="@_guardando">
+                        <i class="fas fa-save me-1"></i>Guardar
+                    </button>
+
+                    <hr />
+                    <ul class="small text-muted mb-0 ps-3">
+                        <li>Cada factura nueva genera un registro con huella SHA-256 encadenada a la anterior.</li>
+                        <li>La factura lleva el <strong>QR tributario</strong> y la leyenda <strong>VERI*FACTU</strong>.</li>
+                        <li>Las anulaciones generan un registro de anulación.</li>
+                        <li>Los registros se envían solos cada minuto (la AEAT exige esperar entre envíos).</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Certificado -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header fw-semibold"><i class="fas fa-certificate me-2 text-primary"></i>Certificado digital</div>
+                <div class="card-body">
+                    @if (_estado.TieneCertificado)
+                    {
+                        <div class="alert alert-success py-2 small d-flex justify-content-between align-items-center">
+                            <span><i class="fas fa-check-circle me-1"></i>@_estado.CertificadoInfo</span>
+                            <button class="btn btn-outline-danger btn-sm" @onclick="EliminarCertificado" disabled="@_subiendo">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-secondary py-2 small">
+                            Sin certificado: las facturas se registran pero quedan <strong>pendientes de envío</strong>.
+                        </div>
+                    }
+
+                    <label class="form-label fw-semibold">Archivo .pfx / .p12 (con clave privada)</label>
+                    <InputFile OnChange="OnCertSeleccionado" accept=".pfx,.p12" class="form-control mb-2" />
+                    <label class="form-label fw-semibold">Contraseña del certificado</label>
+                    <input type="password" class="form-control mb-2" @bind="_certPassword" autocomplete="new-password" />
+                    <button class="btn btn-primary" @onclick="SubirCertificado" disabled="@(_certArchivo == null || _subiendo)">
+                        @if (_subiendo) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                        <i class="fas fa-upload me-1"></i>Guardar certificado
+                    </button>
+                    <small class="text-muted d-block mt-2">
+                        Certificado de la empresa (persona física o representante de la sociedad), o de un
+                        apoderado / colaborador social autorizado en la AEAT.
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Resumen -->
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-list me-2 text-primary"></i>Registros de facturación</span>
+                    <button class="btn btn-success btn-sm" @onclick="EnviarAhora" disabled="@(_enviando || _estado.Pendientes == 0)">
+                        @if (_enviando) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                        <i class="fas fa-paper-plane me-1"></i>Enviar pendientes ahora
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        @Filtro("", "Todos", "dark", null)
+                        @Filtro("pendiente", "Pendientes", "secondary", _estado.Pendientes)
+                        @Filtro("correcto", "Aceptados", "success", _estado.Correctos)
+                        @Filtro("aceptado_errores", "Con avisos", "warning", _estado.AceptadosErrores)
+                        @Filtro("incorrecto", "Rechazados", "danger", _estado.Incorrectos)
+                    </div>
+
+                    @if (_estado.Pendientes > 0 && !string.IsNullOrEmpty(_estado.UltimoErrorEnvio))
+                    {
+                        <div class="alert alert-warning py-2 small">
+                            <i class="fas fa-exclamation-circle me-1"></i>Último error de envío: @_estado.UltimoErrorEnvio
+                        </div>
+                    }
+
+                    @if (_registros.Count == 0)
+                    {
+                        <p class="text-muted mb-0">No hay registros.</p>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover align-middle small mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Factura</th><th>Tipo</th><th>Fecha</th><th class="text-end">Importe</th>
+                                        <th>Estado</th><th>Huella</th><th>Envío</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var r in _registros)
+                                    {
+                                        <tr>
+                                            <td class="fw-semibold">@r.NumSerieFactura</td>
+                                            <td>
+                                                @if (r.Tipo == "anulacion") { <span class="badge bg-danger">Anulación</span> }
+                                                else { <span class="badge bg-light text-dark border">Alta @r.TipoFactura</span> }
+                                            </td>
+                                            <td>@r.FechaExpedicion.ToString("dd/MM/yyyy")</td>
+                                            <td class="text-end">@(r.ImporteTotal?.ToString("N2") ?? "—")</td>
+                                            <td>
+                                                <span class="badge bg-@EstadoColor(r.Estado)">@EstadoTexto(r.Estado)</span>
+                                                @if (!string.IsNullOrEmpty(r.DescripcionError))
+                                                {
+                                                    <div class="text-danger" style="max-width:320px">
+                                                        @(r.CodigoError != null ? $"[{r.CodigoError}] " : "")@r.DescripcionError
+                                                    </div>
+                                                }
+                                            </td>
+                                            <td><code title="@r.Huella">@r.Huella[..12]…</code></td>
+                                            <td>
+                                                @if (r.FechaEnvio.HasValue) { <span>@r.FechaEnvio.Value.ToLocalTime().ToString("dd/MM HH:mm")</span> }
+                                                @if (!string.IsNullOrEmpty(r.Csv)) { <div class="text-muted">CSV @r.Csv</div> }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    VerifactuEstadoDto? _estado;
+    VerifactuConfigDto _config = new();
+    List<VerifactuRegistroDto> _registros = new();
+    string _filtro = "";
+    bool _cargando, _guardando, _subiendo, _enviando;
+
+    IBrowserFile? _certArchivo;
+    string _certPassword = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthState.IsAdmin) { Nav.NavigateTo("/"); return; }
+        await Cargar();
+    }
+
+    async Task Cargar()
+    {
+        _cargando = true;
+        var (ok, msg, data) = await Svc.GetEstadoAsync();
+        if (!ok || data == null) { Notif.Error(msg); _cargando = false; return; }
+        _estado = data;
+        _config = new VerifactuConfigDto { Activo = data.Activo, Entorno = data.Entorno };
+        await CargarRegistros();
+        _cargando = false;
+    }
+
+    async Task CargarRegistros()
+    {
+        var (_, _, regs) = await Svc.GetRegistrosAsync(_filtro);
+        _registros = regs ?? new();
+    }
+
+    async Task CambiarFiltro(string filtro)
+    {
+        _filtro = filtro;
+        await CargarRegistros();
+    }
+
+    RenderFragment Filtro(string valor, string texto, string color, int? cuenta) => __builder =>
+    {
+        <button class="btn btn-sm @(_filtro == valor ? $"btn-{color}" : $"btn-outline-{color}")" @onclick="() => CambiarFiltro(valor)">
+            @texto @if (cuenta.HasValue) { <span class="badge bg-light text-dark ms-1">@cuenta</span> }
+        </button>
+    };
+
+    async Task GuardarConfig()
+    {
+        if (_config.Activo && _config.Entorno == "produccion" && !(_estado!.Activo && _estado.Entorno == "produccion"))
+            Notif.Warning("Atención: a partir de ahora las facturas se envían de verdad a Hacienda.");
+        _guardando = true;
+        var (ok, msg, _) = await Svc.GuardarConfigAsync(_config);
+        _guardando = false;
+        if (ok) { Notif.Success(msg); await Cargar(); } else Notif.Error(msg);
+    }
+
+    void OnCertSeleccionado(InputFileChangeEventArgs e) => _certArchivo = e.File;
+
+    async Task SubirCertificado()
+    {
+        if (_certArchivo == null) return;
+        if (_certArchivo.Size > 1_048_576) { Notif.Error("El archivo es demasiado grande."); return; }
+        _subiendo = true;
+        try
+        {
+            await using var stream = _certArchivo.OpenReadStream(1_048_576);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            ms.Position = 0;
+            var (ok, msg, _) = await Svc.SubirCertificadoAsync(ms, _certArchivo.Name, _certPassword);
+            if (ok) { Notif.Success(msg); _certPassword = ""; _certArchivo = null; await Cargar(); }
+            else Notif.Error(msg);
+        }
+        finally { _subiendo = false; }
+    }
+
+    async Task EliminarCertificado()
+    {
+        _subiendo = true;
+        var (ok, msg, _) = await Svc.EliminarCertificadoAsync();
+        _subiendo = false;
+        if (ok) { Notif.Success(msg); await Cargar(); } else Notif.Error(msg);
+    }
+
+    async Task EnviarAhora()
+    {
+        _enviando = true;
+        var (ok, msg, _) = await Svc.EnviarAhoraAsync();
+        _enviando = false;
+        if (ok) Notif.Info(msg); else Notif.Error(msg);
+        await Cargar();
+    }
+
+    static string EstadoColor(string e) => e switch
+    {
+        "correcto" => "success", "aceptado_errores" => "warning text-dark", "incorrecto" => "danger", _ => "secondary"
+    };
+
+    static string EstadoTexto(string e) => e switch
+    {
+        "correcto" => "Aceptado", "aceptado_errores" => "Aceptado con avisos", "incorrecto" => "Rechazado", _ => "Pendiente"
+    };
+}

@@ -22,6 +22,54 @@ public static class DbMigrator
         // 3. Seed y sincronización para la empresa raíz
         await SeedEmpresaConfigAsync(conn, logger);
         await SyncEnvVarsAsync(conn, logger);
+
+        // 4. Las mismas migraciones en el schema de cada una de las demás empresas
+        var schemas = await conn.QueryAsync<string>(
+            "SELECT schema_name FROM public.empresas_tenant WHERE schema_name <> 'public'");
+        foreach (var schema in schemas)
+        {
+            try
+            {
+                using var connTenant = db.CreateConnectionForSchema(schema);
+                await RunTenantTablesAsync(connTenant, logger);
+            }
+            catch (Exception ex) { logger?.LogError(ex, "[Tenant] No se pudo migrar el schema {Schema}", schema); }
+        }
+
+        await CrearAdminInicialAsync(conn, logger);
+    }
+
+    /// <summary>
+    /// En una instalación nueva (sin usuarios) crea el usuario "admin". La contraseña sale de la variable
+    /// ADMIN_PASSWORD o se genera al azar: nunca hay una contraseña común a todas las instalaciones.
+    /// </summary>
+    private static async Task CrearAdminInicialAsync(IDbConnection conn, ILogger? logger)
+    {
+        if (await conn.ExecuteScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM public.usuarios)")) return;
+
+        var configurada = Environment.GetEnvironmentVariable("ADMIN_PASSWORD");
+        var password    = string.IsNullOrWhiteSpace(configurada)
+            ? Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(6)).ToLowerInvariant()
+            : configurada;
+
+        await conn.ExecuteAsync(@"
+            INSERT INTO public.usuarios (nombre, username, password_hash, rol, activo, empresa_id, schema_name)
+            VALUES ('Administrador', 'admin', @Hash, 'admin', true,
+                    (SELECT id FROM public.empresas_tenant WHERE schema_name = 'public'), 'public')",
+            new { Hash = BCrypt.Net.BCrypt.HashPassword(password, 12) });
+
+        if (!string.IsNullOrWhiteSpace(configurada)) return;
+
+        if (OperatingSystem.IsWindows())
+        {
+            // Como servicio de Windows no hay consola visible: se deja en un archivo junto al ejecutable
+            var ruta = Path.Combine(AppContext.BaseDirectory, "CREDENCIALES-INICIALES.txt");
+            await File.WriteAllTextAsync(ruta,
+                $"Usuario: admin\r\nContraseña: {password}\r\n\r\nCámbiala en Perfil y borra este archivo.\r\n");
+            logger?.LogWarning("Usuario inicial creado. Credenciales en {Ruta}", ruta);
+        }
+        else
+            logger?.LogWarning("Usuario inicial creado: admin / {Password} — cámbiala en cuanto entres", password);
     }
 
     // ════════════════════════════════════════════════════════════════
@@ -42,6 +90,21 @@ public static class DbMigrator
                     CONSTRAINT uq_empresas_tenant_schema UNIQUE (schema_name)
                 )"),
 
+            ("usuarios_table", @"
+                CREATE TABLE IF NOT EXISTS public.usuarios (
+                    id             INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    nombre         VARCHAR(100) NOT NULL,
+                    username       VARCHAR(50)  NOT NULL UNIQUE,
+                    password_hash  VARCHAR(255) NOT NULL,
+                    activo         BOOLEAN      NOT NULL DEFAULT true,
+                    fecha_creacion TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+                )"),
+
+            ("col_usuarios_email", "ALTER TABLE public.usuarios ADD COLUMN IF NOT EXISTS email VARCHAR(150)"),
+
+            ("col_usuarios_rol",
+                "ALTER TABLE public.usuarios ADD COLUMN IF NOT EXISTS rol VARCHAR(20) NOT NULL DEFAULT 'empleado'"),
+
             ("col_usuarios_empresa_id",
                 "ALTER TABLE public.usuarios ADD COLUMN IF NOT EXISTS empresa_id  INTEGER"),
 
@@ -57,7 +120,7 @@ public static class DbMigrator
                 UPDATE public.usuarios
                 SET empresa_id  = (SELECT id FROM public.empresas_tenant WHERE schema_name = 'public' LIMIT 1),
                     schema_name = 'public'
-                WHERE empresa_id IS NULL"),
+                WHERE empresa_id IS NULL AND COALESCE(schema_name, 'public') = 'public'"),
         };
 
         foreach (var (name, sql) in steps)
@@ -71,7 +134,7 @@ public static class DbMigrator
     // Tablas de negocio — se ejecuta en CUALQUIER schema de tenant.
     // La conexión debe tener ya el search_path correcto.
     // ════════════════════════════════════════════════════════════════
-    public static async Task RunTenantTablesAsync(IDbConnection conn, ILogger? logger)
+    public static async Task RunTenantTablesAsync(IDbConnection conn, ILogger? logger, bool abortarSiFalla = false)
     {
         var steps = new (string name, string sql)[]
         {
@@ -217,6 +280,9 @@ public static class DbMigrator
                     marca                  VARCHAR(100),
                     modelo                 VARCHAR(100),
                     imei                   VARCHAR(20),
+                    codigo_desbloqueo      VARCHAR(50),
+                    patron_desbloqueo      VARCHAR(9),
+                    estado_entrada_json    JSONB,
                     descripcion_falla      TEXT          NOT NULL,
                     observaciones_tecnico  TEXT,
                     solucion               TEXT,
@@ -472,25 +538,125 @@ public static class DbMigrator
                     CONSTRAINT chk_citas_estado CHECK (estado IN ('pendiente','confirmada','completada','cancelada'))
                 )"),
 
-            // ── Vistas ────────────────────────────────────────────
-            ("view_reparaciones", @"
-                CREATE OR REPLACE VIEW v_reparaciones AS
-                SELECT r.*, c.nombre AS cliente_nombre, c.apellidos AS cliente_apellidos,
-                       c.email AS cliente_email, c.telefono AS cliente_telefono
-                FROM reparaciones r JOIN clientes c ON c.id = r.cliente_id"),
+            // ── Actualización de bases de datos anteriores ────────
+            ("ventas_descuento", @"
+                ALTER TABLE ventas ADD COLUMN IF NOT EXISTS descuento      NUMERIC(10,2) NOT NULL DEFAULT 0;
+                ALTER TABLE ventas ADD COLUMN IF NOT EXISTS tipo_descuento VARCHAR(20)   NOT NULL DEFAULT 'importe'"),
 
-            ("view_ventas", @"
-                CREATE OR REPLACE VIEW v_ventas AS
-                SELECT v.*, c.nombre AS cliente_nombre, c.apellidos AS cliente_apellidos,
-                       c.email AS cliente_email, c.nif AS cliente_nif, f.numero_factura
-                FROM ventas v JOIN clientes c ON c.id = v.cliente_id
-                LEFT JOIN facturas f ON f.venta_id = v.id"),
+            ("reparaciones_columnas", @"
+                ALTER TABLE reparaciones ADD COLUMN IF NOT EXISTS solucion             TEXT;
+                ALTER TABLE reparaciones ADD COLUMN IF NOT EXISTS recordatorio_enviado BOOLEAN NOT NULL DEFAULT false"),
+
+            // Contraseña/PIN de pantalla y patrón de desbloqueo del equipo
+            ("reparaciones_desbloqueo", @"
+                ALTER TABLE reparaciones ADD COLUMN IF NOT EXISTS codigo_desbloqueo VARCHAR(50);
+                ALTER TABLE reparaciones ADD COLUMN IF NOT EXISTS patron_desbloqueo VARCHAR(9)"),
+
+            // Checklist de entrada, daños previos y accesorios entregados (JSON)
+            ("reparaciones_estado_entrada", @"
+                ALTER TABLE reparaciones ADD COLUMN IF NOT EXISTS estado_entrada_json JSONB"),
+
+            ("facturas_origen_manual", @"
+                ALTER TABLE facturas DROP CONSTRAINT IF EXISTS chk_facturas_origen;
+                ALTER TABLE facturas ADD  CONSTRAINT chk_facturas_origen CHECK (venta_id IS NULL OR reparacion_id IS NULL)"),
+
+            // Copia de los datos fiscales del cliente: la factura no cambia si luego se edita el cliente
+            ("facturas_datos_cliente", @"
+                ALTER TABLE facturas ADD COLUMN IF NOT EXISTS cliente_nombre    VARCHAR(200);
+                ALTER TABLE facturas ADD COLUMN IF NOT EXISTS cliente_apellidos VARCHAR(200);
+                ALTER TABLE facturas ADD COLUMN IF NOT EXISTS cliente_nif       VARCHAR(20);
+                ALTER TABLE facturas ADD COLUMN IF NOT EXISTS cliente_direccion TEXT;
+                UPDATE facturas f SET cliente_nombre    = c.nombre,
+                                      cliente_apellidos = c.apellidos,
+                                      cliente_nif       = c.nif,
+                                      cliente_direccion = c.direccion
+                FROM clientes c WHERE c.id = f.cliente_id AND f.cliente_nombre IS NULL"),
+
+            ("factura_lineas", @"
+                CREATE TABLE IF NOT EXISTS factura_lineas (
+                    id              INTEGER       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    factura_id      INTEGER       NOT NULL REFERENCES facturas(id) ON DELETE CASCADE,
+                    descripcion     TEXT          NOT NULL,
+                    cantidad        INTEGER       NOT NULL DEFAULT 1,
+                    precio_unitario NUMERIC(10,2) NOT NULL DEFAULT 0,
+                    subtotal        NUMERIC(10,2) NOT NULL DEFAULT 0
+                );
+                CREATE INDEX IF NOT EXISTS idx_factura_lineas_factura ON factura_lineas (factura_id)"),
+
+            // Como máximo una factura vigente por venta o reparación
+            ("facturas_una_vigente", @"
+                CREATE UNIQUE INDEX IF NOT EXISTS uq_factura_vigente_venta
+                    ON facturas (venta_id) WHERE NOT anulada;
+                CREATE UNIQUE INDEX IF NOT EXISTS uq_factura_vigente_reparacion
+                    ON facturas (reparacion_id) WHERE NOT anulada"),
+
+            // ── VeriFactu: registros de facturación encadenados ──
+            ("verifactu_registros", @"
+                CREATE TABLE IF NOT EXISTS verifactu_registros (
+                    id                    INTEGER       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    factura_id            INTEGER       NOT NULL REFERENCES facturas(id),
+                    tipo                  VARCHAR(10)   NOT NULL,
+                    nif_emisor            VARCHAR(20)   NOT NULL,
+                    nombre_emisor         VARCHAR(120)  NOT NULL,
+                    num_serie_factura     VARCHAR(60)   NOT NULL,
+                    fecha_expedicion      DATE          NOT NULL,
+                    tipo_factura          VARCHAR(2),
+                    descripcion_operacion VARCHAR(500),
+                    destinatario_nombre   VARCHAR(120),
+                    destinatario_nif      VARCHAR(20),
+                    porcentaje_iva        NUMERIC(5,2),
+                    base_imponible        NUMERIC(12,2),
+                    cuota_total           NUMERIC(12,2),
+                    importe_total         NUMERIC(12,2),
+                    registro_anterior_id  INTEGER       REFERENCES verifactu_registros(id),
+                    huella_anterior       VARCHAR(64),
+                    fecha_hora_huso_gen   VARCHAR(30)   NOT NULL,
+                    huella                VARCHAR(64)   NOT NULL,
+                    numero_instalacion    VARCHAR(100)  NOT NULL,
+                    estado                VARCHAR(20)   NOT NULL DEFAULT 'pendiente',
+                    csv                   VARCHAR(40),
+                    codigo_error          VARCHAR(10),
+                    descripcion_error     TEXT,
+                    intentos              INTEGER       NOT NULL DEFAULT 0,
+                    fecha_envio           TIMESTAMP,
+                    fecha_creacion        TIMESTAMP     NOT NULL DEFAULT NOW(),
+                    CONSTRAINT chk_verifactu_tipo   CHECK (tipo IN ('alta','anulacion')),
+                    CONSTRAINT chk_verifactu_estado CHECK (estado IN ('pendiente','correcto','aceptado_errores','incorrecto'))
+                );
+                CREATE INDEX IF NOT EXISTS idx_verifactu_factura   ON verifactu_registros (factura_id);
+                CREATE INDEX IF NOT EXISTS idx_verifactu_pendiente ON verifactu_registros (id) WHERE estado = 'pendiente'"),
+
+            // Los registros no se pueden borrar ni alterar: solo cambian los datos del envío
+            ("verifactu_inmutable", @"
+                CREATE OR REPLACE FUNCTION verifactu_inmutable() RETURNS trigger AS $$
+                BEGIN
+                    IF TG_OP = 'DELETE' THEN
+                        RAISE EXCEPTION 'Los registros VeriFactu no se pueden borrar';
+                    END IF;
+                    IF (NEW.factura_id, NEW.tipo, NEW.nif_emisor, NEW.num_serie_factura, NEW.fecha_expedicion,
+                        NEW.tipo_factura, NEW.cuota_total, NEW.importe_total, NEW.huella_anterior,
+                        NEW.fecha_hora_huso_gen, NEW.huella)
+                       IS DISTINCT FROM
+                       (OLD.factura_id, OLD.tipo, OLD.nif_emisor, OLD.num_serie_factura, OLD.fecha_expedicion,
+                        OLD.tipo_factura, OLD.cuota_total, OLD.importe_total, OLD.huella_anterior,
+                        OLD.fecha_hora_huso_gen, OLD.huella) THEN
+                        RAISE EXCEPTION 'Los registros VeriFactu no se pueden modificar';
+                    END IF;
+                    RETURN NEW;
+                END; $$ LANGUAGE plpgsql;
+                DROP TRIGGER IF EXISTS trg_verifactu_inmutable ON verifactu_registros;
+                CREATE TRIGGER trg_verifactu_inmutable BEFORE UPDATE OR DELETE ON verifactu_registros
+                    FOR EACH ROW EXECUTE FUNCTION verifactu_inmutable()"),
         };
 
         foreach (var (name, sql) in steps)
         {
             try { await conn.ExecuteAsync(sql); logger?.LogInformation("[Tenant] OK: {Step}", name); }
-            catch (Exception ex) { logger?.LogError(ex, "[Tenant] ERROR {Step}: {Msg}", name, ex.Message); }
+            catch (Exception ex)
+            {
+                logger?.LogError(ex, "[Tenant] ERROR {Step}: {Msg}", name, ex.Message);
+                if (abortarSiFalla) throw;
+            }
         }
     }
 
@@ -543,7 +709,7 @@ public static class DbMigrator
             ("recordatorio_dias",    "3",     "Días para recordatorio"),
             ("caja_activa",          "true",  "Módulo caja/TPV activo"),
             ("garantia_meses_defecto","12",   "Meses garantía por defecto"),
-        }, overwrite: true);
+        });
 
         logger?.LogInformation("[DbMigrator] Seed configuracion DOCTOR MOVIL OK");
     }
@@ -586,7 +752,7 @@ public static class DbMigrator
             ("smtp_host",         "smtp.gmail.com", "Servidor SMTP"),
             ("smtp_puerto",       "587",             "Puerto SMTP"),
             ("smtp_ssl",          "true",            "Usar SSL/TLS"),
-        }, overwrite: false);
+        });
 
         logger?.LogInformation("[DbMigrator] Seed configuracion '{Nombre}' OK", nombreEmpresa);
     }
@@ -594,16 +760,14 @@ public static class DbMigrator
     // ════════════════════════════════════════════════════════════════
     // Helper: INSERT ... ON CONFLICT
     // ════════════════════════════════════════════════════════════════
+    // Solo rellena las claves que falten: nunca pisa lo que el usuario haya guardado
     private static async Task UpsertConfigAsync(
         IDbConnection conn, ILogger? logger,
-        IEnumerable<(string clave, string valor, string desc)> datos,
-        bool overwrite)
+        IEnumerable<(string clave, string valor, string desc)> datos)
     {
-        var sql = overwrite
-            ? @"INSERT INTO configuracion (clave, valor, descripcion) VALUES (@Clave, @Valor, @Desc)
-                ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor, descripcion = EXCLUDED.descripcion"
-            : @"INSERT INTO configuracion (clave, valor, descripcion) VALUES (@Clave, @Valor, @Desc)
-                ON CONFLICT (clave) DO NOTHING";
+        const string sql = @"
+            INSERT INTO configuracion (clave, valor, descripcion) VALUES (@Clave, @Valor, @Desc)
+            ON CONFLICT (clave) DO NOTHING";
 
         foreach (var (clave, valor, desc) in datos)
         {
@@ -641,7 +805,9 @@ public static class DbMigrator
             ["twilio_content_sid"]  = Environment.GetEnvironmentVariable("TWILIO_CONTENT_SID"),
         };
 
-        const string sql = "UPDATE configuracion SET valor = @Valor WHERE clave = @Clave";
+        const string sql = @"
+            INSERT INTO configuracion (clave, valor) VALUES (@Clave, @Valor)
+            ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor";
         foreach (var (clave, valor) in vars)
         {
             if (string.IsNullOrEmpty(valor)) continue;

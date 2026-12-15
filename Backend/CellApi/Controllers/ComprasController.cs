@@ -1,4 +1,5 @@
 using CellApi.DTOs;
+using CellApi.Security;
 using CellApi.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -54,6 +55,7 @@ public class ComprasController : ControllerBase
     // ── PDF ──────────────────────────────────────────────────────
     [AllowAnonymous]
     [HttpGet("{id:int}/pdf")]
+    [EnlaceFirmado(EnlacesPublicos.Compra)]
     public async Task<IActionResult> DescargarPdf(int id)
     {
         var compra = await _service.GetByIdAsync(id);
@@ -91,7 +93,8 @@ public class ComprasController : ControllerBase
             <p><strong>Total:</strong> {compra.Total:F2} €</p>
             <p>Quedo a su disposición para cualquier consulta.</p>";
 
-        await _email.SendAsync(dest, asunto, cuerpo, "orden_compra", "compra", id, pdfBytes, nombre);
+        if (await _email.SendAsync(dest, asunto, cuerpo, "orden_compra", "compra", id, pdfBytes, nombre) is { } error)
+            return StatusCode(502, ApiResponse.Fail($"Email no enviado. {error}"));
         return Ok(ApiResponse.Ok($"Orden de compra enviada a {dest}"));
     }
 

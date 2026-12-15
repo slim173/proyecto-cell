@@ -25,4 +25,25 @@ public class Venta
     public DateTime? FechaModificacion { get; set; }
     public string? NumeroFactura { get; set; }
     public List<VentaDetalle> Detalles { get; set; } = new();
+
+    public Factura CrearFactura() => new()
+    {
+        VentaId       = Id,
+        ClienteId     = ClienteId,
+        FechaEmision  = DateTime.Today,
+        BaseImponible = BaseImponible,
+        PorcentajeIva = PorcentajeIva,
+        ImporteIva    = ImporteIva,
+        Total         = Total,
+        Lineas        = LineasFactura()
+    };
+
+    public List<FacturaLinea> LineasFactura() => FacturaLinea.Cuadrar(
+        Detalles.Select(d => new FacturaLinea
+        {
+            Descripcion    = d.Descripcion,
+            Cantidad       = d.Cantidad,
+            PrecioUnitario = d.PrecioUnitario,
+            Subtotal       = d.Subtotal
+        }), BaseImponible);
 }

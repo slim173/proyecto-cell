@@ -8,54 +8,32 @@ public class UsuarioApiService
     private readonly HttpClient _http;
     public UsuarioApiService(HttpClient http) => _http = http;
 
-    public async Task<PerfilDto?> GetPerfilAsync()
-    {
-        try
-        {
-            var r = await _http.GetFromJsonAsync<ApiResponse<PerfilDto>>("api/usuarios/perfil");
-            return r?.Data;
-        }
-        catch { return null; }
-    }
+    public async Task<PerfilDto?> GetPerfilAsync() =>
+        (await RespuestaApi.LeerAsync<PerfilDto>(() => _http.GetAsync("api/usuarios/perfil"))).data;
 
     public async Task<(bool ok, string msg)> UpdatePerfilAsync(UpdatePerfilDto dto)
     {
-        var resp = await _http.PutAsJsonAsync("api/usuarios/perfil", dto);
-        var r = await resp.Content.ReadFromJsonAsync<ApiResponse<PerfilDto>>();
-        return (r?.Success ?? false, r?.Message ?? r?.Errors.FirstOrDefault() ?? "Error");
+        var (ok, msg, _) = await RespuestaApi.LeerAsync<PerfilDto>(() => _http.PutAsJsonAsync("api/usuarios/perfil", dto));
+        return (ok, msg);
     }
 
     // ── Admin ────────────────────────────────────────────────────────────────
 
-    public async Task<List<UsuarioAdminDto>> GetAllAsync()
+    public async Task<(bool ok, string msg, List<UsuarioAdminDto> data)> GetAllAsync()
     {
-        try
-        {
-            var r = await _http.GetFromJsonAsync<ApiResponse<List<UsuarioAdminDto>>>("api/usuarios");
-            return r?.Data ?? [];
-        }
-        catch { return []; }
+        var (ok, msg, data) = await RespuestaApi.LeerAsync<List<UsuarioAdminDto>>(() => _http.GetAsync("api/usuarios"));
+        return (ok, msg, data ?? []);
     }
 
     public async Task<(bool ok, string msg)> CreateAsync(CreateUsuarioDto dto)
     {
-        try
-        {
-            var resp = await _http.PostAsJsonAsync("api/usuarios", dto);
-            var r = await resp.Content.ReadFromJsonAsync<ApiResponse<UsuarioAdminDto>>();
-            return (r?.Success ?? false, r?.Message ?? r?.Errors.FirstOrDefault() ?? "Error");
-        }
-        catch (Exception ex) { return (false, ex.Message); }
+        var (ok, msg, _) = await RespuestaApi.LeerAsync<UsuarioAdminDto>(() => _http.PostAsJsonAsync("api/usuarios", dto));
+        return (ok, msg);
     }
 
     public async Task<(bool ok, string msg)> UpdateAsync(int id, UpdateUsuarioAdminDto dto)
     {
-        try
-        {
-            var resp = await _http.PutAsJsonAsync($"api/usuarios/{id}", dto);
-            var r = await resp.Content.ReadFromJsonAsync<ApiResponse<UsuarioAdminDto>>();
-            return (r?.Success ?? false, r?.Message ?? r?.Errors.FirstOrDefault() ?? "Error");
-        }
-        catch (Exception ex) { return (false, ex.Message); }
+        var (ok, msg, _) = await RespuestaApi.LeerAsync<UsuarioAdminDto>(() => _http.PutAsJsonAsync($"api/usuarios/{id}", dto));
+        return (ok, msg);
     }
 }

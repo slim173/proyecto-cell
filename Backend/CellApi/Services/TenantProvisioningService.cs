@@ -31,18 +31,25 @@ public class TenantProvisioningService : ITenantProvisioningService
     {
         var schemaBase = GenerarSchemaName(dto.Nombre);
         var schema     = await EnsureUniqueSchemaAsync(schemaBase);
+        var username   = dto.AdminUsername.Trim().ToLower();
+        var creado     = false;
 
         try
         {
             // ── 1. Crear schema ───────────────────────────────────
             using var connSchema = _db.CreateMasterConnection();
-            await connSchema.ExecuteAsync($"CREATE SCHEMA IF NOT EXISTS \"{schema}\"");
+            if (await connSchema.ExecuteScalarAsync<bool>(
+                    "SELECT EXISTS (SELECT 1 FROM public.usuarios WHERE username = @Username)", new { Username = username }))
+                return (false, "Ese nombre de usuario ya existe. Elige otro para el administrador.", null);
+
+            await connSchema.ExecuteAsync($"CREATE SCHEMA \"{schema}\"");
+            creado = true;
             _log.LogInformation("[Tenant] Schema '{Schema}' creado", schema);
 
             // ── 2. Crear tablas en el nuevo schema ────────────────
             // Usamos una NUEVA conexión con search_path ya ajustado
             using var connTenant = _db.CreateConnectionForSchema(schema);
-            await DbMigrator.RunTenantTablesAsync(connTenant, _log);
+            await DbMigrator.RunTenantTablesAsync(connTenant, _log, abortarSiFalla: true);
             await DbMigrator.SeedConfigDefaultAsync(connTenant, dto.Nombre, _log);
             _log.LogInformation("[Tenant] Tablas migradas en schema '{Schema}'", schema);
 
@@ -70,13 +77,13 @@ public class TenantProvisioningService : ITenantProvisioningService
                 new
                 {
                     Nombre    = dto.Nombre,
-                    Username  = dto.AdminUsername,
+                    Username  = username,
                     Email     = dto.AdminEmail,
                     Hash      = hash,
                     EmpresaId = empresa.Id,
                     Schema    = schema,
                 });
-            _log.LogInformation("[Tenant] Admin '{Username}' creado para empresa {Id}", dto.AdminUsername, empresa.Id);
+            _log.LogInformation("[Tenant] Admin '{Username}' creado para empresa {Id}", username, empresa.Id);
 
             return (true, "Empresa creada correctamente.", new EmpresaTenantDto
             {
@@ -92,10 +99,12 @@ public class TenantProvisioningService : ITenantProvisioningService
         {
             _log.LogError(ex, "[Tenant] Error creando empresa '{Nombre}'", dto.Nombre);
 
-            // Intentar limpiar el schema en caso de error parcial
-            try
+            // Deshacer lo creado a medias (solo si el schema lo hemos creado nosotros)
+            if (creado) try
             {
                 using var connClean = _db.CreateMasterConnection();
+                await connClean.ExecuteAsync(
+                    "DELETE FROM public.empresas_tenant WHERE schema_name = @Schema", new { Schema = schema });
                 await connClean.ExecuteAsync($"DROP SCHEMA IF EXISTS \"{schema}\" CASCADE");
             }
             catch (Exception cleanEx)
@@ -103,7 +112,7 @@ public class TenantProvisioningService : ITenantProvisioningService
                 _log.LogWarning(cleanEx, "[Tenant] No se pudo limpiar schema '{Schema}'", schema);
             }
 
-            return (false, $"Error al crear la empresa: {ex.Message}", null);
+            return (false, "No se pudo crear la empresa. Revisa el registro del servidor.", null);
         }
     }
 

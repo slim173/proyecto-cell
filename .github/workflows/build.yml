@@ -1,0 +1,30 @@
+name: Compilar y probar
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet build Backend/CellApi/CellApi.csproj -c Release
+      - run: dotnet build Frontend/CellApp/CellApp.csproj -c Release
+      - run: dotnet test Backend/CellApi.Tests/CellApi.Tests.csproj -c Release
+        env:
+          TEST_PG: Host=localhost;Username=postgres;Password=postgres

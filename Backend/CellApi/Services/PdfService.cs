@@ -1,5 +1,7 @@
+using CellApi.Models;
 using CellApi.DTOs;
 using CellApi.Repositories;
+using CellApi.Security;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -14,46 +16,21 @@ public class PdfService : IPdfService
 {
     private readonly IWebHostEnvironment      _env;
     private readonly IConfiguracionRepository _configRepo;
-    private readonly ILogger<PdfService>      _logger;
+    private readonly EnlacesPublicos          _enlaces;
 
     public PdfService(
         IWebHostEnvironment      env,
         IConfiguracionRepository configRepo,
-        ILogger<PdfService>      logger)
+        EnlacesPublicos          enlaces)
     {
         _env        = env;
         _configRepo = configRepo;
-        _logger     = logger;
+        _enlaces    = enlaces;
     }
 
     // ════════════════════════════════════════════════════════════════
     // FACTURA
     // ════════════════════════════════════════════════════════════════
-
-    public async Task<string> GenerarFacturaPdfAsync(FacturaDto factura)
-    {
-        var config  = await GetConfigAsync();
-        var formato = config.GetValueOrDefault("ticket_formato", "a4");
-        var logo    = await GetLogoAsync(config);
-        var pie     = config.GetValueOrDefault("factura_pie_texto", "");
-
-        var outputDir = Path.Combine(_env.WebRootPath ?? "wwwroot", "facturas");
-        Directory.CreateDirectory(outputDir);
-
-        var fileName = $"Factura_{factura.NumeroFactura.Replace("-", "_").Replace("/", "-")}.pdf";
-        var filePath = Path.Combine(outputDir, fileName);
-
-        byte[] pdfBytes = formato switch
-        {
-            "ticket_80mm" => GenerarFacturaTermica(config, factura, 80f, pie, logo),
-            "ticket_58mm" => GenerarFacturaTermica(config, factura, 58f, pie, logo),
-            _             => GenerarFacturaA4(config, factura, pie, logo)
-        };
-
-        await System.IO.File.WriteAllBytesAsync(filePath, pdfBytes);
-        _logger.LogInformation("Factura PDF generada: {FilePath}", filePath);
-        return filePath;
-    }
 
     public async Task<byte[]> GenerarFacturaPdfBytesAsync(FacturaDto factura, string? formatoOverride = null)
     {
@@ -86,10 +63,32 @@ public class PdfService : IPdfService
 
                 page.Content().Column(col =>
                 {
+                    if (factura.Anulada)
+                        col.Item().PaddingBottom(8).Border(2).BorderColor(Colors.Red.Darken2).Padding(6)
+                            .AlignCenter().Text("FACTURA ANULADA").Bold().FontSize(16).FontColor(Colors.Red.Darken2);
+
                     CabeceraPagina(col, config, "FACTURA",
                         factura.NumeroFactura,
                         factura.FechaEmision.ToString("dd/MM/yyyy"),
                         logo);
+
+                    // QR tributario VeriFactu (art. 21 Orden HAC/1177/2024): al inicio, entre 30 y 40 mm
+                    var qrVf = QrVerifactu(config, factura);
+                    if (qrVf != null)
+                    {
+                        col.Item().PaddingBottom(8).Row(r =>
+                        {
+                            r.ConstantItem(34, Unit.Millimetre).Column(c =>
+                            {
+                                c.Item().AlignCenter().Text("QR tributario:").FontSize(8);
+                                c.Item().Width(32, Unit.Millimetre).Image(qrVf);
+                                c.Item().AlignCenter().Text("VERI*FACTU").Bold().FontSize(9);
+                            });
+                            r.RelativeItem().PaddingLeft(8).AlignMiddle()
+                                .Text("Factura verificable en la sede electrónica de la AEAT")
+                                .FontSize(8).FontColor(Colors.Grey.Darken2);
+                        });
+                    }
 
                     // Datos cliente
                     col.Item().Border(1).BorderColor(Colors.Grey.Lighten2)
@@ -161,7 +160,7 @@ public class PdfService : IPdfService
                     var urlPublicaF = config.GetValueOrDefault("empresa_url_publica", "").TrimEnd('/');
                     if (!string.IsNullOrEmpty(urlPublicaF))
                     {
-                        var qrUrlF = $"{urlPublicaF}/portal/factura/{factura.Id}";
+                        var qrUrlF = $"{urlPublicaF}/api/facturas/{factura.Id}/pdf?t={_enlaces.Crear(EnlacesPublicos.Factura, factura.Id)}";
                         var qrPngF = GenerarQrPng(qrUrlF, 150);
                         col.Item().PaddingTop(14).Row(r =>
                         {
@@ -209,7 +208,9 @@ public class PdfService : IPdfService
             + 22f
             + (!string.IsNullOrEmpty(urlPubFact) ? 28f : 0f)
             + (!string.IsNullOrEmpty(pie) ? 12f : 0f)
+            + (factura.VerifactuNif != null ? 44f : 0f)
             + 10f;
+        var qrVfT = QrVerifactu(config, factura);
 
         return Document.Create(container =>
         {
@@ -238,9 +239,16 @@ public class PdfService : IPdfService
 
                     col.Item().PaddingVertical(2).LineHorizontal(0.5f).LineColor(Colors.Black);
 
-                    col.Item().AlignCenter().Text("FACTURA").Bold().FontSize(fsMed);
+                    col.Item().AlignCenter().Text(factura.Anulada ? "FACTURA ANULADA" : "FACTURA").Bold().FontSize(factura.Anulada ? fsBig : fsMed);
                     col.Item().AlignCenter().Text(factura.NumeroFactura).Bold().FontSize(fsBig);
                     col.Item().AlignCenter().Text(factura.FechaEmision.ToString("dd/MM/yyyy")).FontSize(fsTiny);
+
+                    if (qrVfT != null)
+                    {
+                        col.Item().PaddingTop(2).AlignCenter().Text("QR tributario:").FontSize(fsTiny);
+                        col.Item().AlignCenter().Width(32, Unit.Millimetre).Image(qrVfT);
+                        col.Item().AlignCenter().Text("VERI*FACTU").Bold().FontSize(fsMed);
+                    }
 
                     // Cliente
                     if (!string.IsNullOrEmpty(factura.ClienteNombreCompleto))
@@ -294,7 +302,7 @@ public class PdfService : IPdfService
                     // QR digital (si hay URL pública configurada)
                     if (!string.IsNullOrEmpty(urlPubFact))
                     {
-                        var qrUrlFT = $"{urlPubFact}/portal/factura/{factura.Id}";
+                        var qrUrlFT = $"{urlPubFact}/api/facturas/{factura.Id}/pdf?t={_enlaces.Crear(EnlacesPublicos.Factura, factura.Id)}";
                         var qrPngFT = GenerarQrPng(qrUrlFT, 120);
                         col.Item().PaddingTop(4).AlignCenter().Width(22, Unit.Millimetre).Image(qrPngFT);
                         col.Item().AlignCenter().Text("Ver factura digital").FontSize(fsTiny);
@@ -439,6 +447,38 @@ public class PdfService : IPdfService
                         });
                     });
 
+                    // Estado del equipo a la entrada: pruebas, daños previos y accesorios
+                    if (!rep.EstadoEntrada.EstaVacio)
+                    {
+                        var ee = rep.EstadoEntrada;
+                        col.Item().PaddingTop(10);
+                        col.Item().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(8).Column(c =>
+                        {
+                            c.Item().Text("ESTADO DEL EQUIPO A LA ENTRADA").Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
+                            c.Item().PaddingTop(3).Row(r =>
+                            {
+                                r.RelativeItem(3).Column(ci =>
+                                {
+                                    ci.Item().Text("Comprobaciones").Bold().FontSize(8);
+                                    foreach (var linea in LineasChecklist(ee))
+                                        ci.Item().Text(linea).FontSize(8);
+                                    if (ee.Checklist.Count == 0)
+                                        ci.Item().Text("No realizadas").FontSize(8).FontColor(Colors.Grey.Darken1);
+                                });
+                                r.RelativeItem(2).PaddingLeft(6).Column(ci =>
+                                {
+                                    ci.Item().Text("Daños previos").Bold().FontSize(8);
+                                    ci.Item().Text(TextoDanos(ee)).FontSize(8);
+                                });
+                                r.RelativeItem(2).PaddingLeft(6).Column(ci =>
+                                {
+                                    ci.Item().Text("Accesorios entregados").Bold().FontSize(8);
+                                    ci.Item().Text(TextoAccesorios(ee)).FontSize(8);
+                                });
+                            });
+                        });
+                    }
+
                     col.Item().PaddingTop(10);
 
                     // Descripción falla
@@ -555,7 +595,7 @@ public class PdfService : IPdfService
                         var urlPublicaR = config.GetValueOrDefault("empresa_url_publica", "").TrimEnd('/');
                         var qrContentR  = string.IsNullOrEmpty(urlPublicaR)
                             ? rep.NumeroOrden
-                            : $"{urlPublicaR}/portal/reparacion/{rep.Id}";
+                            : $"{urlPublicaR}/portal/reparacion/{rep.Id}?t={_enlaces.Crear(EnlacesPublicos.Reparacion, rep.Id)}";
                         var qr = GenerarQrPng(qrContentR, 120);
                         col.Item().PaddingTop(8).AlignRight().Width(28, Unit.Millimetre).Image(qr);
                     }
@@ -583,7 +623,7 @@ public class PdfService : IPdfService
         float fsTiny= Math.Max(6f, fs - 1);
         var urlPublicaRT = config.GetValueOrDefault("empresa_url_publica", "").TrimEnd('/');
         var qrContentRT  = !string.IsNullOrEmpty(urlPublicaRT)
-            ? $"{urlPublicaRT}/portal/reparacion/{rep.Id}"
+            ? $"{urlPublicaRT}/portal/reparacion/{rep.Id}?t={_enlaces.Crear(EnlacesPublicos.Reparacion, rep.Id)}"
             : rep.NumeroOrden;
         byte[]? qrPng = mostrarQr ? GenerarQrPng(qrContentRT, 160) : null;
 
@@ -595,6 +635,9 @@ public class PdfService : IPdfService
             + (!string.IsNullOrEmpty(rep.TecnicoAsignado) ? 4f : 0f)
             + (rep.FechaEstimadaEntrega.HasValue ? 4f : 0f)
             + (!string.IsNullOrEmpty(rep.ObservacionesTecnico) ? 12f : 0f)
+            + (rep.EstadoEntrada.EstaVacio ? 0f
+                : 14f + LineasChecklist(rep.EstadoEntrada).Count() * 3.5f
+                  + (TextoDanos(rep.EstadoEntrada).Length + TextoAccesorios(rep.EstadoEntrada).Length) / 40f * 3.5f)
             + rep.Detalles.Count * 7f
             + 22f
             + (mostrarQr ? 30f : 0f)
@@ -651,6 +694,17 @@ public class PdfService : IPdfService
                         col.Item().Text($"Técnico: {rep.TecnicoAsignado}").FontSize(fsTiny);
                     if (rep.FechaEstimadaEntrega.HasValue)
                         col.Item().Text($"Entrega est.: {rep.FechaEstimadaEntrega:dd/MM/yyyy}").FontSize(fsTiny);
+
+                    if (!rep.EstadoEntrada.EstaVacio)
+                    {
+                        var ee = rep.EstadoEntrada;
+                        col.Item().PaddingVertical(2).LineHorizontal(0.5f).LineColor(Colors.Black);
+                        col.Item().Text("ESTADO A LA ENTRADA").Bold().FontSize(fs);
+                        foreach (var linea in LineasChecklist(ee))
+                            col.Item().Text(linea).FontSize(fsTiny);
+                        col.Item().Text($"Daños: {TextoDanos(ee)}").FontSize(fsTiny);
+                        col.Item().Text($"Accesorios: {TextoAccesorios(ee)}").FontSize(fsTiny);
+                    }
 
                     col.Item().PaddingVertical(2).LineHorizontal(0.5f).LineColor(Colors.Black);
                     col.Item().Text("DESCRIPCIÓN").Bold().FontSize(fs);
@@ -838,6 +892,11 @@ public class PdfService : IPdfService
                     col.Item().PaddingTop(8).AlignRight().Width(220).Table(t =>
                     {
                         t.ColumnsDefinition(c => { c.RelativeColumn(3); c.RelativeColumn(2); });
+                        if (venta.Descuento > 0)
+                        {
+                            t.Cell().Padding(3).Text("Descuento:");
+                            t.Cell().Padding(3).AlignRight().Text($"-{venta.Descuento:F2} €");
+                        }
                         t.Cell().Padding(3).Text("Base imponible:");
                         t.Cell().Padding(3).AlignRight().Text($"{venta.BaseImponible:F2} €");
                         t.Cell().Padding(3).Text($"IVA ({venta.PorcentajeIva:0}%):");
@@ -857,7 +916,7 @@ public class PdfService : IPdfService
                     var urlPublicaV = config.GetValueOrDefault("empresa_url_publica", "").TrimEnd('/');
                     if (!string.IsNullOrEmpty(urlPublicaV))
                     {
-                        var qrUrlV = $"{urlPublicaV}/api/ventas/{venta.Id}/pdf";
+                        var qrUrlV = $"{urlPublicaV}/api/ventas/{venta.Id}/pdf?t={_enlaces.Crear(EnlacesPublicos.Venta, venta.Id)}";
                         var qrPngV = GenerarQrPng(qrUrlV, 150);
                         col.Item().PaddingTop(12).Row(r =>
                         {
@@ -894,6 +953,7 @@ public class PdfService : IPdfService
 
         var urlPubVenta = config.GetValueOrDefault("empresa_url_publica", "").TrimEnd('/');
         float altoVentaMm = 42f
+            + (venta.Descuento > 0 ? 4f : 0f)
             + (logo != null ? 14f : 0f)
             + (!string.IsNullOrEmpty(empresaTel) ? 4f : 0f)
             + (!string.IsNullOrEmpty(empresaEmail) ? 4f : 0f)
@@ -959,6 +1019,12 @@ public class PdfService : IPdfService
                     }
 
                     col.Item().PaddingVertical(1).LineHorizontal(0.5f).LineColor(Colors.Black);
+                    if (venta.Descuento > 0)
+                        col.Item().Row(r =>
+                        {
+                            r.RelativeItem().Text("Descuento:").FontSize(fsTiny);
+                            r.AutoItem().AlignRight().Text($"-{venta.Descuento:F2} €").FontSize(fsTiny);
+                        });
                     col.Item().Row(r =>
                     {
                         r.RelativeItem().Text("Base imponible:").FontSize(fsTiny);
@@ -989,7 +1055,7 @@ public class PdfService : IPdfService
                     // QR digital (si hay URL pública configurada)
                     if (!string.IsNullOrEmpty(urlPubVenta))
                     {
-                        var qrUrlVT = $"{urlPubVenta}/api/ventas/{venta.Id}/pdf";
+                        var qrUrlVT = $"{urlPubVenta}/api/ventas/{venta.Id}/pdf?t={_enlaces.Crear(EnlacesPublicos.Venta, venta.Id)}";
                         var qrPngVT = GenerarQrPng(qrUrlVT, 120);
                         col.Item().PaddingTop(4).AlignCenter().Width(22, Unit.Millimetre).Image(qrPngVT);
                         col.Item().AlignCenter().Text("Ver ticket digital").FontSize(fsTiny);
@@ -1171,6 +1237,39 @@ public class PdfService : IPdfService
 
         try   { return await File.ReadAllBytesAsync(path); }
         catch { return null; }
+    }
+
+    // ── Estado de entrada (checklist, daños, accesorios) ─────────────
+    private static IEnumerable<string> LineasChecklist(EstadoEntrada e)
+    {
+        foreach (var (clave, texto) in EstadoEntrada.Pruebas)
+            if (e.Checklist.TryGetValue(clave, out var v))
+                yield return $"{texto}: {EstadoEntrada.TextoResultado(clave, v)}";
+        if (e.Checklist.TryGetValue(EstadoEntrada.ClaveMojado, out var m))
+            yield return $"¿Mojado?: {EstadoEntrada.TextoResultado(EstadoEntrada.ClaveMojado, m)}";
+    }
+
+    private static string TextoDanos(EstadoEntrada e) => ListaConNota(
+        EstadoEntrada.TiposDano.Where(d => e.Danos.Contains(d.Clave)).Select(d => d.Texto), e.DanosNota, "Sin daños visibles");
+
+    private static string TextoAccesorios(EstadoEntrada e) => ListaConNota(
+        EstadoEntrada.TiposAccesorio.Where(a => e.Accesorios.Contains(a.Clave)).Select(a => a.Texto), e.AccesoriosNota, "Ninguno");
+
+    private static string ListaConNota(IEnumerable<string> items, string? nota, string vacio)
+    {
+        var texto = string.Join(", ", items);
+        if (!string.IsNullOrWhiteSpace(nota)) texto = texto.Length > 0 ? $"{texto}. {nota}" : nota;
+        return texto.Length > 0 ? texto : vacio;
+    }
+
+    /// <summary>QR de cotejo en la AEAT, solo para facturas registradas en VeriFactu.</summary>
+    private byte[]? QrVerifactu(Dictionary<string, string> config, FacturaDto f)
+    {
+        if (string.IsNullOrEmpty(f.VerifactuNif)) return null;
+        var url = CellApi.Verifactu.VerifactuFormato.UrlQr(
+            CellApi.Verifactu.VerifactuRepository.EsProduccion(config),
+            f.VerifactuNif, f.NumeroFactura, f.FechaEmision, f.Total);
+        return GenerarQrPng(url, 300);
     }
 
     public byte[] GenerarQrPng(string contenido, int px)

@@ -21,8 +21,8 @@ public class InventarioRepository : IInventarioRepository
             FROM inventario_movimientos im
             JOIN productos p ON p.id = im.producto_id
             WHERE (@ProductoId IS NULL OR im.producto_id = @ProductoId)
-              AND (@Desde IS NULL OR im.fecha >= @Desde)
-              AND (@Hasta IS NULL OR im.fecha <= @Hasta)
+              AND (@Desde::timestamp IS NULL OR im.fecha >= @Desde::timestamp)
+              AND (@Hasta::timestamp IS NULL OR im.fecha <= @Hasta::timestamp)
             ORDER BY im.fecha DESC";
 
         return await conn.QueryAsync<InventarioMovimiento>(sql,

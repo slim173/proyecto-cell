@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using CellApi.DTOs;
 using CellApi.Models;
 using CellApi.Repositories;
@@ -19,6 +20,13 @@ public class UsuariosController : ControllerBase
         _repo       = repo;
         _configRepo = configRepo;
     }
+
+    private static bool RolValido(string rol) => rol is "admin" or "empleado";
+
+    private static string? Limpiar(string? email) => string.IsNullOrWhiteSpace(email) ? null : email.Trim();
+
+    private static bool EmailValido(string? email) =>
+        email == null || (email.Length <= 150 && Regex.IsMatch(email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"));
 
     // ── Perfil propio ────────────────────────────────────────────
 
@@ -49,6 +57,15 @@ public class UsuariosController : ControllerBase
 
         var usuario = await _repo.GetByUsernameAsync(username);
         if (usuario == null) return NotFound(ApiResponse<PerfilDto>.Fail("Usuario no encontrado."));
+
+        if (!string.IsNullOrWhiteSpace(dto.SmtpPasswordNueva) && !User.IsInRole("admin"))
+            return BadRequest(ApiResponse<PerfilDto>.Fail(
+                "Solo un administrador puede cambiar la contraseña del correo de la empresa."));
+
+        dto.Nombre = dto.Nombre.Trim();
+        dto.Email  = Limpiar(dto.Email);
+        if (!EmailValido(dto.Email))
+            return BadRequest(ApiResponse<PerfilDto>.Fail("El email no es válido."));
 
         string? nuevoHash = null;
         if (!string.IsNullOrWhiteSpace(dto.PasswordNueva))
@@ -105,14 +122,27 @@ public class UsuariosController : ControllerBase
             return BadRequest(ApiResponse<UsuarioAdminDto>.Fail(
                 ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).ToList()));
 
+        if (!RolValido(dto.Rol))
+            return BadRequest(ApiResponse<UsuarioAdminDto>.Fail("Rol no válido."));
         if (dto.Password.Length < 6)
             return BadRequest(ApiResponse<UsuarioAdminDto>.Fail("La contraseña debe tener al menos 6 caracteres."));
 
+
+        var username = dto.Username.Trim().ToLowerInvariant();
+        dto.Email    = Limpiar(dto.Email);
+        if (!Regex.IsMatch(username, @"^[\p{L}\p{N}._@-]{3,50}$"))
+            return BadRequest(ApiResponse<UsuarioAdminDto>.Fail(
+                "El nombre de usuario debe tener entre 3 y 50 caracteres, sin espacios (letras, números, punto, guion)."));
+        if (!EmailValido(dto.Email))
+            return BadRequest(ApiResponse<UsuarioAdminDto>.Fail("El email no es válido."));
+        if (await _repo.ExisteUsernameAsync(username))
+            return Conflict(ApiResponse<UsuarioAdminDto>.Fail("El nombre de usuario ya existe."));
+
         var nuevo = new Usuario
         {
-            Username     = dto.Username.Trim().ToLower(),
+            Username     = username,
             Nombre       = dto.Nombre.Trim(),
-            Email        = dto.Email?.Trim(),
+            Email        = dto.Email,
             Rol          = dto.Rol,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password, 12),
             Activo       = true
@@ -143,10 +173,22 @@ public class UsuariosController : ControllerBase
             return BadRequest(ApiResponse<UsuarioAdminDto>.Fail(
                 ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).ToList()));
 
+        if (!RolValido(dto.Rol))
+            return BadRequest(ApiResponse<UsuarioAdminDto>.Fail("Rol no válido."));
+        if (!string.IsNullOrWhiteSpace(dto.PasswordNueva) && dto.PasswordNueva.Length < 6)
+            return BadRequest(ApiResponse<UsuarioAdminDto>.Fail("La contraseña debe tener al menos 6 caracteres."));
+
         var usuario = await _repo.GetByIdAsync(id);
         if (usuario == null) return NotFound(ApiResponse<UsuarioAdminDto>.Fail("Usuario no encontrado."));
 
-        if (usuario.Rol == "admin" && dto.Rol != "admin")
+        dto.Email = Limpiar(dto.Email);
+        if (!EmailValido(dto.Email))
+            return BadRequest(ApiResponse<UsuarioAdminDto>.Fail("El email no es válido."));
+        if (usuario.Username == User.Identity?.Name && (dto.Rol != usuario.Rol || !dto.Activo))
+            return BadRequest(ApiResponse<UsuarioAdminDto>.Fail(
+                "No puedes desactivarte ni cambiar tu propio rol. Debe hacerlo otro administrador."));
+
+        if (usuario.Rol == "admin" && (dto.Rol != "admin" || !dto.Activo))
         {
             var todos  = await _repo.GetAllAsync();
             var admins = todos.Count(u => u.Rol == "admin" && u.Activo && u.Id != id);
@@ -155,7 +197,7 @@ public class UsuariosController : ControllerBase
         }
 
         usuario.Nombre       = dto.Nombre.Trim();
-        usuario.Email        = dto.Email?.Trim();
+        usuario.Email        = dto.Email;
         usuario.Rol          = dto.Rol;
         usuario.Activo       = dto.Activo;
         usuario.PasswordHash = !string.IsNullOrWhiteSpace(dto.PasswordNueva)

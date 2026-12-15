@@ -13,7 +13,7 @@ body {
 .pg-cliente {
     min-height: 100vh;
     background: #060b18;
-    color: #e2e8f0;
+    color: #a9b7cc;
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     font-size: 1rem;
     line-height: 1.5;
@@ -211,7 +211,7 @@ body {
     background: rgba(255,255,255,.05);
     border: 1.5px solid rgba(255,255,255,.1);
     border-radius: .8rem;
-    color: #f1f5f9;
+    color: #b4c2d7;
     font-family: 'Courier New', monospace;
     font-size: 1rem;
     letter-spacing: .04em;
@@ -421,7 +421,7 @@ body {
 }
 .cl-row-lbl i { width: 15px; text-align: center; color: #4f6ef7; }
 .cl-row-val {
-    color: #e2e8f0;
+    color: #a9b7cc;
     font-weight: 600;
     font-size: .93rem;
 }
@@ -436,7 +436,7 @@ body {
     border-top: 1px solid rgba(79,110,247,.1);
     padding: .9rem 1.75rem;
     text-align: center;
-    color: #475569;
+    color: #39465a;
     font-size: .82rem;
     display: flex;
     align-items: center;
@@ -471,7 +471,7 @@ body {
     background-clip: text;
 }
 .cl-stat-l {
-    color: #475569;
+    color: #39465a;
     font-size: .78rem;
     margin-top: .4rem;
 }
@@ -489,7 +489,7 @@ body {
     margin: 0 0 .45rem;
 }
 .cl-sec-head p {
-    color: #475569;
+    color: #39465a;
     font-size: .95rem;
     margin: 0;
 }
@@ -530,8 +530,8 @@ body {
 .i-purple { background:rgba(168,85,247,.18); color:#c084fc; }
 .i-orange { background:rgba(249,115,22,.18); color:#fb923c; }
 .i-pink   { background:rgba(236,72,153,.18); color:#f472b6; }
-.cl-svc h6 { color:#f1f5f9; font-weight:700; font-size:.93rem; margin:0 0 .35rem; }
-.cl-svc p  { color:#475569; font-size:.8rem; margin:0; line-height:1.55; }
+.cl-svc h6 { color:#b4c2d7; font-weight:700; font-size:.93rem; margin:0 0 .35rem; }
+.cl-svc p  { color:#39465a; font-size:.8rem; margin:0; line-height:1.55; }
 
 /* ── PROMO ────────────────────────────────────────────── */
 .cl-promo {
@@ -598,8 +598,8 @@ body {
     -webkit-text-fill-color: transparent;
     background-clip: text;
 }
-.cl-why-card h6 { color:#f1f5f9; font-weight:700; margin:0 0 .3rem; font-size:.93rem; }
-.cl-why-card p  { color:#475569; font-size:.8rem; margin:0; line-height:1.55; }
+.cl-why-card h6 { color:#b4c2d7; font-weight:700; margin:0 0 .3rem; font-size:.93rem; }
+.cl-why-card p  { color:#39465a; font-size:.8rem; margin:0; line-height:1.55; }
 
 /* ── FOOTER ───────────────────────────────────────────── */
 .cl-footer {

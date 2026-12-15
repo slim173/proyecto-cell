@@ -21,4 +21,9 @@ public class Factura
     public bool Anulada { get; set; }
     public string? MotivoAnulacion { get; set; }
     public DateTime FechaCreacion { get; set; }
+    /// <summary>Estado del último registro VeriFactu (null si la factura no está en VeriFactu).</summary>
+    public string? VerifactuEstado { get; set; }
+    public string? VerifactuError { get; set; }
+    public string? VerifactuNif { get; set; }
+    public List<FacturaLinea> Lineas { get; set; } = new();
 }

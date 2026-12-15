@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using CellApi.Models;
 
 namespace CellApi.DTOs;
 
@@ -16,6 +17,9 @@ public class ReparacionDto
     public string? Marca { get; set; }
     public string? Modelo { get; set; }
     public string? Imei { get; set; }
+    public string? CodigoDesbloqueo { get; set; }
+    public string? PatronDesbloqueo { get; set; }
+    public EstadoEntrada EstadoEntrada { get; set; } = new();
     public string DescripcionFalla { get; set; } = string.Empty;
     public string? ObservacionesTecnico { get; set; }
     public string? Solucion { get; set; }
@@ -32,6 +36,8 @@ public class ReparacionDto
     public DateTime? FechaEstimadaEntrega { get; set; }
     public DateTime? FechaEntregaReal { get; set; }
     public bool FacturaEnviada { get; set; }
+    /// <summary>Firma para abrir el PDF sin iniciar sesión (?t=…).</summary>
+    public string? TokenPublico { get; set; }
     public List<ReparacionDetalleDto> Detalles { get; set; } = new();
     public List<ReparacionImagenDto> Imagenes { get; set; } = new();
 }
@@ -72,6 +78,14 @@ public class CreateReparacionDto
 
     [MaxLength(20)]
     public string? Imei { get; set; }
+
+    [MaxLength(50)]
+    public string? CodigoDesbloqueo { get; set; }
+
+    [RegularExpression("^[1-9]{2,9}$", ErrorMessage = "El patrón de desbloqueo no es válido.")]
+    public string? PatronDesbloqueo { get; set; }
+
+    public EstadoEntrada? EstadoEntrada { get; set; }
 
     [Required(ErrorMessage = "La descripción de la falla es obligatoria")]
     public string DescripcionFalla { get; set; } = string.Empty;
@@ -118,6 +132,14 @@ public class UpdateReparacionDto
 
     [MaxLength(20)]
     public string? Imei { get; set; }
+
+    [MaxLength(50)]
+    public string? CodigoDesbloqueo { get; set; }
+
+    [RegularExpression("^[1-9]{2,9}$", ErrorMessage = "El patrón de desbloqueo no es válido.")]
+    public string? PatronDesbloqueo { get; set; }
+
+    public EstadoEntrada? EstadoEntrada { get; set; }
 
     [Required(ErrorMessage = "La descripción de la falla es obligatoria")]
     public string DescripcionFalla { get; set; } = string.Empty;
