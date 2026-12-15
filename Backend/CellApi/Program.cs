@@ -49,6 +49,9 @@ builder.Configuration
     .AddEnvironmentVariables()
     .AddCommandLine(args);
 
+// ── Esperar a PostgreSQL (al encender el equipo puede ir por detrás) ──
+await EsperaBaseDatos.EsperarAsync(builder.Configuration.GetConnectionString("DefaultConnection")!);
+
 // ── JWT Authentication ───────────────────────────────────────────
 var jwtKey = await ClaveJwt.ResolverAsync(
     builder.Configuration["Jwt:Key"], builder.Configuration.GetConnectionString("DefaultConnection")!);
