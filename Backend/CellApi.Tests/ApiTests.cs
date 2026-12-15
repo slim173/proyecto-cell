@@ -144,6 +144,46 @@ public class ApiTests(ApiFixture f) : IClassFixture<ApiFixture>
         Assert.Equal(HttpStatusCode.OK, (await f.Raiz.GetAsync($"api/facturas/{id}/pdf")).StatusCode);
     }
 
+    [Fact]
+    public async Task La_factura_manual_admite_datos_escritos_a_mano_y_cliente_nuevo()
+    {
+        // Cliente existente con datos retocados solo para esta factura
+        var cliente = await f.CrearClienteAsync(f.Raiz, "Ficha");
+        var id1 = (await f.Raiz.PostAsJsonAsync("api/facturas", new
+        {
+            ClienteId = cliente, FechaEmision = DateTime.Today, PorcentajeIva = 10m,
+            ClienteNombre = "Taller Pérez SL", ClienteNif = "b12345678", ClienteDireccion = "Calle Mayor 1, 30730 San Javier",
+            Observaciones = "Pago por transferencia",
+            Lineas = new[] { new { Descripcion = "Mano de obra", Cantidad = 1, PrecioUnitario = 100m } }
+        }).DatosAsync()).GetProperty("id").GetInt32();
+        var f1 = await f.Raiz.DatosAsync($"api/facturas/{id1}");
+        Assert.Equal("Taller Pérez SL", f1.GetProperty("clienteNombre").GetString());
+        Assert.Equal("B12345678", f1.GetProperty("clienteNif").GetString());
+        Assert.Equal("Pago por transferencia", f1.GetProperty("observaciones").GetString());
+        Assert.Equal(110m, f1.Dec("total"));
+        Assert.Equal("Ficha", (await f.Raiz.DatosAsync($"api/clientes/{cliente}")).GetProperty("nombre").GetString());
+
+        // Cliente nuevo: se da de alta con la factura
+        var id2 = (await f.Raiz.PostAsJsonAsync("api/facturas", new
+        {
+            ClienteId = 0, FechaEmision = DateTime.Today,
+            ClienteNombre = "Nuevo", ClienteApellidos = "Cliente", ClienteNif = "12345678Z",
+            Lineas = new[] { new { Descripcion = "Funda", Cantidad = 1, PrecioUnitario = 10m } }
+        }).DatosAsync()).GetProperty("id").GetInt32();
+        var f2 = await f.Raiz.DatosAsync($"api/facturas/{id2}");
+        var nuevo = f2.GetProperty("clienteId").GetInt32();
+        Assert.True(nuevo > 0 && nuevo != cliente);
+        Assert.Equal("Nuevo", (await f.Raiz.DatosAsync($"api/clientes/{nuevo}")).GetProperty("nombre").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await f.Raiz.GetAsync($"api/facturas/{id2}/pdf")).StatusCode);
+
+        // Sin cliente ni nombre: rechazada
+        Assert.Equal(HttpStatusCode.BadRequest, (await f.Raiz.PostAsJsonAsync("api/facturas", new
+        {
+            ClienteId = 0, FechaEmision = DateTime.Today,
+            Lineas = new[] { new { Descripcion = "X", Cantidad = 1, PrecioUnitario = 1m } }
+        })).StatusCode);
+    }
+
     // ── Reparaciones y compras ────────────────────────────────────
 
     [Fact]

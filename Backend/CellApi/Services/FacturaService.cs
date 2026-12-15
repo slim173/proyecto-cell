@@ -91,21 +91,41 @@ public class FacturaService : IFacturaService
             Subtotal       = Math.Round(l.Cantidad * l.PrecioUnitario, 2)
         }).ToList();
 
-        var pct     = await _config.GetIvaAsync();
+        var pct     = dto.PorcentajeIva ?? await _config.GetIvaAsync();
         var baseImp = lineas.Sum(l => l.Subtotal);
         var iva     = Math.Round(baseImp * pct / 100, 2);
 
+        static string? T(string? s, int max) =>
+            string.IsNullOrWhiteSpace(s) ? null : s.Trim().Length > max ? s.Trim()[..max] : s.Trim();
+
         var factura = new Factura
         {
-            ClienteId     = dto.ClienteId,
-            FechaEmision  = dto.FechaEmision.Date,
-            BaseImponible = baseImp,
-            PorcentajeIva = pct,
-            ImporteIva    = iva,
-            Total         = baseImp + iva,
-            Lineas        = lineas
+            ClienteId            = dto.ClienteId,
+            FechaEmision         = dto.FechaEmision.Date,
+            BaseImponible        = baseImp,
+            PorcentajeIva        = pct,
+            ImporteIva           = iva,
+            Total                = baseImp + iva,
+            Lineas               = lineas,
+            Observaciones        = T(dto.Observaciones, 2000),
+            // Sin nombre escrito: se copian los datos de la ficha del cliente
+            DatosClienteManuales = !string.IsNullOrWhiteSpace(dto.ClienteNombre),
+            ClienteNombre        = T(dto.ClienteNombre, 200),
+            ClienteApellidos     = T(dto.ClienteApellidos, 200),
+            ClienteNif           = T(dto.ClienteNif, 20)?.ToUpperInvariant(),
+            ClienteDireccion     = T(dto.ClienteDireccion, 500),
         };
-        var id = await _repo.CreateAsync(factura);
+
+        var clienteNuevo = dto.ClienteId > 0 ? null : new Cliente
+        {
+            Nombre    = factura.ClienteNombre!,
+            Apellidos = factura.ClienteApellidos,
+            Nif       = factura.ClienteNif,
+            Direccion = factura.ClienteDireccion,
+            Email     = T(dto.ClienteEmail, 200),
+            Telefono  = T(dto.ClienteTelefono, 20),
+        };
+        var id = await _repo.CreateAsync(factura, clienteNuevo);
         return new CrearFacturaResponseDto { Id = id, NumeroFactura = factura.NumeroFactura };
     }
 

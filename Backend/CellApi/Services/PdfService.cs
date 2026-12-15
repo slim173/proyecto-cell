@@ -156,6 +156,15 @@ public class PdfService : IPdfService
                         t.Cell().Padding(3).AlignRight().Text($"{factura.Total:F2} €").Bold().FontSize(12);
                     });
 
+                    if (!string.IsNullOrWhiteSpace(factura.Observaciones))
+                    {
+                        col.Item().PaddingTop(12).Border(1).BorderColor(Colors.Grey.Lighten2).Padding(8).Column(c =>
+                        {
+                            c.Item().Text("OBSERVACIONES").Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
+                            c.Item().Text(factura.Observaciones).FontSize(9);
+                        });
+                    }
+
                     // QR digital (si hay URL pública configurada)
                     var urlPublicaF = config.GetValueOrDefault("empresa_url_publica", "").TrimEnd('/');
                     if (!string.IsNullOrEmpty(urlPublicaF))
@@ -209,6 +218,7 @@ public class PdfService : IPdfService
             + (!string.IsNullOrEmpty(urlPubFact) ? 28f : 0f)
             + (!string.IsNullOrEmpty(pie) ? 12f : 0f)
             + (factura.VerifactuNif != null ? 44f : 0f)
+            + (string.IsNullOrWhiteSpace(factura.Observaciones) ? 0f : 8f + factura.Observaciones.Length / 35f * 3.5f)
             + 10f;
         var qrVfT = QrVerifactu(config, factura);
 
@@ -298,6 +308,13 @@ public class PdfService : IPdfService
                         r.RelativeItem().Text("TOTAL (IVA incl.):").Bold().FontSize(fsMed);
                         r.AutoItem().AlignRight().Text($"{factura.Total:F2} €").Bold().FontSize(fsMed);
                     });
+
+                    if (!string.IsNullOrWhiteSpace(factura.Observaciones))
+                    {
+                        col.Item().PaddingVertical(2).LineHorizontal(0.5f).LineColor(Colors.Black);
+                        col.Item().Text("OBSERVACIONES").Bold().FontSize(fsTiny);
+                        col.Item().Text(factura.Observaciones).FontSize(fsTiny);
+                    }
 
                     // QR digital (si hay URL pública configurada)
                     if (!string.IsNullOrEmpty(urlPubFact))

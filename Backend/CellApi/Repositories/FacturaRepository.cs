@@ -56,10 +56,15 @@ public class FacturaRepository : IFacturaRepository
             new { ReparacionId = reparacionId });
     }
 
-    public async Task<int> CreateAsync(Factura f)
+    public async Task<int> CreateAsync(Factura f, Cliente? clienteNuevo = null)
     {
         using var conn = _db.CreateConnection();
         using var tx   = conn.BeginTransaction();
+        if (clienteNuevo != null)
+            f.ClienteId = await conn.ExecuteScalarAsync<int>(@"
+                INSERT INTO clientes (nombre, apellidos, email, telefono, direccion, nif, activo)
+                VALUES (@Nombre, @Apellidos, @Email, @Telefono, @Direccion, @Nif, true)
+                RETURNING id", clienteNuevo, tx);
         await InsertarAsync(conn, tx, f);
         tx.Commit();
         return f.Id;
@@ -77,17 +82,22 @@ public class FacturaRepository : IFacturaRepository
             INSERT INTO facturas
                 (numero_factura, venta_id, reparacion_id, cliente_id,
                  cliente_nombre, cliente_apellidos, cliente_nif, cliente_direccion,
-                 fecha_emision, base_imponible, porcentaje_iva, importe_iva, total)
+                 fecha_emision, base_imponible, porcentaje_iva, importe_iva, total, observaciones)
             SELECT @NumeroFactura, @VentaId, @ReparacionId, c.id,
-                   c.nombre, c.apellidos, c.nif,
-                   NULLIF(CONCAT_WS(', ', NULLIF(c.direccion, ''), NULLIF(TRIM(CONCAT_WS(' ', c.codigo_postal, c.ciudad)), '')), ''),
-                   @FechaEmision, @BaseImponible, @PorcentajeIva, @ImporteIva, @Total
+                   CASE WHEN @Manual THEN @ClienteNombre    ELSE c.nombre    END,
+                   CASE WHEN @Manual THEN @ClienteApellidos ELSE c.apellidos END,
+                   CASE WHEN @Manual THEN @ClienteNif       ELSE c.nif       END,
+                   CASE WHEN @Manual THEN @ClienteDireccion
+                        ELSE NULLIF(CONCAT_WS(', ', NULLIF(c.direccion, ''), NULLIF(TRIM(CONCAT_WS(' ', c.codigo_postal, c.ciudad)), '')), '') END,
+                   @FechaEmision, @BaseImponible, @PorcentajeIva, @ImporteIva, @Total, @Observaciones
             FROM clientes c WHERE c.id = @ClienteId
             RETURNING id", new
         {
             f.NumeroFactura, f.VentaId, f.ReparacionId, f.ClienteId,
+            Manual = f.DatosClienteManuales,
+            f.ClienteNombre, f.ClienteApellidos, f.ClienteNif, f.ClienteDireccion,
             FechaEmision = f.FechaEmision.Date,
-            f.BaseImponible, f.PorcentajeIva, f.ImporteIva, f.Total
+            f.BaseImponible, f.PorcentajeIva, f.ImporteIva, f.Total, f.Observaciones
         }, tx);
 
         f.Id = id ?? throw new KeyNotFoundException($"Cliente {f.ClienteId} no encontrado.");

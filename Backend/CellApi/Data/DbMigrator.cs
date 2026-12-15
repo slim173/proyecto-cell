@@ -590,6 +590,9 @@ public static class DbMigrator
                 CREATE UNIQUE INDEX IF NOT EXISTS uq_factura_vigente_reparacion
                     ON facturas (reparacion_id) WHERE NOT anulada"),
 
+            ("facturas_observaciones", @"
+                ALTER TABLE facturas ADD COLUMN IF NOT EXISTS observaciones TEXT"),
+
             // ── VeriFactu: registros de facturación encadenados ──
             ("verifactu_registros", @"
                 CREATE TABLE IF NOT EXISTS verifactu_registros (

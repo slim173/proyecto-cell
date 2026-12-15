@@ -21,6 +21,7 @@ public class FacturaDto
     public string? PdfPath { get; set; }
     public bool Anulada { get; set; }
     public string? MotivoAnulacion { get; set; }
+    public string? Observaciones { get; set; }
     public DateTime FechaCreacion { get; set; }
     /// <summary>Firma para abrir el PDF sin iniciar sesión (?t=…).</summary>
     public string? TokenPublico { get; set; }
@@ -46,9 +47,23 @@ public class AnularFacturaDto
 
 public class CreateFacturaDto
 {
+    /// <summary>0 = cliente nuevo: se da de alta con los datos de abajo.</summary>
     public int ClienteId { get; set; }
     public DateTime FechaEmision { get; set; } = DateTime.Today;
     public List<CreateFacturaLineaDto> Lineas { get; set; } = new();
+
+    // Datos del cliente tal como saldrán en la factura (escritos a mano o retocados)
+    public string? ClienteNombre { get; set; }
+    public string? ClienteApellidos { get; set; }
+    public string? ClienteNif { get; set; }
+    public string? ClienteDireccion { get; set; }
+    // Solo para el alta de un cliente nuevo
+    public string? ClienteEmail { get; set; }
+    public string? ClienteTelefono { get; set; }
+
+    /// <summary>null = el IVA por defecto de la empresa.</summary>
+    public decimal? PorcentajeIva { get; set; }
+    public string? Observaciones { get; set; }
 }
 
 public class CreateFacturaLineaDto

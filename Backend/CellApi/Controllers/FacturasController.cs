@@ -25,8 +25,10 @@ public class FacturasController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<ApiResponse<CrearFacturaResponseDto>>> Create([FromBody] CreateFacturaDto dto)
     {
-        if (dto.ClienteId <= 0)
-            return BadRequest(ApiResponse<CrearFacturaResponseDto>.Fail("Debe seleccionar un cliente."));
+        if (dto.ClienteId <= 0 && string.IsNullOrWhiteSpace(dto.ClienteNombre))
+            return BadRequest(ApiResponse<CrearFacturaResponseDto>.Fail("Selecciona un cliente o escribe el nombre o razón social del nuevo."));
+        if (dto.PorcentajeIva is < 0 or > 100)
+            return BadRequest(ApiResponse<CrearFacturaResponseDto>.Fail("El porcentaje de IVA no es válido."));
         if (dto.Lineas.Count == 0)
             return BadRequest(ApiResponse<CrearFacturaResponseDto>.Fail("La factura debe tener al menos una línea."));
         if (dto.Lineas.Any(l => string.IsNullOrWhiteSpace(l.Descripcion)))

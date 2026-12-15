@@ -20,6 +20,9 @@ public class Factura
     public string? PdfPath { get; set; }
     public bool Anulada { get; set; }
     public string? MotivoAnulacion { get; set; }
+    public string? Observaciones { get; set; }
+    /// <summary>Al crear: usar tal cual ClienteNombre/Apellidos/Nif/Direccion en vez de copiarlos de la ficha.</summary>
+    public bool DatosClienteManuales { get; set; }
     public DateTime FechaCreacion { get; set; }
     /// <summary>Estado del último registro VeriFactu (null si la factura no está en VeriFactu).</summary>
     public string? VerifactuEstado { get; set; }

@@ -20,27 +20,95 @@
     <!-- Columna izquierda: datos principales + líneas -->
     <div class="col-lg-8">
 
-        <!-- Datos de cabecera -->
+        <!-- Cliente -->
+        <div class="card shadow-sm mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-user me-2 text-primary"></i>Cliente</span>
+                <div class="btn-group btn-group-sm">
+                    <button class="btn @(_clienteNuevo ? "btn-outline-primary" : "btn-primary")" @onclick="() => CambiarModo(false)">
+                        <i class="fas fa-search me-1"></i>Cliente existente
+                    </button>
+                    <button class="btn @(_clienteNuevo ? "btn-primary" : "btn-outline-primary")" @onclick="() => CambiarModo(true)">
+                        <i class="fas fa-user-plus me-1"></i>Escribir datos (cliente nuevo)
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    @if (!_clienteNuevo)
+                    {
+                        <div class="col-12">
+                            <label class="form-label">Buscar cliente <span class="text-danger">*</span></label>
+                            <select class="form-select @(_validado && _dto.ClienteId == 0 ? "is-invalid" : "")"
+                                    value="@_dto.ClienteId" @onchange="SeleccionarCliente">
+                                <option value="0">— Selecciona un cliente —</option>
+                                @foreach (var c in _clientes)
+                                {
+                                    <option value="@c.Id">@c.NombreCompleto @(!string.IsNullOrEmpty(c.Nif) ? $"({c.Nif})" : "")</option>
+                                }
+                            </select>
+                            @if (_validado && _dto.ClienteId == 0)
+                            {
+                                <div class="invalid-feedback">Selecciona un cliente o escribe los datos de uno nuevo.</div>
+                            }
+                            @if (_dto.ClienteId > 0)
+                            {
+                                <small class="text-muted">Puedes cambiar los datos de abajo: solo se modifican en esta factura, no en la ficha del cliente.</small>
+                            }
+                        </div>
+                    }
+
+                    @if (_clienteNuevo || _dto.ClienteId > 0)
+                    {
+                        <div class="col-md-6">
+                            <label class="form-label">Nombre o razón social <span class="text-danger">*</span></label>
+                            <input class="form-control @(_validado && string.IsNullOrWhiteSpace(_dto.ClienteNombre) ? "is-invalid" : "")"
+                                   maxlength="200" @bind="_dto.ClienteNombre" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Apellidos</label>
+                            <input class="form-control" maxlength="200" @bind="_dto.ClienteApellidos" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">NIF / CIF / NIE</label>
+                            <input class="form-control text-uppercase" maxlength="20" @bind="_dto.ClienteNif" />
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label">Dirección completa</label>
+                            <input class="form-control" maxlength="500" placeholder="Calle, número, CP, ciudad"
+                                   @bind="_dto.ClienteDireccion" />
+                        </div>
+                        @if (_clienteNuevo)
+                        {
+                            <div class="col-md-6">
+                                <label class="form-label">Email</label>
+                                <input class="form-control" type="email" maxlength="200" @bind="_dto.ClienteEmail" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Teléfono</label>
+                                <input class="form-control" maxlength="20" @bind="_dto.ClienteTelefono" />
+                            </div>
+                            <div class="col-12">
+                                <small class="text-muted"><i class="fas fa-info-circle me-1"></i>El cliente se guardará en Clientes al crear la factura.</small>
+                            </div>
+                        }
+                        @if (string.IsNullOrWhiteSpace(_dto.ClienteNif))
+                        {
+                            <div class="col-12">
+                                <small class="text-warning"><i class="fas fa-exclamation-triangle me-1"></i>Sin NIF la factura será simplificada (ticket).</small>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Datos de la factura -->
         <div class="card shadow-sm mb-3">
             <div class="card-header"><i class="fas fa-info-circle me-2 text-primary"></i>Datos de la factura</div>
             <div class="card-body">
                 <div class="row g-3">
-                    <div class="col-md-7">
-                        <label class="form-label">Cliente <span class="text-danger">*</span></label>
-                        <select class="form-select @(_validado && _dto.ClienteId == 0 ? "is-invalid" : "")"
-                                @bind="_dto.ClienteId">
-                            <option value="0">— Selecciona un cliente —</option>
-                            @foreach (var c in _clientes)
-                            {
-                                <option value="@c.Id">@c.NombreCompleto @(!string.IsNullOrEmpty(c.Nif) ? $"({c.Nif})" : "")</option>
-                            }
-                        </select>
-                        @if (_validado && _dto.ClienteId == 0)
-                        {
-                            <div class="invalid-feedback">Selecciona un cliente.</div>
-                        }
-                    </div>
-                    <div class="col-md-5">
+                    <div class="col-md-6">
                         <label class="form-label">Fecha de emisión <span class="text-danger">*</span></label>
                         <input class="form-control @(_validado && !FechaValida ? "is-invalid" : "")" type="date"
                                min="@DateTime.Today.Year-01-01" max="@DateTime.Today.ToString("yyyy-MM-dd")"
@@ -49,6 +117,20 @@
                         {
                             <div class="invalid-feedback">Debe ser una fecha de este año y no futura.</div>
                         }
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">IVA</label>
+                        <select class="form-select" @bind="_iva">
+                            @foreach (var t in TiposIva)
+                            {
+                                <option value="@t">@t.ToString("0.##") %@(t == 21 ? " (general)" : t == 10 ? " (reducido)" : t == 4 ? " (superreducido)" : t == 0 ? " (exento)" : "")</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Observaciones <small class="text-muted">(salen en la factura)</small></label>
+                        <textarea class="form-control" rows="2" maxlength="2000"
+                                  placeholder="Forma de pago, garantía, referencias…" @bind="_dto.Observaciones"></textarea>
                     </div>
                 </div>
             </div>
@@ -69,7 +151,7 @@
                             <tr>
                                 <th style="min-width:220px">Descripción</th>
                                 <th style="width:90px" class="text-center">Cant.</th>
-                                <th style="width:130px" class="text-end">Precio unit.</th>
+                                <th style="width:130px" class="text-end">Precio unit. <small class="text-muted">(sin IVA)</small></th>
                                 <th style="width:120px" class="text-end">Subtotal</th>
                                 <th style="width:42px"></th>
                             </tr>
@@ -146,26 +228,13 @@
                     <span class="fw-800 fs-5" style="color:#3f37c9">@Total.ToString("N2") €</span>
                 </div>
 
-                <!-- Info cliente seleccionado -->
-                @if (_clienteSeleccionado != null)
+                @if (!string.IsNullOrWhiteSpace(_dto.ClienteNombre))
                 {
                     <div class="p-2 rounded mb-3" style="background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.2)">
-                        <div class="fw-semibold small">@_clienteSeleccionado.NombreCompleto</div>
-                        @if (!string.IsNullOrEmpty(_clienteSeleccionado.Nif))
-                        {
-                            <div class="small text-muted">NIF: @_clienteSeleccionado.Nif</div>
-                        }
-                        else
-                        {
-                            <div class="small text-warning">
-                                <i class="fas fa-exclamation-triangle me-1"></i>Sin NIF: la factura saldrá sin él.
-                                <a href="/clientes/@_clienteSeleccionado.Id/editar">Completar ficha</a>
-                            </div>
-                        }
-                        @if (!string.IsNullOrEmpty(_clienteSeleccionado.Email))
-                        {
-                            <div class="small text-muted"><i class="fas fa-envelope me-1 opacity-50"></i>@_clienteSeleccionado.Email</div>
-                        }
+                        <div class="fw-semibold small">@($"{_dto.ClienteNombre} {_dto.ClienteApellidos}".Trim())</div>
+                        @if (!string.IsNullOrWhiteSpace(_dto.ClienteNif)) { <div class="small text-muted">NIF: @_dto.ClienteNif</div> }
+                        @if (!string.IsNullOrWhiteSpace(_dto.ClienteDireccion)) { <div class="small text-muted">@_dto.ClienteDireccion</div> }
+                        @if (_clienteNuevo) { <span class="badge bg-info text-dark mt-1">Cliente nuevo</span> }
                     </div>
                 }
 
@@ -199,12 +268,37 @@
     decimal ImporteIva    => Math.Round(BaseImponible * _iva / 100, 2);
     decimal Total         => BaseImponible + ImporteIva;
 
-    ClienteDto? _clienteSeleccionado => _clientes.FirstOrDefault(c => c.Id == _dto.ClienteId);
+    bool _clienteNuevo;
+    static readonly decimal[] TiposIva = [21m, 10m, 4m, 0m];
+
+    void CambiarModo(bool nuevo)
+    {
+        if (_clienteNuevo == nuevo) return;
+        _clienteNuevo = nuevo;
+        _dto.ClienteId = 0;
+        _dto.ClienteNombre = _dto.ClienteApellidos = _dto.ClienteNif = _dto.ClienteDireccion = null;
+        _dto.ClienteEmail = _dto.ClienteTelefono = null;
+    }
+
+    void SeleccionarCliente(ChangeEventArgs e)
+    {
+        _dto.ClienteId = int.TryParse(e.Value?.ToString(), out var id) ? id : 0;
+        var c = _clientes.FirstOrDefault(x => x.Id == _dto.ClienteId);
+        _dto.ClienteNombre    = c?.Nombre;
+        _dto.ClienteApellidos = c?.Apellidos;
+        _dto.ClienteNif       = c?.Nif;
+        _dto.ClienteDireccion = c == null ? null : string.Join(", ", new[]
+        {
+            c.Direccion, $"{c.CodigoPostal} {c.Ciudad}".Trim()
+        }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        if (string.IsNullOrWhiteSpace(_dto.ClienteDireccion)) _dto.ClienteDireccion = null;
+    }
 
     protected override async Task OnInitializedAsync()
     {
         _clientes = await ClienteSvc.GetAllAsync(soloActivos: true);
         _iva      = (await EmpresaSvc.GetAsync())?.IvaPorcentaje ?? 21;
+        if (!TiposIva.Contains(_iva)) _iva = 21;
     }
 
     void AgregarLinea()  => _dto.Lineas.Add(new());
@@ -214,12 +308,15 @@
     {
         _validado = true;
 
-        if (_guardando || _dto.ClienteId == 0 || !FechaValida) return;
+        if (_guardando || !FechaValida) return;
+        if (!_clienteNuevo && _dto.ClienteId == 0) return;
+        if (string.IsNullOrWhiteSpace(_dto.ClienteNombre)) return;
         if (_dto.Lineas.Count == 0) return;
         if (_dto.Lineas.Any(l => string.IsNullOrWhiteSpace(l.Descripcion) || l.Cantidad <= 0 || l.PrecioUnitario <= 0))
             return;
 
-        _dto.FechaEmision = _fecha!.Value;
+        _dto.FechaEmision  = _fecha!.Value;
+        _dto.PorcentajeIva = _iva;
         _guardando = true;
         var (ok, id, msg) = await Svc.CreateAsync(_dto);
         _guardando = false;
