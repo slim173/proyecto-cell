@@ -800,6 +800,23 @@ public class CreateEmpresaTenantDto
     public string? EmailContacto { get; set; }
 }
 
+public class UpdateEmpresaTenantDto
+{
+    public string  Nombre        { get; set; } = "";
+    public string? EmailContacto { get; set; }
+}
+
+public class UsuarioEmpresaDto
+{
+    public int      Id            { get; set; }
+    public string   Username      { get; set; } = "";
+    public string   Nombre        { get; set; } = "";
+    public string?  Email         { get; set; }
+    public string   Rol           { get; set; } = "";
+    public bool     Activo        { get; set; }
+    public DateTime FechaCreacion { get; set; }
+}
+
 // ── VeriFactu ───────────────────────────────────────────────────
 public class VerifactuEstadoDto
 {

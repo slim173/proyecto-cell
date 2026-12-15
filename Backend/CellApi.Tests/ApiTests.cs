@@ -49,6 +49,98 @@ public class ApiTests(ApiFixture f) : IClassFixture<ApiFixture>
     }
 
     [Fact]
+    public async Task Al_desactivar_una_empresa_las_sesiones_abiertas_se_cortan_al_momento()
+    {
+        await f.Raiz.PostAsJsonAsync("api/empresas-tenant",
+            new { Nombre = "Abierta", AdminUsername = "abierta", ApiFixture.AdminPassword }).DatosAsync();
+        var api = await f.LoginAsync("abierta", ApiFixture.AdminPassword);
+        Assert.True((await api.GetAsync("api/clientes")).IsSuccessStatusCode);   // la sesión queda en caché
+
+        var id = await f.SqlAsync<int>("SELECT id FROM empresas_tenant WHERE nombre = 'Abierta'");
+        (await f.Raiz.PatchAsJsonAsync($"api/empresas-tenant/{id}/activa", false)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.GetAsync("api/clientes")).StatusCode);
+    }
+
+    [Fact]
+    public async Task El_alta_de_empresa_valida_los_datos_y_genera_un_schema_limpio()
+    {
+        Assert.Equal("emp_moviles_nandu",
+            await f.SqlAsync<string>("SELECT schema_name FROM empresas_tenant WHERE nombre = 'Móviles Ñandú'"));
+
+        async Task<string> Fallo(object dto)
+        {
+            var r = await f.Raiz.PostAsJsonAsync("api/empresas-tenant", dto);
+            Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+            return await r.Content.ReadAsStringAsync();
+        }
+        // Mismo nombre (sin distinguir mayúsculas), usuario repetido en otra caja, usuario con espacios, email mal escrito
+        Assert.Contains("Ya existe", await Fallo(new { Nombre = " móviles ñandú ", AdminUsername = "otro1", ApiFixture.AdminPassword }));
+        Assert.Contains("usuario ya existe", await Fallo(new { Nombre = "Nueva1", AdminUsername = "JEFE2", ApiFixture.AdminPassword }));
+        Assert.Contains("sin espacios", await Fallo(new { Nombre = "Nueva2", AdminUsername = "con espacio", ApiFixture.AdminPassword }));
+        Assert.Contains("email", await Fallo(new { Nombre = "Nueva3", AdminUsername = "nueva3", ApiFixture.AdminPassword, EmailContacto = "sin-arroba" }));
+
+        // Los campos opcionales vacíos ("" en el formulario) no dan error
+        await f.Raiz.PostAsJsonAsync("api/empresas-tenant",
+            new { Nombre = "Vacía", AdminUsername = "vacia", ApiFixture.AdminPassword, AdminEmail = "", EmailContacto = "" }).DatosAsync();
+        Assert.Equal(0, await f.SqlAsync<int>("SELECT COUNT(*) FROM pg_namespace WHERE nspname LIKE 'emp_nueva%'"));
+    }
+
+    [Fact]
+    public async Task Los_datos_de_la_empresa_se_validan_y_se_normalizan_al_guardar()
+    {
+        var actual = await f.Otra.DatosAsync("api/configuracion/empresa");
+        object Con(Action<Dictionary<string, object?>> cambio)
+        {
+            var d = actual.EnumerateObject().ToDictionary(p => p.Name, p => (object?)p.Value);
+            cambio(d);
+            return d;
+        }
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await f.Otra.PutAsJsonAsync("api/configuracion/empresa",
+            Con(d => d["ivaPorcentaje"] = 500))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await f.Otra.PutAsJsonAsync("api/configuracion/empresa",
+            Con(d => d["nombre"] = "  "))).StatusCode);
+
+        (await f.Otra.PutAsJsonAsync("api/configuracion/empresa",
+            Con(d => { d["cif"] = "b-1234 5678"; d["urlPortal"] = "doctormovil.es/"; }))).EnsureSuccessStatusCode();
+        var guardado = await f.Otra.DatosAsync("api/configuracion/empresa");
+        Assert.Equal("B12345678", guardado.GetProperty("cif").GetString());
+        Assert.Equal("https://doctormovil.es", guardado.GetProperty("urlPortal").GetString());
+    }
+
+    [Fact]
+    public async Task El_admin_principal_edita_empresas_y_cambia_contrasenas_de_sus_usuarios()
+    {
+        await f.Raiz.PostAsJsonAsync("api/empresas-tenant",
+            new { Nombre = "Editable", AdminUsername = "editable", ApiFixture.AdminPassword }).DatosAsync();
+        var id = await f.SqlAsync<int>("SELECT id FROM empresas_tenant WHERE nombre = 'Editable'");
+
+        (await f.Raiz.PutAsJsonAsync($"api/empresas-tenant/{id}",
+            new { Nombre = "Editada S.L.", EmailContacto = "hola@editada.es" })).EnsureSuccessStatusCode();
+        Assert.Equal("hola@editada.es", await f.SqlAsync<string>($"SELECT email_contacto FROM empresas_tenant WHERE id = {id}"));
+        Assert.Equal(HttpStatusCode.Conflict, (await f.Raiz.PutAsJsonAsync($"api/empresas-tenant/{id}",
+            new { Nombre = "Móviles Ñandú" })).StatusCode);
+
+        var usuarios = (await f.Raiz.DatosAsync($"api/empresas-tenant/{id}/usuarios")).EnumerateArray().ToList();
+        var admin    = Assert.Single(usuarios);
+        Assert.Equal("editable", admin.GetProperty("username").GetString());
+
+        (await f.Raiz.PostAsJsonAsync($"api/empresas-tenant/{id}/usuarios/{admin.GetProperty("id").GetInt32()}/password",
+            new { PasswordNueva = "nueva-clave" })).EnsureSuccessStatusCode();
+        await f.LoginAsync("editable", "nueva-clave");
+
+        // No se puede cambiar por esta vía la contraseña de un usuario de otra empresa
+        var idRaiz = await f.SqlAsync<int>("SELECT id FROM usuarios WHERE username = 'admin'");
+        Assert.Equal(HttpStatusCode.NotFound, (await f.Raiz.PostAsJsonAsync($"api/empresas-tenant/{id}/usuarios/{idRaiz}/password",
+            new { PasswordNueva = "robada123" })).StatusCode);
+
+        // Y el admin de otra empresa no puede usar nada de esto
+        Assert.Equal(HttpStatusCode.Forbidden, (await f.Otra.GetAsync($"api/empresas-tenant/{id}/usuarios")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await f.Otra.PutAsJsonAsync($"api/empresas-tenant/{id}",
+            new { Nombre = "Hackeada" })).StatusCode);
+    }
+
+    [Fact]
     public async Task Todas_las_secciones_funcionan_en_una_empresa_nueva()
     {
         foreach (var ruta in new[] { "dashboard", "clientes", "productos", "productos/categorias", "productos/stock-bajo",

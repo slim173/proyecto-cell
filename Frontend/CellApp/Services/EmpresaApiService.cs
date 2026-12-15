@@ -23,8 +23,14 @@ public class EmpresaApiService
         try
         {
             var resp = await _http.PutAsJsonAsync("api/configuracion/empresa", dto);
-            var r    = await resp.Content.ReadFromJsonAsync<ApiResponse<EmpresaDto>>();
-            return (r?.Success ?? false, r?.Message ?? r?.Errors.FirstOrDefault() ?? "Error");
+            if (resp.StatusCode == System.Net.HttpStatusCode.Forbidden)
+                return (false, "Solo un administrador puede cambiar los datos de la empresa.");
+            ApiResponse<EmpresaDto>? r = null;
+            try { r = await resp.Content.ReadFromJsonAsync<ApiResponse<EmpresaDto>>(); } catch { /* sin cuerpo JSON */ }
+            if (resp.IsSuccessStatusCode) return (true, r?.Message ?? "");
+            var msg = r?.Message;
+            if (string.IsNullOrWhiteSpace(msg)) msg = r?.Errors.FirstOrDefault();
+            return (false, string.IsNullOrWhiteSpace(msg) ? $"Error al guardar ({(int)resp.StatusCode})." : msg);
         }
         catch (Exception ex)
         {

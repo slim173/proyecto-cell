@@ -14,8 +14,22 @@
 
 <LoadingSpinner Cargando="_cargando" />
 
-@if (!_cargando)
+@if (!_cargando && _empresaOriginal == null)
 {
+    <div class="alert alert-danger d-flex align-items-center justify-content-between">
+        <span><i class="fas fa-exclamation-triangle me-2"></i>No se pudieron cargar los datos de la empresa. Comprueba la conexión con el servidor.</span>
+        <button class="btn btn-sm btn-outline-danger" @onclick="Recargar">Reintentar</button>
+    </div>
+}
+else if (!_cargando)
+{
+    @if (!AuthState.IsAdmin)
+    {
+        <div class="alert alert-info py-2 small">
+            <i class="fas fa-lock me-1"></i>Solo un administrador puede cambiar estos datos. Puedes consultarlos.
+        </div>
+    }
+    <fieldset disabled="@(!AuthState.IsAdmin)">
     <div class="row g-4">
         <!-- ── Columna izquierda: datos empresa ── -->
         <div class="col-lg-6">
@@ -515,15 +529,23 @@
     }
 
     <!-- Botón guardar -->
-    <div class="d-flex justify-content-end mt-4">
-        <button class="btn btn-primary px-4" @onclick="Guardar" disabled="@_guardando">
-            @if (_guardando)
-            {
-                <span class="spinner-border spinner-border-sm me-2"></span>
-            }
-            <i class="fas fa-save me-2"></i>Guardar configuración
-        </button>
-    </div>
+    @if (AuthState.IsAdmin)
+    {
+        <div class="d-flex justify-content-end mt-4">
+            <button class="btn btn-primary px-4" @onclick="Guardar" disabled="@_guardando">
+                @if (_guardando)
+                {
+                    <span class="spinner-border spinner-border-sm me-2"></span>
+                }
+                else
+                {
+                    <i class="fas fa-save me-2"></i>
+                }
+                Guardar configuración
+            </button>
+        </div>
+    }
+    </fieldset>
 }
 
 @code {
@@ -546,6 +568,17 @@
         if (!AuthState.IsAuthenticated) { Nav.NavigateTo("/login"); return; }
         _apiBase = (Config["ApiBaseUrl"] ?? "http://localhost:51013").TrimEnd('/');
         _qrTs    = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        await CargarAsync();
+    }
+
+    async Task Recargar()
+    {
+        _cargando = true;
+        await CargarAsync();
+    }
+
+    async Task CargarAsync()
+    {
         try
         {
             _empresaOriginal = await Svc.GetAsync();
@@ -671,11 +704,15 @@
     async Task Guardar()
     {
         _error = string.Empty;
+        if (_empresaOriginal == null) return;   // nunca guardar un formulario que no se cargó
         if (string.IsNullOrWhiteSpace(_dto.Nombre))
         {
             _error = "El nombre de la empresa es obligatorio.";
             return;
         }
+        if (_dto.IvaPorcentaje is < 0 or > 100) { _error = "El IVA debe estar entre 0 y 100."; return; }
+        if (_dto.SmtpPuerto is < 1 or > 65535) { _error = "El puerto SMTP no es válido (normalmente 587 o 465)."; return; }
+        if (_dto.RecordatorioDias is < 1 or > 365) { _error = "Los días del recordatorio deben estar entre 1 y 365."; return; }
 
         _guardando = true;
         try
@@ -684,7 +721,10 @@
             if (ok)
             {
                 Notif.Success("Configuración de empresa guardada correctamente.");
-                _empresaOriginal = await Svc.GetAsync();
+                _empresaOriginal = await Svc.GetAsync() ?? _empresaOriginal;
+                _dto.Cif             = _empresaOriginal.Cif;
+                _dto.UrlPortal       = _empresaOriginal.UrlPortal;
+                _dto.UrlPublica      = _empresaOriginal.UrlPublica;
                 _dto.SmtpPassword    = null; // limpiar después de guardar
                 _dto.TwilioAuthToken = null;
             }

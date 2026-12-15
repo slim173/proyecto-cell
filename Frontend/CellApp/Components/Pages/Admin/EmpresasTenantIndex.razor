@@ -18,46 +18,74 @@
     return;
 }
 
-<div class="d-flex align-items-center justify-content-between mb-4">
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
     <div>
         <h4 class="mb-0 fw-bold"><i class="fas fa-building me-2 text-primary"></i>Gestión de Empresas</h4>
         <div class="text-muted small mt-1">Cada empresa tiene su base de datos independiente</div>
     </div>
-    <button class="btn btn-primary btn-sm" @onclick="AbrirModal">
-        <i class="fas fa-plus me-1"></i>Nueva empresa
-    </button>
+    <div class="d-flex gap-2">
+        <button class="btn btn-outline-secondary btn-sm" @onclick="CargarAsync" disabled="@_cargando" title="Recargar">
+            <i class="fas fa-sync @(_cargando ? "fa-spin" : "")"></i>
+        </button>
+        <button class="btn btn-primary btn-sm" @onclick="AbrirNueva">
+            <i class="fas fa-plus me-1"></i>Nueva empresa
+        </button>
+    </div>
 </div>
 
-@if (_cargando)
+@if (_cargando && _empresas == null)
 {
     <div class="text-center py-5 text-muted">
         <div class="spinner-border spinner-border-sm me-2"></div>Cargando...
     </div>
 }
+else if (_empresas == null)
+{
+    <div class="alert alert-danger d-flex align-items-center justify-content-between">
+        <span><i class="fas fa-exclamation-triangle me-2"></i>@_errorCarga</span>
+        <button class="btn btn-sm btn-outline-danger" @onclick="CargarAsync">Reintentar</button>
+    </div>
+}
 else
 {
     <div class="row g-3 mb-4">
-        <div class="col-md-3">
+        <div class="col-6 col-md-3">
             <div class="card shadow-sm text-center p-3">
                 <div class="text-muted small">Total empresas</div>
                 <div class="fw-bold fs-3">@_empresas.Count</div>
             </div>
         </div>
-        <div class="col-md-3">
+        <div class="col-6 col-md-3">
             <div class="card shadow-sm text-center p-3">
                 <div class="text-muted small">Activas</div>
                 <div class="fw-bold fs-3 text-success">@_empresas.Count(e => e.Activa)</div>
             </div>
         </div>
-        <div class="col-md-3">
+        <div class="col-6 col-md-3">
             <div class="card shadow-sm text-center p-3">
-                <div class="text-muted small">Total usuarios</div>
+                <div class="text-muted small">Inactivas</div>
+                <div class="fw-bold fs-3 text-danger">@_empresas.Count(e => !e.Activa)</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card shadow-sm text-center p-3">
+                <div class="text-muted small">Usuarios activos</div>
                 <div class="fw-bold fs-3 text-primary">@_empresas.Sum(e => e.NumUsuarios)</div>
             </div>
         </div>
     </div>
 
     <div class="card shadow-sm">
+        @if (_empresas.Count > 5)
+        {
+            <div class="card-header bg-white">
+                <div class="input-group input-group-sm" style="max-width:320px">
+                    <span class="input-group-text"><i class="fas fa-search"></i></span>
+                    <input class="form-control" placeholder="Buscar por nombre o email…"
+                           @bind="_filtro" @bind:event="oninput" />
+                </div>
+            </div>
+        }
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
@@ -65,27 +93,31 @@ else
                         <th>Empresa</th>
                         <th>Schema (DB)</th>
                         <th>Email contacto</th>
-                        <th>Usuarios</th>
+                        <th class="text-center">Usuarios</th>
                         <th>Creada</th>
                         <th>Estado</th>
-                        <th></th>
+                        <th class="text-end">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var e in _empresas)
+                    @foreach (var e in Filtradas)
                     {
-                        <tr>
+                        var principal = e.SchemaName == "public";
+                        <tr class="@(e.Activa ? "" : "table-secondary")">
                             <td>
                                 <div class="fw-semibold">@e.Nombre</div>
-                                @if (e.SchemaName == "public")
+                                @if (principal)
                                 {
                                     <span class="badge bg-warning text-dark" style="font-size:.65rem">Principal</span>
                                 }
                             </td>
                             <td><code class="small text-muted">@e.SchemaName</code></td>
-                            <td class="small text-muted">@e.EmailContacto</td>
-                            <td>
-                                <span class="badge bg-secondary">@e.NumUsuarios</span>
+                            <td class="small text-muted">@(string.IsNullOrEmpty(e.EmailContacto) ? "—" : e.EmailContacto)</td>
+                            <td class="text-center">
+                                <button class="btn btn-sm btn-link p-0 text-decoration-none" title="Ver usuarios"
+                                        @onclick="() => AbrirUsuarios(e)">
+                                    <span class="badge bg-secondary">@e.NumUsuarios</span>
+                                </button>
                             </td>
                             <td class="small text-muted">@e.FechaCreacion.ToString("dd/MM/yyyy")</td>
                             <td>
@@ -98,12 +130,28 @@ else
                                     <span class="badge bg-danger">Inactiva</span>
                                 }
                             </td>
-                            <td>
-                                @if (e.SchemaName != "public")
+                            <td class="text-end text-nowrap">
+                                <button class="btn btn-sm btn-outline-secondary" title="Usuarios y contraseñas"
+                                        @onclick="() => AbrirUsuarios(e)">
+                                    <i class="fas fa-users"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-primary" title="Editar"
+                                        @onclick="() => AbrirEditar(e)">
+                                    <i class="fas fa-pen"></i>
+                                </button>
+                                @if (!principal)
                                 {
                                     <button class="btn btn-sm @(e.Activa ? "btn-outline-danger" : "btn-outline-success")"
-                                            @onclick="() => ToggleActiva(e)">
-                                        @(e.Activa ? "Desactivar" : "Activar")
+                                            disabled="@(_cambiandoId == e.Id)"
+                                            @onclick="() => PedirCambioEstado(e)">
+                                        @if (_cambiandoId == e.Id)
+                                        {
+                                            <span class="spinner-border spinner-border-sm"></span>
+                                        }
+                                        else
+                                        {
+                                            @(e.Activa ? "Desactivar" : "Activar")
+                                        }
                                     </button>
                                 }
                             </td>
@@ -113,72 +161,104 @@ else
                     {
                         <tr><td colspan="7" class="text-center text-muted py-4">Sin empresas registradas</td></tr>
                     }
+                    else if (!Filtradas.Any())
+                    {
+                        <tr><td colspan="7" class="text-center text-muted py-4">Ninguna empresa coincide con «@_filtro»</td></tr>
+                    }
                 </tbody>
             </table>
         </div>
     </div>
 }
 
-<!-- Modal nueva empresa -->
+<ConfirmDialog @ref="_confirm"
+               Titulo="Desactivar empresa"
+               Mensaje="@($"Todos los usuarios de «{_pendiente?.Nombre}» perderán el acceso al momento y dejarán de enviarse sus recordatorios y registros VeriFactu. Sus datos se conservan y puedes volver a activarla cuando quieras.")"
+               OnConfirm="ConfirmarCambioEstado"
+               OnCancel="() => _pendiente = null" />
+
+<!-- Modal nueva / editar empresa -->
 @if (_mostrarModal)
 {
     <div class="modal show d-block" tabindex="-1" style="background:rgba(0,0,0,.55);backdrop-filter:blur(3px)">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title"><i class="fas fa-building me-2"></i>Nueva empresa</h5>
-                    <button type="button" class="btn-close" @onclick="CerrarModal"></button>
+                    <h5 class="modal-title">
+                        <i class="fas fa-building me-2"></i>@(_editando == null ? "Nueva empresa" : "Editar empresa")
+                    </h5>
+                    <button type="button" class="btn-close" @onclick="CerrarModal" disabled="@_guardando"></button>
                 </div>
                 <div class="modal-body">
                     @if (!string.IsNullOrEmpty(_error))
                     {
                         <div class="alert alert-danger py-2 small">@_error</div>
                     }
-                    <div class="alert alert-info py-2 small">
-                        <i class="fas fa-info-circle me-1"></i>
-                        Se creará un schema PostgreSQL independiente con todas las tablas, configuración propia y usuario administrador.
-                    </div>
+                    @if (_editando == null)
+                    {
+                        <div class="alert alert-info py-2 small">
+                            <i class="fas fa-info-circle me-1"></i>
+                            Se creará una base de datos independiente con todas las tablas, configuración propia y un usuario administrador.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-muted small mb-3">
+                            Schema: <code>@_editando.SchemaName</code> (no se puede cambiar).
+                            Los datos que salen en facturas y tickets los cambia cada empresa en su apartado <strong>Empresa</strong>.
+                        </div>
+                    }
                     <div class="row g-3">
                         <div class="col-12">
                             <label class="form-label fw-semibold small">Nombre de la empresa *</label>
-                            <input type="text" class="form-control form-control-sm" @bind="_nuevo.Nombre"
-                                   placeholder="Ej: Reparaciones García" />
+                            <input type="text" class="form-control form-control-sm" @bind="_form.Nombre"
+                                   maxlength="200" placeholder="Ej: Reparaciones García" />
                         </div>
                         <div class="col-12">
                             <label class="form-label fw-semibold small">Email de contacto</label>
-                            <input type="email" class="form-control form-control-sm" @bind="_nuevo.EmailContacto"
-                                   placeholder="empresa@ejemplo.com" />
+                            <input type="email" class="form-control form-control-sm" @bind="_form.EmailContacto"
+                                   maxlength="200" placeholder="empresa@ejemplo.com" />
                         </div>
-                        <div class="col-12"><hr class="my-1" /><div class="text-muted small fw-semibold">Administrador de la empresa</div></div>
-                        <div class="col-6">
-                            <label class="form-label fw-semibold small">Usuario admin *</label>
-                            <input type="text" class="form-control form-control-sm" @bind="_nuevo.AdminUsername"
-                                   placeholder="admin_garcia" />
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label fw-semibold small">Contraseña *</label>
-                            <input type="password" class="form-control form-control-sm" @bind="_nuevo.AdminPassword"
-                                   placeholder="Mín. 6 caracteres" />
-                        </div>
-                        <div class="col-12">
-                            <label class="form-label fw-semibold small">Email del admin</label>
-                            <input type="email" class="form-control form-control-sm" @bind="_nuevo.AdminEmail"
-                                   placeholder="admin@empresa.com" />
-                        </div>
+                        @if (_editando == null)
+                        {
+                            <div class="col-12"><hr class="my-1" /><div class="text-muted small fw-semibold">Administrador de la empresa</div></div>
+                            <div class="col-6">
+                                <label class="form-label fw-semibold small">Usuario admin *</label>
+                                <input type="text" class="form-control form-control-sm" @bind="_form.AdminUsername"
+                                       maxlength="50" autocomplete="off" placeholder="admin_garcia" />
+                                <div class="form-text">Sin espacios. Se guarda en minúsculas.</div>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-semibold small">Contraseña *</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="@(_verPassword ? "text" : "password")" class="form-control"
+                                           @bind="_form.AdminPassword" autocomplete="new-password" placeholder="Mín. 6 caracteres" />
+                                    <button class="btn btn-outline-secondary" type="button" @onclick="() => _verPassword = !_verPassword"
+                                            title="@(_verPassword ? "Ocultar" : "Mostrar")">
+                                        <i class="fas @(_verPassword ? "fa-eye-slash" : "fa-eye")"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold small">Email del admin</label>
+                                <input type="email" class="form-control form-control-sm" @bind="_form.AdminEmail"
+                                       maxlength="150" placeholder="admin@empresa.com" />
+                            </div>
+                        }
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button class="btn btn-secondary btn-sm" @onclick="CerrarModal">Cancelar</button>
+                    <button class="btn btn-secondary btn-sm" @onclick="CerrarModal" disabled="@_guardando">Cancelar</button>
                     <button class="btn btn-primary btn-sm" @onclick="Guardar" disabled="@_guardando">
                         @if (_guardando)
                         {
                             <span class="spinner-border spinner-border-sm me-1"></span>
-                            <span>Creando empresa y base de datos...</span>
+                            <span>@(_editando == null ? "Creando empresa y base de datos..." : "Guardando...")</span>
                         }
                         else
                         {
                             <i class="fas fa-check me-1"></i>
-                            <span>Crear empresa</span>
+                            <span>@(_editando == null ? "Crear empresa" : "Guardar cambios")</span>
                         }
                     </button>
                 </div>
@@ -187,60 +267,207 @@ else
     </div>
 }
 
+<!-- Modal usuarios de la empresa -->
+@if (_usuariosDe != null)
+{
+    <div class="modal show d-block" tabindex="-1" style="background:rgba(0,0,0,.55);backdrop-filter:blur(3px)">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-users me-2"></i>Usuarios de @_usuariosDe.Nombre</h5>
+                    <button type="button" class="btn-close" @onclick="CerrarUsuarios"></button>
+                </div>
+                <div class="modal-body">
+                    @if (_usuarios == null && string.IsNullOrEmpty(_errorUsuarios))
+                    {
+                        <div class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm me-2"></div>Cargando...</div>
+                    }
+                    else if (_usuarios == null)
+                    {
+                        <div class="alert alert-danger py-2 small mb-0">@_errorUsuarios</div>
+                    }
+                    else if (!_usuarios.Any())
+                    {
+                        <div class="text-center text-muted py-4">Esta empresa no tiene usuarios.</div>
+                    }
+                    else
+                    {
+                        <p class="text-muted small">
+                            Si alguien de esta empresa ha olvidado su contraseña, pónsela nueva aquí y comunícasela.
+                            Para crear o quitar usuarios, entra con el administrador de la empresa en <strong>Usuarios</strong>.
+                        </p>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th><th class="text-end">Contraseña</th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var u in _usuarios)
+                                    {
+                                        <tr class="@(u.Activo ? "" : "text-muted")">
+                                            <td><code>@u.Username</code></td>
+                                            <td class="small">@u.Nombre
+                                                @if (!string.IsNullOrEmpty(u.Email)) { <div class="text-muted">@u.Email</div> }
+                                            </td>
+                                            <td><span class="badge @(u.Rol == "admin" ? "bg-primary" : "bg-secondary")">@u.Rol</span></td>
+                                            <td>
+                                                @if (u.Activo) { <span class="badge bg-success">Activo</span> }
+                                                else { <span class="badge bg-light text-dark border">Inactivo</span> }
+                                            </td>
+                                            <td class="text-end" style="min-width:250px">
+                                                @if (_resetId == u.Id)
+                                                {
+                                                    <div class="input-group input-group-sm">
+                                                        <input type="text" class="form-control" placeholder="Nueva (mín. 6)"
+                                                               @bind="_resetPassword" @bind:event="oninput" autocomplete="off" />
+                                                        <button class="btn btn-success" @onclick="() => GuardarPassword(u)"
+                                                                disabled="@(_guardandoReset || (_resetPassword?.Length ?? 0) < 6)">
+                                                            @if (_guardandoReset) { <span class="spinner-border spinner-border-sm"></span> }
+                                                            else { <i class="fas fa-check"></i> }
+                                                        </button>
+                                                        <button class="btn btn-outline-secondary" @onclick="() => _resetId = null"
+                                                                disabled="@_guardandoReset">
+                                                            <i class="fas fa-times"></i>
+                                                        </button>
+                                                    </div>
+                                                }
+                                                else
+                                                {
+                                                    <button class="btn btn-sm btn-outline-warning" @onclick="() => EmpezarReset(u)">
+                                                        <i class="fas fa-key me-1"></i>Cambiar
+                                                    </button>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary btn-sm" @onclick="CerrarUsuarios">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
 @code {
-    List<EmpresaTenantDto>  _empresas     = new();
+    List<EmpresaTenantDto>? _empresas;
+    string                  _errorCarga   = "";
     bool                    _cargando     = true;
+    string                  _filtro       = "";
+
+    // Modal nueva / editar
     bool                    _mostrarModal = false;
-    CreateEmpresaTenantDto  _nuevo        = new();
+    EmpresaTenantDto?       _editando;
+    CreateEmpresaTenantDto  _form         = new();
     bool                    _guardando    = false;
+    bool                    _verPassword  = false;
     string                  _error        = string.Empty;
+
+    // Activar / desactivar
+    ConfirmDialog?          _confirm;
+    EmpresaTenantDto?       _pendiente;
+    int?                    _cambiandoId;
+
+    // Usuarios
+    EmpresaTenantDto?         _usuariosDe;
+    List<UsuarioEmpresaDto>?  _usuarios;
+    string                    _errorUsuarios  = "";
+    int?                      _resetId;
+    string?                   _resetPassword;
+    bool                      _guardandoReset;
+
+    IEnumerable<EmpresaTenantDto> Filtradas => string.IsNullOrWhiteSpace(_filtro)
+        ? _empresas ?? new()
+        : (_empresas ?? new()).Where(e =>
+              e.Nombre.Contains(_filtro.Trim(), StringComparison.CurrentCultureIgnoreCase)
+           || (e.EmailContacto ?? "").Contains(_filtro.Trim(), StringComparison.CurrentCultureIgnoreCase)
+           || e.SchemaName.Contains(_filtro.Trim(), StringComparison.OrdinalIgnoreCase));
 
     protected override async Task OnInitializedAsync()
     {
-        await CargarAsync();
+        if (AuthState.IsAdmin && AuthState.Schema == "public")
+            await CargarAsync();
+        else
+            _cargando = false;
     }
 
     async Task CargarAsync()
     {
-        _cargando  = true;
-        _empresas  = await Svc.GetAllAsync();
-        _cargando  = false;
+        _cargando = true;
+        var (lista, msg) = await Svc.GetAllAsync();
+        if (lista != null) _empresas = lista;
+        else if (_empresas == null) _errorCarga = msg;   // si ya había datos, se conservan y se avisa
+        else Notif.Error(msg);
+        _cargando = false;
     }
 
-    void AbrirModal()
+    // ── Nueva / editar ───────────────────────────────────────────
+    void AbrirNueva()
     {
-        _nuevo        = new();
+        _editando     = null;
+        _form         = new();
+        _error        = string.Empty;
+        _verPassword  = false;
+        _mostrarModal = true;
+    }
+
+    void AbrirEditar(EmpresaTenantDto e)
+    {
+        _editando     = e;
+        _form         = new() { Nombre = e.Nombre, EmailContacto = e.EmailContacto };
         _error        = string.Empty;
         _mostrarModal = true;
     }
 
-    void CerrarModal() => _mostrarModal = false;
+    void CerrarModal()
+    {
+        if (_guardando) return;
+        _mostrarModal = false;
+        _form         = new();   // no dejar la contraseña en memoria
+    }
 
     async Task Guardar()
     {
         _error = string.Empty;
-        if (string.IsNullOrWhiteSpace(_nuevo.Nombre))       { _error = "El nombre de la empresa es obligatorio."; return; }
-        if (string.IsNullOrWhiteSpace(_nuevo.AdminUsername)) { _error = "El usuario administrador es obligatorio."; return; }
-        if ((_nuevo.AdminPassword?.Length ?? 0) < 6)        { _error = "La contraseña debe tener al menos 6 caracteres."; return; }
+        _form.Nombre        = (_form.Nombre ?? "").Trim();
+        _form.EmailContacto = Limpiar(_form.EmailContacto);
+
+        if (_form.Nombre.Length == 0) { _error = "El nombre de la empresa es obligatorio."; return; }
+        if (!EmailValido(_form.EmailContacto)) { _error = "El email de contacto no es válido."; return; }
+
+        if (_editando == null)
+        {
+            _form.AdminUsername = (_form.AdminUsername ?? "").Trim().ToLowerInvariant();
+            _form.AdminEmail    = Limpiar(_form.AdminEmail);
+            if (_form.AdminUsername.Length < 3 || _form.AdminUsername.Any(char.IsWhiteSpace))
+            { _error = "El usuario administrador debe tener al menos 3 caracteres y sin espacios."; return; }
+            if ((_form.AdminPassword?.Length ?? 0) < 6) { _error = "La contraseña debe tener al menos 6 caracteres."; return; }
+            if (!EmailValido(_form.AdminEmail)) { _error = "El email del administrador no es válido."; return; }
+        }
 
         _guardando = true;
         try
         {
-            var (ok, msg, _) = await Svc.CreateAsync(_nuevo);
-            if (ok)
+            if (_editando == null)
             {
-                Notif.Success($"Empresa '{_nuevo.Nombre}' creada. Admin: {_nuevo.AdminUsername}");
-                CerrarModal();
-                await CargarAsync();
+                var (ok, msg, _) = await Svc.CreateAsync(_form);
+                if (!ok) { _error = msg; return; }
+                Notif.Success($"Empresa «{_form.Nombre}» creada. Usuario administrador: {_form.AdminUsername}");
             }
             else
             {
-                _error = string.IsNullOrEmpty(msg) ? "Error desconocido al crear la empresa." : msg;
+                var (ok, msg) = await Svc.UpdateAsync(_editando.Id,
+                    new UpdateEmpresaTenantDto { Nombre = _form.Nombre, EmailContacto = _form.EmailContacto });
+                if (!ok) { _error = msg; return; }
+                Notif.Success("Empresa actualizada.");
             }
-        }
-        catch (Exception ex)
-        {
-            _error = $"Error inesperado: {ex.Message}";
+            _guardando = false;
+            CerrarModal();
+            await CargarAsync();
         }
         finally
         {
@@ -248,14 +475,73 @@ else
         }
     }
 
-    async Task ToggleActiva(EmpresaTenantDto e)
+    static string? Limpiar(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+
+    static bool EmailValido(string? email) =>
+        email == null || System.Text.RegularExpressions.Regex.IsMatch(email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$");
+
+    // ── Activar / desactivar ─────────────────────────────────────
+    async Task PedirCambioEstado(EmpresaTenantDto e)
     {
-        var ok = await Svc.SetActivaAsync(e.Id, !e.Activa);
-        if (ok)
-        {
-            e.Activa = !e.Activa;
-            Notif.Success(e.Activa ? "Empresa activada." : "Empresa desactivada.");
-            StateHasChanged();
-        }
+        _pendiente = e;
+        if (e.Activa) _confirm?.Show();          // desactivar deja sin acceso: se confirma
+        else await ConfirmarCambioEstado();      // activar no tiene riesgo
+    }
+
+    async Task ConfirmarCambioEstado()
+    {
+        var e = _pendiente;
+        _pendiente = null;
+        if (e == null) return;
+
+        _cambiandoId = e.Id;
+        var (ok, msg) = await Svc.SetActivaAsync(e.Id, !e.Activa);
+        _cambiandoId = null;
+
+        if (!ok) { Notif.Error(msg); return; }
+        e.Activa = !e.Activa;
+        Notif.Success(e.Activa ? $"«{e.Nombre}» activada." : $"«{e.Nombre}» desactivada.");
+    }
+
+    // ── Usuarios ─────────────────────────────────────────────────
+    async Task AbrirUsuarios(EmpresaTenantDto e)
+    {
+        _usuariosDe    = e;
+        _usuarios      = null;
+        _errorUsuarios = "";
+        _resetId       = null;
+        StateHasChanged();
+
+        var (lista, msg) = await Svc.GetUsuariosAsync(e.Id);
+        if (_usuariosDe != e) return;   // se cerró o se abrió otra mientras cargaba
+        _usuarios      = lista;
+        _errorUsuarios = msg;
+    }
+
+    void CerrarUsuarios()
+    {
+        _usuariosDe    = null;
+        _usuarios      = null;
+        _resetId       = null;
+        _resetPassword = null;
+    }
+
+    void EmpezarReset(UsuarioEmpresaDto u)
+    {
+        _resetId       = u.Id;
+        _resetPassword = "";
+    }
+
+    async Task GuardarPassword(UsuarioEmpresaDto u)
+    {
+        if (_usuariosDe == null || (_resetPassword?.Length ?? 0) < 6) return;
+        _guardandoReset = true;
+        var (ok, msg) = await Svc.ResetPasswordAsync(_usuariosDe.Id, u.Id, _resetPassword!);
+        _guardandoReset = false;
+
+        if (!ok) { Notif.Error(msg); return; }
+        Notif.Success($"Contraseña de «{u.Username}» cambiada. Comunícasela al usuario.");
+        _resetId       = null;
+        _resetPassword = null;
     }
 }

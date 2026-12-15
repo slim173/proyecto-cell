@@ -51,6 +51,35 @@ public class ConfiguracionController : ControllerBase
     [Authorize(Roles = "admin")]
     public async Task<ActionResult<ApiResponse<EmpresaDto>>> UpdateEmpresa([FromBody] UpdateEmpresaDto dto)
     {
+        // Textos sin espacios sobrantes; los vacíos se guardan como ""
+        static string? L(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+        dto.Nombre        = (dto.Nombre ?? "").Trim();
+        dto.Cif           = L(dto.Cif)?.ToUpperInvariant().Replace(" ", "").Replace("-", "");
+        dto.Email         = L(dto.Email);
+        dto.SmtpUsuario   = L(dto.SmtpUsuario);
+        dto.SmtpFromName  = L(dto.SmtpFromName);
+        dto.SmtpFromEmail = L(dto.SmtpFromEmail);
+        // "doctormovil.es" → "https://doctormovil.es"
+        static string? Url(string? s) => L(s) is { } u ? (u.Contains("://") ? u : "https://" + u).TrimEnd('/') : null;
+        dto.UrlPublica    = Url(dto.UrlPublica);
+        dto.UrlPortal     = Url(dto.UrlPortal);
+
+        var errores = new List<string>();
+        if (dto.Nombre.Length == 0)                         errores.Add("El nombre de la empresa es obligatorio.");
+        if (dto.IvaPorcentaje is < 0 or > 100)              errores.Add("El IVA debe estar entre 0 y 100.");
+        if (dto.SmtpPuerto is < 1 or > 65535)               errores.Add("El puerto SMTP no es válido (normalmente 587 o 465).");
+        if (dto.RecordatorioDias is < 1 or > 365)           errores.Add("Los días del recordatorio deben estar entre 1 y 365.");
+        if (dto.TicketFormato is not ("a4" or "ticket_80mm" or "ticket_58mm"))
+                                                            errores.Add("Formato de impresión no válido.");
+        // El usuario SMTP no se valida: algunos servidores usan un nombre que no es un email
+        foreach (var (campo, valor) in new[] { ("de empresa", dto.Email), ("remitente", dto.SmtpFromEmail) })
+            if (valor != null && !System.Text.RegularExpressions.Regex.IsMatch(valor, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
+                errores.Add($"El email {campo} no es válido.");
+        foreach (var (campo, valor) in new[] { ("portal cliente", dto.UrlPortal), ("backend", dto.UrlPublica) })
+            if (valor != null && !(Uri.TryCreate(valor, UriKind.Absolute, out var u) && (u.Scheme == "https" || u.Scheme == "http")))
+                errores.Add($"La URL {campo} no es válida (por ejemplo https://doctormovil.es).");
+        if (errores.Count > 0) return BadRequest(ApiResponse<EmpresaDto>.Fail(errores));
+
         var valores = new Dictionary<string, string>
         {
             ["empresa_nombre"]    = dto.Nombre,
@@ -63,7 +92,7 @@ public class ConfiguracionController : ControllerBase
             ["empresa_web"]       = dto.Web          ?? "",
             ["factura_pie_texto"] = dto.PieFactura   ?? "",
             ["iva_porcentaje"]    = dto.IvaPorcentaje.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            ["smtp_host"]         = dto.SmtpHost     ?? "",
+            ["smtp_host"]         = dto.SmtpHost?.Trim() ?? "",
             ["smtp_puerto"]       = dto.SmtpPuerto.ToString(),
             ["smtp_ssl"]          = dto.SmtpSsl.ToString().ToLower(),
             ["smtp_usuario"]      = dto.SmtpUsuario  ?? "",

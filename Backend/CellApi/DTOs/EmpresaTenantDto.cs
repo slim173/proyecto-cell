@@ -15,17 +15,47 @@ public class EmpresaTenantDto
 
 public class CreateEmpresaTenantDto
 {
-    [Required, MaxLength(200)]
+    [Required(ErrorMessage = "El nombre de la empresa es obligatorio."), MaxLength(200)]
     public string  Nombre         { get; set; } = "";
 
-    [Required, MaxLength(100)]
+    [Required(ErrorMessage = "El usuario administrador es obligatorio."), MaxLength(50)]
     public string  AdminUsername  { get; set; } = "";
 
-    [Required, MinLength(6)]
+    [Required(ErrorMessage = "La contraseña es obligatoria."),
+     MinLength(6, ErrorMessage = "La contraseña debe tener al menos 6 caracteres.")]
     public string  AdminPassword  { get; set; } = "";
 
-    [EmailAddress, MaxLength(200)]
+    // Los emails se validan en el servicio: un campo vacío llega como "" y no debe dar error
+    [MaxLength(150)]
     public string? AdminEmail     { get; set; }
 
+    [MaxLength(200)]
     public string? EmailContacto  { get; set; }
+}
+
+public class UpdateEmpresaTenantDto
+{
+    [Required(ErrorMessage = "El nombre de la empresa es obligatorio."), MaxLength(200)]
+    public string  Nombre        { get; set; } = "";
+
+    [MaxLength(200)]
+    public string? EmailContacto { get; set; }
+}
+
+/// <summary>Usuario de una empresa, tal como lo ve el administrador general.</summary>
+public class UsuarioEmpresaDto
+{
+    public int       Id            { get; set; }
+    public string    Username      { get; set; } = "";
+    public string    Nombre        { get; set; } = "";
+    public string?   Email         { get; set; }
+    public string    Rol           { get; set; } = "";
+    public bool      Activo        { get; set; }
+    public DateTime  FechaCreacion { get; set; }
+}
+
+public class ResetPasswordEmpresaDto
+{
+    [Required, MinLength(6, ErrorMessage = "La contraseña debe tener al menos 6 caracteres.")]
+    public string PasswordNueva { get; set; } = "";
 }
