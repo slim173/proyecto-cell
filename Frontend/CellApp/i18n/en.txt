@@ -1472,3 +1472,16 @@
 1526|Fibre for home and business
 1527|Mobile plans and bundles
 1528|We handle it for you in the shop
+1529|The public page shows your cover photos, your work (the photos you mark in each repair) and the team (users with “Show on the website”), and lets customers book appointments and write to you.
+1530|Cover photos
+1531|Up to 6 photos (JPG, PNG or WebP, max. 10 MB). The first one is the main photo; on the page they change automatically. Use your own photos or free stock sites like Pexels or Unsplash.
+1532|Move left
+1533|Move right
+1534|Remove photo
+1535|Add photos
+1536|A photo is larger than 10 MB and was not uploaded.
+1537|Only an administrator can change the website photos.
+1538|You already have 6 cover photos. Remove one to upload another.
+1539|No photo could be uploaded. Use JPG, PNG or WebP images up to 10 MB.
+1540|That photo is not one of the cover photos.
+1542|Photos uploaded.

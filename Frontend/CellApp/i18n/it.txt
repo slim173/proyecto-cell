@@ -1475,3 +1475,16 @@
 1526|Fibra per casa e attività
 1527|Tariffe mobili e pacchetti
 1528|Ce ne occupiamo noi in negozio
+1529|La pagina pubblica mostra le vostre foto di copertina, i lavori (le foto che segnate in ogni riparazione) e il team (gli utenti con «Mostra sul sito»), e permette di prenotare e scrivervi.
+1530|Foto di copertina
+1531|Fino a 6 foto (JPG, PNG o WebP, max 10 MB). La prima è la principale; sulla pagina scorrono da sole. Usa foto vostre o di archivi gratuiti come Pexels o Unsplash.
+1532|Sposta a sinistra
+1533|Sposta a destra
+1534|Togli foto
+1535|Aggiungi foto
+1536|Una foto supera i 10 MB e non è stata caricata.
+1537|Solo un amministratore può cambiare le foto del sito.
+1538|Hai già 6 foto di copertina. Togline una per caricarne un'altra.
+1539|Nessuna foto è stata caricata. Usa immagini JPG, PNG o WebP fino a 10 MB.
+1540|Quella foto non è della copertina.
+1542|Foto caricate.

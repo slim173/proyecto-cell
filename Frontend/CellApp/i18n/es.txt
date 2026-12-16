@@ -1527,3 +1527,17 @@
 1526|Fibra para casa y negocio
 1527|Tarifas móviles y packs
 1528|Te lo gestionamos en la tienda
+1529|La página pública enseña vuestras fotos de portada, los trabajos (las fotos que marquéis en cada reparación) y el equipo (los usuarios con «Mostrar en la web»), y permite pedir cita y escribiros.
+1530|Fotos de portada
+1531|Hasta 6 fotos (JPG, PNG o WebP, máx. 10 MB). La primera es la principal; en la página van pasando solas. Usa fotos vuestras o de bancos libres como Pexels o Unsplash.
+1532|Mover a la izquierda
+1533|Mover a la derecha
+1534|Quitar foto
+1535|Añadir fotos
+1536|Alguna foto supera los 10 MB y no se ha subido.
+1537|Solo un administrador puede cambiar las fotos de la página web.
+1538|Ya tienes 6 fotos de portada. Quita alguna para subir otra.
+1539|Ninguna foto se pudo subir. Usa imágenes JPG, PNG o WebP de hasta 10 MB.
+1540|Esa foto no es de la portada.
+1541|{carpeta}/{nombre}
+1542|Fotos subidas.

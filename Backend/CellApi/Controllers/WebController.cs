@@ -47,6 +47,7 @@ public class WebController(
                 Horario      = agenda.Horario,
                 LogoUrl      = string.IsNullOrEmpty(logo) ? null : "/" + logo,
                 Idioma       = Textos.Normalizar(cfg.GetValueOrDefault("idioma")),
+                Portada      = PortadaWeb.Leer(cfg).Select(PortadaWeb.Url).ToList(),
             },
             Estadisticas = await repo.GetEstadisticasAsync(AgendaWeb.Ahora()),
             Equipo       = await repo.GetEquipoAsync(),

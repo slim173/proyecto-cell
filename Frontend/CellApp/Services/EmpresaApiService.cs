@@ -69,4 +69,33 @@ public class EmpresaApiService
             return (false, "Error: " + ex.Message);
         }
     }
+
+    public async Task<(bool ok, string msg, List<string>? portada)> SubirPortadaAsync(IEnumerable<(Stream Stream, string Nombre)> fotos)
+    {
+        try
+        {
+            using var content = new MultipartFormDataContent();
+            foreach (var (stream, nombre) in fotos)
+                content.Add(new StreamContent(stream), "archivos", nombre);
+            var resp = await _http.PostAsync("api/configuracion/portada", content);
+            if (resp.StatusCode == System.Net.HttpStatusCode.Forbidden)
+                return (false, "Solo un administrador puede cambiar las fotos de la página web.", null);
+            var r = await resp.Content.ReadFromJsonAsync<ApiResponse<List<string>>>();
+            return (r?.Success ?? false, r?.Message ?? "Error", r?.Data);
+        }
+        catch (Exception ex) { return (false, "Error: " + ex.Message, null); }
+    }
+
+    public async Task<(bool ok, string msg, List<string>? portada)> OrdenarPortadaAsync(List<string> urls)
+    {
+        try
+        {
+            var resp = await _http.PutAsJsonAsync("api/configuracion/portada", urls);
+            if (resp.StatusCode == System.Net.HttpStatusCode.Forbidden)
+                return (false, "Solo un administrador puede cambiar las fotos de la página web.", null);
+            var r = await resp.Content.ReadFromJsonAsync<ApiResponse<List<string>>>();
+            return (r?.Success ?? false, r?.Message ?? "Error", r?.Data);
+        }
+        catch (Exception ex) { return (false, "Error: " + ex.Message, null); }
+    }
 }

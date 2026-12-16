@@ -286,6 +286,50 @@ public class ApiTests(ApiFixture f) : IClassFixture<ApiFixture>
     }
 
     [Fact]
+    public async Task Las_fotos_de_portada_se_suben_ordenan_y_borran()
+    {
+        byte[] Png() => [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4];
+        byte[] Jpg() => [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4];
+
+        using (var form = new MultipartFormDataContent())
+        {
+            form.Add(new ByteArrayContent(Png()), "archivos", "uno.png");
+            form.Add(new ByteArrayContent(Jpg()), "archivos", "dos.jpg");
+            form.Add(new ByteArrayContent("<script>"u8.ToArray()), "archivos", "falsa.jpg"); // no es una imagen
+            var resp = await f.Raiz.PostAsync("api/configuracion/portada", form);
+            resp.EnsureSuccessStatusCode();
+        }
+        var empresa = await f.Raiz.DatosAsync("api/configuracion/empresa");
+        var urls = empresa.GetProperty("portada").EnumerateArray().Select(u => u.GetString()!).ToList();
+        Assert.Equal(2, urls.Count);
+        Assert.EndsWith(".png", urls[0]);
+        Assert.EndsWith(".jpg", urls[1]);
+        Assert.Equal(HttpStatusCode.OK, (await f.Anonimo.GetAsync(urls[0].TrimStart('/'))).StatusCode);
+
+        // Solo el administrador puede tocarlas
+        using (var anon = new MultipartFormDataContent())
+        {
+            anon.Add(new ByteArrayContent(Png()), "archivos", "x.png");
+            Assert.Equal(HttpStatusCode.Unauthorized, (await f.Anonimo.PostAsync("api/configuracion/portada", anon)).StatusCode);
+        }
+
+        // Salen en la página pública, en orden
+        var inicio = await f.Anonimo.DatosAsync("api/web/inicio");
+        Assert.Equal(urls, inicio.GetProperty("empresa").GetProperty("portada").EnumerateArray().Select(u => u.GetString()!).ToList());
+
+        // Se cambia el orden y se quita la primera: su archivo se borra
+        var orden = await f.Raiz.PutAsJsonAsync("api/configuracion/portada", new[] { urls[1] }).DatosAsync();
+        Assert.Equal(new[] { urls[1] }, orden.EnumerateArray().Select(u => u.GetString()!).ToArray());
+        Assert.Equal(HttpStatusCode.NotFound, (await f.Anonimo.GetAsync(urls[0].TrimStart('/'))).StatusCode);
+
+        // No se puede colar una ruta que no sea de la portada
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await f.Raiz.PutAsJsonAsync("api/configuracion/portada", new[] { "/logos/logo.png" })).StatusCode);
+
+        await f.Raiz.PutAsJsonAsync("api/configuracion/portada", Array.Empty<string>()).DatosAsync();
+    }
+
+    [Fact]
     public async Task Desde_la_web_se_pide_cita_en_un_hueco_libre_y_se_avisa_a_la_tienda()
     {
         // Todos los días abiertos de 10 a 12, citas de 30 minutos

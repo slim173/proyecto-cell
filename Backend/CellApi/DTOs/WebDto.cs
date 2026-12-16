@@ -63,6 +63,7 @@ public class EmpresaWebDto
     public string Horario   { get; set; } = "";
     public string? LogoUrl  { get; set; }
     public string Idioma    { get; set; } = "es";
+    public List<string> Portada { get; set; } = [];
 }
 
 public class EstadisticasWebDto

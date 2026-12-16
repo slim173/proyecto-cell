@@ -108,6 +108,7 @@ public class EmpresaDto
     public string? ClausulaRecogida   { get; set; }
     public bool    TicketMostrarQr    { get; set; } = true;
     public string? LogoUrl            { get; set; }
+    public List<string> Portada       { get; set; } = new();
     public string? UrlPublica         { get; set; }
     public string  Idioma            { get; set; } = "es";
     public string? Pais              { get; set; }
@@ -953,6 +954,7 @@ public class EmpresaWebDto
     public string  Horario      { get; set; } = "";
     public string? LogoUrl      { get; set; }
     public string  Idioma       { get; set; } = "es";
+    public List<string> Portada { get; set; } = new();
 }
 
 public class EstadisticasWebDto

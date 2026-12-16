@@ -1475,3 +1475,16 @@
 1526|Fibre pour particuliers et professionnels
 1527|Forfaits mobiles et offres groupées
 1528|Nous nous en occupons en boutique
+1529|La page publique montre vos photos de couverture, vos travaux (les photos que vous cochez dans chaque réparation) et l'équipe (les utilisateurs avec « Afficher sur le site »), et permet de prendre rendez-vous et de vous écrire.
+1530|Photos de couverture
+1531|Jusqu'à 6 photos (JPG, PNG ou WebP, 10 Mo max.). La première est la principale ; sur la page, elles défilent toutes seules. Utilisez vos propres photos ou des banques libres comme Pexels ou Unsplash.
+1532|Déplacer à gauche
+1533|Déplacer à droite
+1534|Retirer la photo
+1535|Ajouter des photos
+1536|Une photo dépasse 10 Mo et n'a pas été envoyée.
+1537|Seul un administrateur peut modifier les photos du site.
+1538|Vous avez déjà 6 photos de couverture. Retirez-en une pour en ajouter une autre.
+1539|Aucune photo n'a pu être envoyée. Utilisez des images JPG, PNG ou WebP de 10 Mo maximum.
+1540|Cette photo ne fait pas partie de la couverture.
+1542|Photos envoyées.

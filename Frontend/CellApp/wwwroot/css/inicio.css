@@ -90,6 +90,10 @@
 }
 .pw-tesela.grande { grid-row: span 3; }
 .pw-tesela img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s; }
+/* Varias fotos de portada: van pasando con un fundido (lo mueve cellPases en App.razor) */
+.pw-tesela .pw-pases { position: absolute; inset: 0; display: block; padding: 0; background: none; border-radius: 0; backdrop-filter: none; }
+.pw-pases img { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease, transform .4s; }
+.pw-pases img.activa, .pw-pases:not(.iniciado) img:first-child { opacity: 1; }
 .pw-tesela:hover { transform: translateY(-3px); box-shadow: 0 20px 44px rgba(79,70,229,.22); }
 .pw-tesela:hover img { transform: scale(1.05); }
 .pw-tesela span {

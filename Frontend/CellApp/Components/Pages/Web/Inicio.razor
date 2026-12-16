@@ -65,7 +65,19 @@
 
         <div class="pw-mosaico pw-entra" style="animation-delay:.15s">
             <button class="pw-tesela grande" @onclick='() => Ir(_inicio?.Trabajos.Count > 0 ? "trabajos" : "servicios")'>
-                <img src="@(FotoPortada is { } fp ? _apiBase + fp.Url : "img/web/reparacion.svg")" alt="@L["Reparaciones"]" />
+                @if (_empresa.Portada.Count > 0)
+                {
+                    <span class="pw-pases">
+                        @foreach (var foto in _empresa.Portada)
+                        {
+                            <img src="@(_apiBase + foto)" alt="@L["Reparaciones"]" />
+                        }
+                    </span>
+                }
+                else
+                {
+                    <img src="@(FotoPortada is { } fp ? _apiBase + fp.Url : "img/web/reparacion.svg")" alt="@L["Reparaciones"]" />
+                }
                 <span><i class="fas fa-tools"></i>@L["Reparaciones"]</span>
             </button>
             @foreach (var e in Extras)
@@ -663,7 +675,7 @@
             new[] { "Fibra para casa y negocio", "Tarifas móviles y packs", "Te lo gestionamos en la tienda" }),
     };
 
-    // Primera foto publicada de un trabajo (mejor el «después») para la portada
+    // Sin fotos de portada: la primera foto publicada de un trabajo (mejor el «después»)
     FotoWebDto? FotoPortada => _inicio?.Trabajos.Select(t => t.Despues ?? t.Fotos.FirstOrDefault()).FirstOrDefault(f => f != null);
 
     async Task PedirInfo(string titulo)

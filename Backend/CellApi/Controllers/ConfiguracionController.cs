@@ -161,6 +161,84 @@ public class ConfiguracionController : ControllerBase
         return Ok(ApiResponse<EmpresaDto>.Ok(MapToDto(cfg), "Configuración guardada correctamente."));
     }
 
+    // ── Fotos de portada de la página web ──────────────────────────
+    [HttpPost("portada")]
+    [Authorize(Roles = "admin")]
+    [RequestSizeLimit(64 * 1024 * 1024)]
+    public async Task<ActionResult<ApiResponse<List<string>>>> SubirPortada([FromForm] IFormFileCollection archivos)
+    {
+        if (archivos == null || archivos.Count == 0)
+            return BadRequest(ApiResponse<List<string>>.Fail("No se recibió ningún archivo."));
+
+        var cfg    = await _repo.GetAllAsync();
+        var rutas  = PortadaWeb.Leer(cfg);
+        var libres = PortadaWeb.Maximo - rutas.Count;
+        if (libres <= 0)
+            return BadRequest(ApiResponse<List<string>>.Fail("Ya tienes 6 fotos de portada. Quita alguna para subir otra."));
+
+        var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+        var carpeta = PortadaWeb.Carpeta();
+        Directory.CreateDirectory(Path.Combine(webRoot, carpeta));
+
+        int rechazadas = 0;
+        foreach (var archivo in archivos)
+        {
+            if (libres == 0) { rechazadas++; continue; }
+            if (archivo.Length == 0 || archivo.Length > PortadaWeb.MaxBytes) { rechazadas++; continue; }
+
+            // Se mira el contenido real del archivo, no solo su extensión
+            var cabecera = new byte[12];
+            await using (var lectura = archivo.OpenReadStream())
+            {
+                var leidos = await lectura.ReadAtLeastAsync(cabecera, cabecera.Length, throwOnEndOfStream: false);
+                if (PortadaWeb.ExtensionReal(cabecera.AsSpan(0, leidos)) is not { } ext) { rechazadas++; continue; }
+
+                var nombre = $"{Guid.NewGuid():N}{ext}";
+                await using var destino = System.IO.File.Create(Path.Combine(webRoot, carpeta, nombre));
+                await destino.WriteAsync(cabecera.AsMemory(0, leidos));
+                await lectura.CopyToAsync(destino);
+                rutas.Add($"{carpeta}/{nombre}");
+            }
+            libres--;
+        }
+
+        if (rechazadas == archivos.Count)
+            return BadRequest(ApiResponse<List<string>>.Fail("Ninguna foto se pudo subir. Usa imágenes JPG, PNG o WebP de hasta 10 MB."));
+
+        await _repo.SetMultipleAsync(new Dictionary<string, string> { [PortadaWeb.Clave] = PortadaWeb.Guardar(rutas) });
+        var mensaje = rechazadas == 0
+            ? "Fotos subidas."
+            : $"Se subieron {archivos.Count - rechazadas} fotos; {rechazadas} no (máximo 6 fotos, JPG, PNG o WebP de hasta 10 MB).";
+        return Ok(ApiResponse<List<string>>.Ok(rutas.Select(PortadaWeb.Url).ToList(), mensaje));
+    }
+
+    /// <summary>Guarda el orden de las fotos de portada; las que no vengan en la lista se borran.</summary>
+    [HttpPut("portada")]
+    [Authorize(Roles = "admin")]
+    public async Task<ActionResult<ApiResponse<List<string>>>> OrdenarPortada([FromBody] List<string> urls)
+    {
+        var cfg    = await _repo.GetAllAsync();
+        var rutas  = PortadaWeb.Leer(cfg);
+        var nuevas = new List<string>();
+        foreach (var url in urls ?? [])
+        {
+            var rel = url.TrimStart('/');
+            if (!rutas.Contains(rel))
+                return BadRequest(ApiResponse<List<string>>.Fail("Esa foto no es de la portada."));
+            if (!nuevas.Contains(rel)) nuevas.Add(rel);
+        }
+
+        var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+        foreach (var quitada in rutas.Except(nuevas))
+        {
+            var fisica = Path.Combine(webRoot, quitada.Replace('/', Path.DirectorySeparatorChar));
+            if (System.IO.File.Exists(fisica)) System.IO.File.Delete(fisica);
+        }
+
+        await _repo.SetMultipleAsync(new Dictionary<string, string> { [PortadaWeb.Clave] = PortadaWeb.Guardar(nuevas) });
+        return Ok(ApiResponse<List<string>>.Ok(nuevas.Select(PortadaWeb.Url).ToList(), "Hecho."));
+    }
+
     // ── Logo ────────────────────────────────────────────────────────
     [HttpPost("logo")]
     [Authorize(Roles = "admin")]
@@ -307,6 +385,7 @@ public class ConfiguracionController : ControllerBase
             CitaDias           = string.Join(",", agenda.Dias),
             CitaMinutos        = agenda.Minutos,
             CitasWeb           = agenda.Activa,
+            Portada            = PortadaWeb.Leer(cfg).Select(PortadaWeb.Url).ToList(),
         };
     }
 }
@@ -314,6 +393,7 @@ public class ConfiguracionController : ControllerBase
 // ── DTOs ─────────────────────────────────────────────────────────────────────
 public class EmpresaDto
 {
+    public List<string> Portada   { get; set; } = [];
     public string  Nombre         { get; set; } = string.Empty;
     public string? Cif            { get; set; }
     public string? Direccion      { get; set; }

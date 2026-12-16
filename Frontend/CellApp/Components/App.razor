@@ -22,7 +22,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
     <!-- App CSS -->
     <link rel="stylesheet" href="css/app.css?v=medio1" />
-    <link rel="stylesheet" href="css/inicio.css?v=2" />
+    <link rel="stylesheet" href="css/inicio.css?v=3" />
     <HeadOutlet />
 </head>
 
@@ -39,6 +39,19 @@
             return (navigator.language || 'es').substring(0, 2).toLowerCase();
         };
         // Página pública: ir a una sección con desplazamiento suave
+        // Fotos de portada de la página pública: pasa a la siguiente cada 5 segundos
+        window.cellPases = window.cellPases || setInterval(function () {
+            if (document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            document.querySelectorAll('.pw-pases').forEach(function (c) {
+                var fotos = c.querySelectorAll('img');
+                if (fotos.length < 2) return;
+                var i = Array.prototype.findIndex.call(fotos, function (f) { return f.classList.contains('activa'); });
+                if (i < 0) i = 0;
+                fotos[i].classList.remove('activa');
+                fotos[(i + 1) % fotos.length].classList.add('activa');
+                c.classList.add('iniciado');
+            });
+        }, 5000);
         window.cellIrA = function (id) {
             const el = document.getElementById(id);
             if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
