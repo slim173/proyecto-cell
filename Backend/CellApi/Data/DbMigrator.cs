@@ -108,6 +108,11 @@ public static class DbMigrator
             ("col_usuarios_idioma",
                 "ALTER TABLE public.usuarios ADD COLUMN IF NOT EXISTS idioma VARCHAR(5)"),
 
+            // Técnicos que salen en la página pública
+            ("col_usuarios_web", @"
+                ALTER TABLE public.usuarios ADD COLUMN IF NOT EXISTS especialidad   VARCHAR(100);
+                ALTER TABLE public.usuarios ADD COLUMN IF NOT EXISTS mostrar_en_web BOOLEAN NOT NULL DEFAULT false"),
+
             ("col_usuarios_empresa_id",
                 "ALTER TABLE public.usuarios ADD COLUMN IF NOT EXISTS empresa_id  INTEGER"),
 
@@ -653,6 +658,32 @@ public static class DbMigrator
                 DROP TRIGGER IF EXISTS trg_verifactu_inmutable ON verifactu_registros;
                 CREATE TRIGGER trg_verifactu_inmutable BEFORE UPDATE OR DELETE ON verifactu_registros
                     FOR EACH ROW EXECUTE FUNCTION verifactu_inmutable()"),
+
+            // ── Página pública ────────────────────────────────────
+            // Fotos de reparaciones que la tienda decide enseñar (antes / después)
+            ("reparacion_imagenes_web", @"
+                ALTER TABLE reparacion_imagenes ADD COLUMN IF NOT EXISTS publica  BOOLEAN NOT NULL DEFAULT false;
+                ALTER TABLE reparacion_imagenes ADD COLUMN IF NOT EXISTS etiqueta VARCHAR(10);
+                CREATE INDEX IF NOT EXISTS idx_reparacion_imagenes_publicas ON reparacion_imagenes (reparacion_id) WHERE publica"),
+
+            // Citas pedidas desde la web
+            ("citas_origen", @"
+                ALTER TABLE citas ADD COLUMN IF NOT EXISTS origen VARCHAR(10) NOT NULL DEFAULT 'tienda';
+                CREATE INDEX IF NOT EXISTS idx_citas_fecha_hora ON citas (fecha_hora)"),
+
+            // Mensajes del formulario de contacto
+            ("mensajes_web", @"
+                CREATE TABLE IF NOT EXISTS mensajes_web (
+                    id        INTEGER      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    nombre    VARCHAR(100) NOT NULL,
+                    telefono  VARCHAR(20),
+                    email     VARCHAR(150),
+                    asunto    VARCHAR(20)  NOT NULL DEFAULT 'consulta',
+                    mensaje   TEXT         NOT NULL,
+                    leido     BOOLEAN      NOT NULL DEFAULT false,
+                    fecha     TIMESTAMP    NOT NULL DEFAULT NOW()
+                );
+                CREATE INDEX IF NOT EXISTS idx_mensajes_web_pendientes ON mensajes_web (fecha) WHERE NOT leido"),
         };
 
         foreach (var (name, sql) in steps)

@@ -49,6 +49,15 @@ public class ReparacionImagenDto
     public string RutaImagen { get; set; } = string.Empty;
     public string? NombreArchivo { get; set; }
     public DateTime Fecha { get; set; }
+    public bool Publica { get; set; }
+    public string? Etiqueta { get; set; }
+}
+
+public class ImagenWebDto
+{
+    public bool    Publica  { get; set; }
+    /// <summary>"antes", "despues" o vacío.</summary>
+    public string? Etiqueta { get; set; }
 }
 
 public class ReparacionDetalleDto

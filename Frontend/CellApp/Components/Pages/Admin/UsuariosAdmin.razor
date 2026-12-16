@@ -167,7 +167,17 @@ else if (!_cargando)
                                 <i class="fas @(u.Activo ? "fa-circle" : "fa-minus-circle")" style="font-size:.55rem;"></i>
                                 @L.T(u.Activo ? "Activo" : "Inactivo")
                             </span>
+                            @if (u.MostrarEnWeb)
+                            {
+                                <span class="uc-status-badge activo" title="@L["Sale en la página web, en «Nuestro equipo»"]">
+                                    <i class="fas fa-globe" style="font-size:.6rem;"></i> @L["Web"]
+                                </span>
+                            }
                         </div>
+                        @if (!string.IsNullOrWhiteSpace(u.Especialidad))
+                        {
+                            <div class="small text-muted mt-1">@L.T(u.Especialidad)</div>
+                        }
                     </div>
                     <div class="uc-card-bottom">
                         <span class="uc-email" title="@L.T(u.Email)">
@@ -288,6 +298,17 @@ else if (!_cargando)
                                 <div class="form-text">@L["No puedes cambiar tu propio rol ni desactivarte."]</div>
                             }
                         </div>
+                        <!-- Página pública: "Nuestro equipo" -->
+                        <div class="border-top pt-3 mt-3">
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" @bind="_editar.MostrarEnWeb" id="chkWeb" />
+                                <label class="form-check-label" for="chkWeb">@L["Mostrar en la página web (Nuestro equipo)"]</label>
+                            </div>
+                            <label class="form-label small fw-semibold">@L["Especialidad"]</label>
+                            <input class="form-control" maxlength="100" @bind="_editar.Especialidad"
+                                   placeholder="@L["Ej: Microsoldadura y placas base"]" />
+                            <div class="form-text">@L["En la web sale su nombre, la especialidad y cuántas reparaciones ha terminado (según el técnico asignado)."]</div>
+                        </div>
                     }
 
                     @if (!string.IsNullOrEmpty(_modalError))
@@ -356,7 +377,8 @@ else if (!_cargando)
     void AbrirEditar(UsuarioAdminDto u)
     {
         _editando = u; _verClave = false;
-        _editar   = new() { Nombre = u.Nombre, Email = u.Email, Rol = u.Rol, Activo = u.Activo };
+        _editar   = new() { Nombre = u.Nombre, Email = u.Email, Rol = u.Rol, Activo = u.Activo,
+                        Especialidad = u.Especialidad, MostrarEnWeb = u.MostrarEnWeb };
         _modalError = string.Empty; _modalAbierto = true;
     }
 

@@ -1,0 +1,255 @@
+@page "/mensajes"
+@inject WebApiService WebSvc
+@inject CitaApiService CitaSvc
+@inject NotificacionService Notif
+
+<PageTitle>@L["Desde la web — CellShop"]</PageTitle>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h4 class="mb-0 fw-bold"><i class="fas fa-inbox me-2 text-primary"></i>@L["Desde la página web"]</h4>
+        <span class="text-muted small">@L["Citas que piden los clientes y mensajes del formulario de contacto."]</span>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/inicio" target="_blank" class="btn btn-sm btn-outline-primary"><i class="fas fa-external-link-alt me-1"></i>@L["Ver página"]</a>
+        <button class="btn btn-sm btn-outline-secondary" @onclick="Cargar" disabled="@_cargando">
+            <i class="fas fa-sync-alt me-1 @(_cargando ? "fa-spin" : "")"></i>@L["Actualizar"]
+        </button>
+    </div>
+</div>
+
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+        <button class="nav-link @(_tab == "citas" ? "active" : "")" @onclick='() => _tab = "citas"'>
+            <i class="fas fa-calendar-check me-1"></i>@L["Citas por confirmar"]
+            @if (CitasPendientes.Any()) { <span class="badge bg-danger ms-1">@L.T(CitasPendientes.Count())</span> }
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link @(_tab == "mensajes" ? "active" : "")" @onclick='() => _tab = "mensajes"'>
+            <i class="fas fa-envelope me-1"></i>@L["Mensajes"]
+            @if (_mensajes.Any(m => !m.Leido)) { <span class="badge bg-danger ms-1">@L.T(_mensajes.Count(m => !m.Leido))</span> }
+        </button>
+    </li>
+</ul>
+
+@if (_cargando && !_cargado)
+{
+    <div class="text-center py-5"><span class="spinner-border text-primary"></span></div>
+}
+else if (_tab == "citas")
+{
+    @if (!_citas.Any())
+    {
+        <div class="text-center text-muted py-5">
+            <i class="fas fa-calendar fa-2x mb-2 d-block opacity-25"></i>
+            @L["Todavía no hay citas pedidas desde la web."]
+        </div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var c in _citas)
+            {
+                var cita = c;
+                <div class="col-md-6 col-xl-4">
+                    <div class="card shadow-sm h-100 @(cita.Estado == "pendiente" ? "border-warning" : "")">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <div class="fw-bold fs-5">@L.T(cita.FechaHora.ToString("dddd dd/MM")) · @L.T(cita.FechaHora.ToString("HH:mm"))</div>
+                                    <div class="small text-muted">@L.T(cita.NumeroCita) · @L.T(ServicioLabel(cita.Servicio))</div>
+                                </div>
+                                <span class="badge @BadgeEstado(cita.Estado)">@L.T(EstadoLabel(cita.Estado))</span>
+                            </div>
+                            <div class="fw-semibold"><i class="fas fa-user me-1 text-muted"></i>@L.T(cita.ClienteNombreCompleto)</div>
+                            @if (!string.IsNullOrWhiteSpace(cita.ClienteTelefono))
+                            {
+                                <div class="small"><i class="fas fa-phone me-1 text-muted"></i>@L.T(cita.ClienteTelefono)</div>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(cita.Notas))
+                            {
+                                <div class="small fst-italic text-muted mt-2">“@L.T(cita.Notas)”</div>
+                            }
+                        </div>
+                        <div class="card-footer bg-transparent d-flex flex-wrap gap-2">
+                            @if (cita.Estado == "pendiente")
+                            {
+                                <button class="btn btn-sm btn-success" @onclick='() => CambiarEstado(cita, "confirmada")' disabled="@(_ocupado == cita.Id)">
+                                    <i class="fas fa-check me-1"></i>@L["Confirmar"]
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" @onclick='() => CambiarEstado(cita, "cancelada")' disabled="@(_ocupado == cita.Id)">
+                                    <i class="fas fa-times me-1"></i>@L["Rechazar"]
+                                </button>
+                            }
+                            @if (WaUrl(cita.ClienteTelefono, MensajeCita(cita)) is { } wa)
+                            {
+                                <a class="btn btn-sm btn-outline-success ms-auto" href="@wa" target="_blank" title="@L["Avisar al cliente por WhatsApp"]">
+                                    <i class="fab fa-whatsapp"></i>
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="small text-muted mt-3"><i class="fas fa-info-circle me-1"></i>@L["Se muestran las citas web de hoy en adelante. Todas las citas están en el apartado Citas."]</div>
+    }
+}
+else
+{
+    @if (!_mensajes.Any())
+    {
+        <div class="text-center text-muted py-5">
+            <i class="fas fa-envelope-open fa-2x mb-2 d-block opacity-25"></i>
+            @L["Todavía no ha llegado ningún mensaje."]
+        </div>
+    }
+    else
+    {
+        <div class="list-group shadow-sm">
+            @foreach (var m in _mensajes)
+            {
+                var msg = m;
+                <div class="list-group-item @(msg.Leido ? "" : "border-start border-4 border-primary")">
+                    <div class="d-flex flex-wrap justify-content-between gap-2">
+                        <div>
+                            <span class="fw-bold @(msg.Leido ? "" : "text-primary")">@L.T(msg.Nombre)</span>
+                            <span class="badge bg-light text-dark border ms-1">@L.T(AsuntoLabel(msg.Asunto))</span>
+                            @if (!msg.Leido) { <span class="badge bg-primary ms-1">@L["Nuevo"]</span> }
+                        </div>
+                        <span class="small text-muted">@L.T(msg.Fecha.ToString("dd/MM/yyyy HH:mm"))</span>
+                    </div>
+                    <div class="my-2" style="white-space:pre-line;">@L.T(msg.Mensaje)</div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 small">
+                        @if (!string.IsNullOrWhiteSpace(msg.Telefono))
+                        {
+                            <a class="btn btn-sm btn-outline-secondary" href="tel:@msg.Telefono"><i class="fas fa-phone me-1"></i>@L.T(msg.Telefono)</a>
+                            @if (WaUrl(msg.Telefono, L.F("Hola {0}, te escribimos de la tienda por tu mensaje:", msg.Nombre)) is { } wa)
+                            {
+                                <a class="btn btn-sm btn-outline-success" href="@wa" target="_blank"><i class="fab fa-whatsapp me-1"></i>@L["WhatsApp"]</a>
+                            }
+                        }
+                        @if (!string.IsNullOrWhiteSpace(msg.Email))
+                        {
+                            <a class="btn btn-sm btn-outline-secondary" href="mailto:@msg.Email"><i class="fas fa-envelope me-1"></i>@L.T(msg.Email)</a>
+                        }
+                        <span class="ms-auto"></span>
+                        <button class="btn btn-sm btn-outline-primary" @onclick="() => MarcarLeido(msg, !msg.Leido)" disabled="@(_ocupado == msg.Id)">
+                            <i class="fas @(msg.Leido ? "fa-envelope" : "fa-envelope-open") me-1"></i>@(msg.Leido ? L["Marcar como no leído"] : L["Marcar como leído"])
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => Borrar(msg)" disabled="@(_ocupado == msg.Id)" title="@L["Borrar mensaje"]">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}
+
+@code {
+    string _tab = "citas";
+    bool _cargando, _cargado;
+    int _ocupado;
+    List<MensajeWebAdminDto> _mensajes = new();
+    List<CitaDto> _citas = new();
+
+    IEnumerable<CitaDto> CitasPendientes => _citas.Where(c => c.Estado == "pendiente");
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Cargar();
+        // Si no hay citas pendientes pero sí mensajes nuevos, se abre directamente en mensajes
+        if (!CitasPendientes.Any() && _mensajes.Any(m => !m.Leido)) _tab = "mensajes";
+    }
+
+    async Task Cargar()
+    {
+        _cargando = true;
+        try
+        {
+            _mensajes = await WebSvc.GetMensajesAsync();
+            var hoy = DateTime.Today;
+            _citas = (await CitaSvc.GetAllAsync())
+                .Where(c => c.Origen == "web" && c.FechaHora >= hoy)
+                .OrderBy(c => c.Estado == "pendiente" ? 0 : 1).ThenBy(c => c.FechaHora)
+                .ToList();
+        }
+        finally { _cargando = false; _cargado = true; }
+    }
+
+    async Task CambiarEstado(CitaDto cita, string estado)
+    {
+        _ocupado = cita.Id;
+        var ok = await CitaSvc.UpdateEstadoAsync(cita.Id, estado);
+        _ocupado = 0;
+        if (!ok) { Notif.Error("No se pudo cambiar el estado."); return; }
+        cita.Estado = estado;
+        Notif.Success(estado == "confirmada" ? "Cita confirmada. Avisa al cliente por WhatsApp." : "Cita rechazada.");
+    }
+
+    async Task MarcarLeido(MensajeWebAdminDto m, bool leido)
+    {
+        _ocupado = m.Id;
+        var (ok, msg) = await WebSvc.MarcarLeidoAsync(m.Id, leido);
+        _ocupado = 0;
+        if (ok) m.Leido = leido; else Notif.Error(msg);
+    }
+
+    async Task Borrar(MensajeWebAdminDto m)
+    {
+        _ocupado = m.Id;
+        var (ok, msg) = await WebSvc.BorrarMensajeAsync(m.Id);
+        _ocupado = 0;
+        if (ok) _mensajes.Remove(m); else Notif.Error(msg);
+    }
+
+    string MensajeCita(CitaDto c) => c.Estado == "cancelada"
+        ? L.F("Hola {0}, lo sentimos: no podemos atenderte el {1} a las {2}. ¿Te viene bien otro momento?",
+              c.ClienteNombreCompleto, c.FechaHora.ToString("dd/MM"), c.FechaHora.ToString("HH:mm"))
+        : L.F("Hola {0}, te confirmamos tu cita del {1} a las {2}. ¡Te esperamos!",
+              c.ClienteNombreCompleto, c.FechaHora.ToString("dd/MM"), c.FechaHora.ToString("HH:mm"));
+
+    static string? WaUrl(string? telefono, string texto)
+    {
+        var tel = new string((telefono ?? "").Where(char.IsDigit).ToArray());
+        if (tel.Length < 6) return null;
+        if (tel.Length == 9) tel = "34" + tel;   // móvil español sin prefijo
+        return $"https://wa.me/{tel}?text={Uri.EscapeDataString(texto)}";
+    }
+
+    static string ServicioLabel(string s) => s switch
+    {
+        "diagnostico" => "🔍 Diagnóstico",
+        "pantalla"    => "📱 Pantalla",
+        "bateria"     => "🔋 Batería",
+        "datos"       => "💾 Recuperación datos",
+        "entrega"     => "📦 Entrega",
+        _             => "⚙️ Otro"
+    };
+
+    static string AsuntoLabel(string a) => a switch
+    {
+        "presupuesto" => "Presupuesto",
+        "consulta"    => "Consulta",
+        _             => "Otro"
+    };
+
+    static string EstadoLabel(string e) => e switch
+    {
+        "pendiente"  => "Pendiente",
+        "confirmada" => "Confirmada",
+        "completada" => "Completada",
+        "cancelada"  => "Cancelada",
+        _            => e
+    };
+
+    static string BadgeEstado(string e) => e switch
+    {
+        "pendiente"  => "bg-warning text-dark",
+        "confirmada" => "bg-success",
+        "completada" => "bg-secondary",
+        _            => "bg-danger"
+    };
+}

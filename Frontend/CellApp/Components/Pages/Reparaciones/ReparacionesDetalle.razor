@@ -310,8 +310,33 @@
                                         else
                                         { <i class="fas fa-times"></i> }
                                     </button>
+                                    @if (img.Publica)
+                                    {
+                                        <span class="badge bg-success position-absolute top-0 start-0 m-1" style="font-size:.6rem;">
+                                            <i class="fas fa-globe me-1"></i>@L["Web"]
+                                        </span>
+                                    }
                                     <div class="text-truncate mt-1" style="font-size:0.65rem;color:#39465a;"
                                          title="@L.T(img.NombreArchivo)">@L.T(img.NombreArchivo)</div>
+                                    <!-- Página pública: la tienda decide qué fotos enseña -->
+                                    <div class="d-flex gap-1 mt-1">
+                                        <button class="btn btn-sm py-0 px-1 flex-grow-1 @(img.Publica ? "btn-success" : "btn-outline-secondary")"
+                                                style="font-size:.65rem;" disabled="@(_cambiandoWeb == imgId)"
+                                                title="@(img.Publica ? L["Quitar de la página web"] : L["Enseñar en la página web (revisa que no salgan datos del cliente)"])"
+                                                @onclick="() => CambiarWeb(img, !img.Publica, img.Etiqueta)">
+                                            <i class="fas fa-globe"></i> @(img.Publica ? L["En la web"] : L["Publicar"])
+                                        </button>
+                                    </div>
+                                    @if (img.Publica)
+                                    {
+                                        <select class="form-select form-select-sm mt-1 py-0" style="font-size:.65rem;"
+                                                value="@(img.Etiqueta ?? "")" disabled="@(_cambiandoWeb == imgId)"
+                                                @onchange="e => CambiarWeb(img, true, e.Value?.ToString())">
+                                            <option value="">@L["Sin etiqueta"]</option>
+                                            <option value="antes">@L["Antes"]</option>
+                                            <option value="despues">@L["Después"]</option>
+                                        </select>
+                                    }
                                 </div>
                             }
                         </div>
@@ -1089,6 +1114,18 @@
         _subiendoImagenes = false;
         _previews.Clear();
         if (ok) { Notif.Success("Imágenes subidas correctamente."); _rep = await Svc.GetByIdAsync(Id); }
+        else Notif.Error(msg);
+    }
+
+    int _cambiandoWeb;
+
+    async Task CambiarWeb(ReparacionImagenDto img, bool publica, string? etiqueta)
+    {
+        etiqueta = string.IsNullOrEmpty(etiqueta) ? null : etiqueta;
+        _cambiandoWeb = img.Id;
+        var (ok, msg) = await Svc.CambiarImagenWebAsync(Id, img.Id, publica, etiqueta);
+        _cambiandoWeb = 0;
+        if (ok) { img.Publica = publica; img.Etiqueta = publica ? etiqueta : img.Etiqueta; Notif.Success(msg); }
         else Notif.Error(msg);
     }
 

@@ -1277,3 +1277,180 @@
 1312|Portogallo
 1313|Germania
 1314|Paesi Bassi
+1315|Dal sito web
+1316|Messaggi non letti e appuntamenti da confermare
+1317|Sito web e appuntamenti
+1318|Vedi pagina
+1319|La pagina pubblica mostra i vostri lavori (le foto che segnate in ogni riparazione), il team (gli utenti con «Mostra sul sito»), l'attività del laboratorio e permette di prenotare e scrivervi.
+1320|Orari visibili ai clienti
+1321|Es.: Dal lunedì al venerdì 10:00–14:00 e 17:00–20:30 · Sabato 10:00–14:00
+1322|I clienti possono prenotare dal sito
+1323|Giorni per appuntamenti
+1324|Orari per appuntamenti
+1325|Una o più fasce separate da virgole.
+1326|Durata di ogni appuntamento
+1327|{0} minuti
+1328|Lunedì
+1329|Martedì
+1330|Mercoledì
+1331|Giovedì
+1332|Venerdì
+1333|Sabato
+1334|Domenica
+1335|Scegli almeno un giorno per gli appuntamenti.
+1336|Appare sul sito, in «Il nostro team»
+1337|Web
+1338|Mostra sul sito (Il nostro team)
+1339|Specialità
+1340|Es.: Microsaldatura e schede madri
+1341|Sul sito compaiono nome, specialità e quante riparazioni ha completato (secondo il tecnico assegnato).
+1342|Vai alla pagina del negozio
+1343|Richiesto dal cliente dal sito
+1344|Togli dal sito
+1345|Mostra sul sito (controlla che non compaiano dati del cliente)
+1346|Sul sito
+1347|Pubblica
+1348|Senza etichetta
+1349|Prima
+1350|Dopo
+1351|Dal sito — CellShop
+1352|Dal sito web
+1353|Appuntamenti richiesti dai clienti e messaggi del modulo di contatto.
+1354|Appuntamenti da confermare
+1355|Messaggi
+1356|Nessun appuntamento richiesto dal sito per ora.
+1357|Rifiuta
+1358|Avvisa il cliente su WhatsApp
+1359|Sono mostrati gli appuntamenti web da oggi in poi. Tutti gli appuntamenti sono nella sezione Appuntamenti.
+1360|Non è ancora arrivato nessun messaggio.
+1361|Nuovo
+1362|Segna come non letto
+1363|Segna come letto
+1364|Elimina messaggio
+1365|Ciao {0}, ti scriviamo dal negozio per il tuo messaggio:
+1366|Ciao {0}, ci dispiace: non possiamo riceverti il {1} alle {2}. Ti va bene un altro momento?
+1367|Ciao {0}, ti confermiamo l'appuntamento del {1} alle {2}. Ti aspettiamo!
+1368|Appuntamento confermato. Avvisa il cliente su WhatsApp.
+1369|Appuntamento rifiutato.
+1370|Domanda
+1371|Riparazione cellulari
+1372|Riparazione di cellulari, tablet e portatili. Prenota, segui la tua riparazione e guarda i nostri lavori.
+1373|Menu
+1374|Lavori
+1375|Team
+1376|Prenota
+1377|Contatti
+1378|Vai al pannello
+1379|Accesso tecnici
+1380|Assistenza tecnica specializzata
+1381|Il tuo cellulare,
+1382|come nuovo
+1383|Ripariamo cellulari, tablet e portatili con ricambi di qualità e garanzia. Prenota in un minuto e segui la tua riparazione da qui.
+1384|Come va la mia riparazione?
+1385|In diretta
+1386|Attività del laboratorio
+1387|In riparazione ora
+1388|Completate questo mese
+1389|Dispositivi riparati
+1390|< 1 giorno
+1391|Tempo medio di riparazione
+1392|la tua riparazione?
+1393|Scrivi il numero d'ordine che trovi sulla ricevuta.
+1394|Alcune delle riparazioni che abbiamo fatto. Scorri la barra per vedere il prima e il dopo.
+1395|Prima e dopo
+1396|Confronta prima e dopo
+1397|Precedente
+1398|Successivo
+1399|Il nostro
+1400|Le persone che riparano il tuo dispositivo.
+1401|Prenota il tuo
+1402|Scegli il servizio, il giorno e l'ora. Ti confermiamo l'appuntamento su WhatsApp o per telefono.
+1403|Prenota per telefono o WhatsApp
+1404|Al momento non si può prenotare dal sito.
+1405|Appuntamento richiesto!
+1406|Numero appuntamento
+1407|Ti contatteremo per confermarlo. Se non puoi venire, avvisaci.
+1408|Aggiungi al mio calendario
+1409|Prenota un altro appuntamento
+1410|Di cosa hai bisogno?
+1411|Quale giorno ti va bene?
+1412|Oggi
+1413|Domani
+1414|Vedi altri giorni
+1415|Non è stato possibile caricare gli orari. Riprova.
+1416|Non ci sono più orari liberi in questo giorno. Scegline un altro.
+1417|Scegli un altro giorno
+1418|Nome e cognome
+1419|Email (facoltativa)
+1420|Che problema ha il dispositivo? (facoltativo)
+1421|Marca, modello e cosa succede
+1422|Non compilare questo campo
+1423|Accetto che il negozio usi i miei dati solo per gestire questo appuntamento e contattarmi in merito.
+1424|Indietro
+1425|Parla con
+1426|Chiedici un preventivo o quello che vuoi. Ti risponderemo il prima possibile.
+1427|Messaggio inviato!
+1428|Grazie per averci scritto. Ti risponderemo il prima possibile.
+1429|Scrivi un altro messaggio
+1430|Di cosa si tratta?
+1431|Vorrei un preventivo
+1432|Ho una domanda
+1433|Altro
+1434|Es.: Ho un iPhone 13 con lo schermo rotto, quanto costerebbe?
+1435|Accetto che il negozio usi i miei dati solo per rispondere a questo messaggio.
+1436|Invia messaggio
+1437|Orari
+1438|Mappa
+1439|Vedi mappa
+1440|La mappa è caricata da Google Maps.
+1441|Ciao, vi scrivo dal vostro sito.
+1442|{0} giorni
+1443|Si aggiorna da solo · ultima volta alle {0}
+1444|{0} dopo la riparazione
+1445|{0} prima della riparazione
+1446|{0} riparazioni
+1447|{0}, alle {1}.
+1448|Orari liberi il {0}
+1449|Appuntamento da {0}
+1457|Diagnosi gratuita
+1458|Riparazione schermo
+1459|Cambio batteria
+1460|Recupero dati
+1461|Ritira la mia riparazione
+1463|Scrivi il tuo nome.
+1464|Scrivi il tuo telefono.
+1465|Devi accettare che usiamo i tuoi dati per gestire l'appuntamento.
+1474|Lasciaci un telefono o un'email per poterti rispondere.
+1475|Scrivi il tuo messaggio.
+1476|Devi accettare che usiamo i tuoi dati per risponderti.
+1477|Hai inviato troppe richieste. Riprova più tardi o chiamaci.
+1478|Non è stato possibile inviare. Riprova o chiamaci.
+1479|L'orario degli appuntamenti non è valido (per esempio 10:00-14:00, 17:00-20:30).
+1480|La durata di ogni appuntamento deve essere tra 10 e 240 minuti.
+1481|L'orario è troppo lungo (massimo 300 caratteri).
+1482|Etichetta non valida.
+1483|Al momento non si può prenotare dal sito. Chiamaci o scrivici.
+1484|Quell'orario non è disponibile. Scegline un altro.
+1485|Qualcuno ha appena prenotato quell'orario. Scegline un altro.
+1486|Messaggio inviato.
+1487|Fatto.
+1488|Messaggio non trovato.
+1489|Messaggio eliminato.
+1490|Il telefono non è valido.
+1491|Servizio non valido.
+1492|Scegli un orario.
+1493|Argomento non valido.
+1494|La specialità è troppo lunga.
+1495|Il telefono è troppo lungo.
+1496|L'email è troppo lunga.
+1497|Il commento è troppo lungo (massimo 500 caratteri).
+1498|Il messaggio è troppo lungo (massimo 2000 caratteri).
+1499|Il tuo cellulare, come nuovo
+1500|Come va la tua riparazione?
+1501|I nostri servizi
+1502|I nostri lavori
+1503|Il nostro team
+1504|Prenota il tuo appuntamento
+1505|Parla con noi
+1506|Giorno
+1507|I tuoi dati

@@ -48,6 +48,7 @@ builder.Services.AddScoped(sp =>
 
 // ── Servicios de la aplicación ───────────────────────────────────
 builder.Services.AddScoped<AuthApiService>();
+builder.Services.AddScoped<WebApiService>();
 builder.Services.AddScoped<ClienteApiService>();
 builder.Services.AddScoped<ProductoApiService>();
 builder.Services.AddScoped<VentaApiService>();

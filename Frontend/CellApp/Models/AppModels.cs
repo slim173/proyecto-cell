@@ -29,6 +29,8 @@ public class UsuarioAdminDto
     public string  Rol           { get; set; } = "empleado";
     public bool    Activo        { get; set; }
     public DateTime FechaCreacion { get; set; }
+    public string? Especialidad  { get; set; }
+    public bool    MostrarEnWeb  { get; set; }
 }
 
 public class CreateUsuarioDto
@@ -47,6 +49,8 @@ public class UpdateUsuarioAdminDto
     public string  Rol          { get; set; } = "empleado";
     public bool    Activo       { get; set; } = true;
     public string? PasswordNueva { get; set; }
+    public string? Especialidad { get; set; }
+    public bool    MostrarEnWeb { get; set; }
 }
 
 public class PerfilDto
@@ -108,6 +112,12 @@ public class EmpresaDto
     public string  Idioma            { get; set; } = "es";
     public string? Pais              { get; set; }
     public string? UrlPortal          { get; set; }
+    // Página pública y citas por la web
+    public string? Horario           { get; set; }
+    public string? CitaFranjas       { get; set; } = "10:00-14:00,17:00-20:30";
+    public string? CitaDias          { get; set; } = "1,2,3,4,5,6";
+    public int     CitaMinutos       { get; set; } = 30;
+    public bool    CitasWeb          { get; set; } = true;
 }
 
 public class UpdateEmpresaDto
@@ -149,6 +159,12 @@ public class UpdateEmpresaDto
     public string  Idioma            { get; set; } = "es";
     public string? Pais              { get; set; }
     public string? UrlPortal          { get; set; }
+    // Página pública y citas por la web
+    public string? Horario           { get; set; }
+    public string? CitaFranjas       { get; set; } = "10:00-14:00,17:00-20:30";
+    public string? CitaDias          { get; set; } = "1,2,3,4,5,6";
+    public int     CitaMinutos       { get; set; } = 30;
+    public bool    CitasWeb          { get; set; } = true;
 }
 
 // ── Respuesta estándar API ──────────────────────────────────────
@@ -352,6 +368,10 @@ public class ReparacionImagenDto
     public string RutaImagen { get; set; } = string.Empty;
     public string? NombreArchivo { get; set; }
     public DateTime Fecha { get; set; }
+    /// <summary>Se ve en la página pública.</summary>
+    public bool Publica { get; set; }
+    /// <summary>"antes", "despues" o null.</summary>
+    public string? Etiqueta { get; set; }
 }
 
 public class ReparacionDetalleDto
@@ -701,6 +721,8 @@ public class CitaDto
     public string?  NotasInternas         { get; set; }
     public string   Estado                { get; set; } = "pendiente";
     public DateTime FechaCreacion         { get; set; }
+    /// <summary>"tienda" o "web".</summary>
+    public string   Origen                { get; set; } = "tienda";
 }
 
 public class CreateCitaDto
@@ -905,4 +927,112 @@ public class EstadoEntrada
         Checklist = new(Checklist), Danos = new(Danos), DanosNota = DanosNota,
         Accesorios = new(Accesorios), AccesoriosNota = AccesoriosNota,
     };
+}
+
+// ════════════════════════════════════════════════════════════════
+// PÁGINA PÚBLICA
+// ════════════════════════════════════════════════════════════════
+public class InicioWebDto
+{
+    public EmpresaWebDto       Empresa      { get; set; } = new();
+    public EstadisticasWebDto  Estadisticas { get; set; } = new();
+    public List<TecnicoWebDto> Equipo       { get; set; } = new();
+    public List<TrabajoWebDto> Trabajos     { get; set; } = new();
+    public AgendaPublicaDto    Agenda       { get; set; } = new();
+}
+
+public class EmpresaWebDto
+{
+    public string  Nombre       { get; set; } = "";
+    public string  Telefono     { get; set; } = "";
+    public string  Email        { get; set; } = "";
+    public string  Direccion    { get; set; } = "";
+    public string  Ciudad       { get; set; } = "";
+    public string  CodigoPostal { get; set; } = "";
+    public string  Web          { get; set; } = "";
+    public string  Horario      { get; set; } = "";
+    public string? LogoUrl      { get; set; }
+    public string  Idioma       { get; set; } = "es";
+}
+
+public class EstadisticasWebDto
+{
+    public int      EnCurso       { get; set; }
+    public int      TerminadasMes { get; set; }
+    public int      Total         { get; set; }
+    public decimal? DiasMedios    { get; set; }
+    public DateTime Actualizado   { get; set; }
+}
+
+public class TecnicoWebDto
+{
+    public string  Nombre       { get; set; } = "";
+    public string? Especialidad { get; set; }
+    public int     Reparaciones { get; set; }
+}
+
+public class TrabajoWebDto
+{
+    public string   Dispositivo { get; set; } = "";
+    public string?  Tipo        { get; set; }
+    public DateTime Fecha       { get; set; }
+    public List<FotoWebDto> Fotos { get; set; } = new();
+    public FotoWebDto? Antes   => Fotos.FirstOrDefault(f => f.Etiqueta == "antes");
+    public FotoWebDto? Despues => Fotos.FirstOrDefault(f => f.Etiqueta == "despues");
+}
+
+public class FotoWebDto
+{
+    public string  Url      { get; set; } = "";
+    public string? Etiqueta { get; set; }
+}
+
+public class AgendaPublicaDto
+{
+    public bool      Activa    { get; set; }
+    public List<int> Dias      { get; set; } = new();
+    public int       DiasVista { get; set; } = 30;
+}
+
+public class CitaWebDto
+{
+    public string   Nombre   { get; set; } = "";
+    public string   Telefono { get; set; } = "";
+    public string?  Email    { get; set; }
+    public string   Servicio { get; set; } = "diagnostico";
+    public DateTime Fecha    { get; set; }
+    public string   Hora     { get; set; } = "";
+    public string?  Notas    { get; set; }
+    public string?  Web      { get; set; }
+    public bool     Acepta   { get; set; }
+}
+
+public class MensajeWebDto
+{
+    public string  Nombre   { get; set; } = "";
+    public string? Telefono { get; set; }
+    public string? Email    { get; set; }
+    public string  Asunto   { get; set; } = "consulta";
+    public string  Mensaje  { get; set; } = "";
+    public string? Web      { get; set; }
+    public bool    Acepta   { get; set; }
+}
+
+public class MensajeWebAdminDto
+{
+    public int      Id       { get; set; }
+    public string   Nombre   { get; set; } = "";
+    public string?  Telefono { get; set; }
+    public string?  Email    { get; set; }
+    public string   Asunto   { get; set; } = "";
+    public string   Mensaje  { get; set; } = "";
+    public bool     Leido    { get; set; }
+    public DateTime Fecha    { get; set; }
+}
+
+public class AvisosWebDto
+{
+    public int Mensajes { get; set; }
+    public int Citas    { get; set; }
+    public int Total    => Mensajes + Citas;
 }

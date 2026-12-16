@@ -36,6 +36,8 @@ public class UsuarioAdminDto
     public string Rol { get; set; } = "empleado";
     public bool Activo { get; set; }
     public DateTime FechaCreacion { get; set; }
+    public string? Especialidad { get; set; }
+    public bool MostrarEnWeb { get; set; }
 }
 
 public class CreateUsuarioDto
@@ -58,6 +60,9 @@ public class UpdateUsuarioAdminDto
     public string Rol { get; set; } = "empleado";
     public bool Activo { get; set; } = true;
     public string? PasswordNueva { get; set; }
+    [MaxLength(100, ErrorMessage = "La especialidad es demasiado larga.")]
+    public string? Especialidad { get; set; }
+    public bool MostrarEnWeb { get; set; }
 }
 
 public class PerfilDto

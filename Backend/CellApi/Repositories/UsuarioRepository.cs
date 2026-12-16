@@ -76,9 +76,10 @@ public class UsuarioRepository : IUsuarioRepository
         using var conn = _db.CreateMasterConnection();
         await conn.ExecuteAsync($@"
             UPDATE public.usuarios SET nombre = @Nombre, email = @Email, rol = @Rol, activo = @Activo,
+                especialidad = @Especialidad, mostrar_en_web = @MostrarEnWeb,
                 password_hash = COALESCE(NULLIF(@PasswordHash, ''), password_hash)
             WHERE id = @Id AND {DeMiEmpresa}",
-            new { u.Id, u.Nombre, u.Email, u.Rol, u.Activo, u.PasswordHash, ContextoPeticion.Schema });
+            new { u.Id, u.Nombre, u.Email, u.Rol, u.Activo, u.PasswordHash, u.Especialidad, u.MostrarEnWeb, ContextoPeticion.Schema });
     }
 
     public async Task SetIdiomaAsync(string username, string? idioma)

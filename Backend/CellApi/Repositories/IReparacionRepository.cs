@@ -17,6 +17,7 @@ public interface IReparacionRepository
     Task<IEnumerable<ReparacionImagen>> GetImagenesAsync(int reparacionId);
     Task<int> AddImagenAsync(ReparacionImagen imagen);
     Task<int> CountImagenesAsync(int reparacionId);
+    Task<bool> SetImagenWebAsync(int reparacionId, int imagenId, bool publica, string? etiqueta);
     Task DeleteImagenAsync(int imagenId);
     Task<Reparacion?> GetByNumeroOrdenAsync(string numeroOrden);
     Task<IEnumerable<Reparacion>> GetReparadasSinRecogerAsync(int diasLimite);

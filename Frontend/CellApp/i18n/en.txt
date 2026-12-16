@@ -1274,3 +1274,180 @@
 1312|Portugal
 1313|Germany
 1314|Netherlands
+1315|From the website
+1316|Unread messages and appointments to confirm
+1317|Website and appointments
+1318|View page
+1319|The public page shows your work (the photos you mark in each repair), the team (users with “Show on the website”), the workshop activity, and lets customers book appointments and write to you.
+1320|Opening hours shown to customers
+1321|E.g.: Monday to Friday 10:00–14:00 and 17:00–20:30 · Saturdays 10:00–14:00
+1322|Customers can book appointments from the website
+1323|Appointment days
+1324|Appointment hours
+1325|One or more time ranges separated by commas.
+1326|Length of each appointment
+1327|{0} minutes
+1328|Monday
+1329|Tuesday
+1330|Wednesday
+1331|Thursday
+1332|Friday
+1333|Saturday
+1334|Sunday
+1335|Choose at least one day for appointments.
+1336|Shown on the website, under “Our team”
+1337|Web
+1338|Show on the website (Our team)
+1339|Specialty
+1340|E.g.: Micro-soldering and motherboards
+1341|The website shows their name, specialty and how many repairs they have finished (based on the assigned technician).
+1342|Go to the shop's website
+1343|Requested by the customer from the website
+1344|Remove from the website
+1345|Show on the website (check that no customer data is visible)
+1346|On the website
+1347|Publish
+1348|No label
+1349|Before
+1350|After
+1351|From the website — CellShop
+1352|From the website
+1353|Appointments requested by customers and messages from the contact form.
+1354|Appointments to confirm
+1355|Messages
+1356|No appointments have been requested from the website yet.
+1357|Reject
+1358|Notify the customer by WhatsApp
+1359|Website appointments from today onwards are shown. All appointments are in the Appointments section.
+1360|No messages have arrived yet.
+1361|New
+1362|Mark as unread
+1363|Mark as read
+1364|Delete message
+1365|Hi {0}, we're writing from the shop about your message:
+1366|Hi {0}, we're sorry: we can't see you on {1} at {2}. Would another time suit you?
+1367|Hi {0}, we confirm your appointment on {1} at {2}. See you then!
+1368|Appointment confirmed. Let the customer know by WhatsApp.
+1369|Appointment rejected.
+1370|Enquiry
+1371|Phone repair
+1372|Repair of phones, tablets and laptops. Book an appointment, track your repair and see our work.
+1373|Menu
+1374|Our work
+1375|Team
+1376|Book appointment
+1377|Contact
+1378|Go to dashboard
+1379|Staff login
+1380|Specialist repair service
+1381|Your phone,
+1382|like new
+1383|We repair phones, tablets and laptops with quality parts and a warranty. Book an appointment in a minute and track your repair from here.
+1384|How is my repair going?
+1385|Live
+1386|Workshop activity
+1387|Being repaired now
+1388|Finished this month
+1389|Devices repaired
+1390|< 1 day
+1391|Average repair time
+1392|your repair going?
+1393|Enter the order number shown on your receipt.
+1394|Some of the repairs we've done. Slide the bar to see before and after.
+1395|Before and after
+1396|Compare before and after
+1397|Previous
+1398|Next
+1399|Our
+1400|The people who repair your device.
+1401|Book your
+1402|Choose the service, day and time. We'll confirm your appointment by WhatsApp or phone.
+1403|Book your appointment by phone or WhatsApp
+1404|Appointments can't be booked online right now.
+1405|Appointment requested!
+1406|Appointment number
+1407|We'll contact you to confirm it. If you can't come, let us know.
+1408|Add to my calendar
+1409|Book another appointment
+1410|What do you need?
+1411|Which day suits you?
+1412|Today
+1413|Tomorrow
+1414|See more days
+1415|The times couldn't be loaded. Please try again.
+1416|There are no free times left on this day. Choose another.
+1417|Choose another day
+1418|Full name
+1419|Email (optional)
+1420|What's wrong with the device? (optional)
+1421|Make, model and what's wrong
+1422|Leave this field empty
+1423|I agree that the shop may use my data only to manage this appointment and contact me about it.
+1424|Back
+1425|Talk to
+1426|Ask us for a quote or anything you like. We'll reply as soon as possible.
+1427|Message sent!
+1428|Thanks for writing to us. We'll reply as soon as possible.
+1429|Write another message
+1430|What about?
+1431|I'd like a quote
+1432|I have a question
+1433|Something else
+1434|E.g.: I have an iPhone 13 with a broken screen, how much would it cost?
+1435|I agree that the shop may use my data only to reply to this message.
+1436|Send message
+1437|Opening hours
+1438|Map
+1439|View map
+1440|The map is loaded by Google Maps.
+1441|Hi, I'm writing from your website.
+1442|{0} days
+1443|Updates automatically · last at {0}
+1444|{0} after the repair
+1445|{0} before the repair
+1446|{0} repairs
+1447|{0}, at {1}.
+1448|Free times on {0}
+1449|Appointment at {0}
+1457|Free diagnosis
+1458|Screen repair
+1459|Battery replacement
+1460|Data recovery
+1461|Collect my repair
+1463|Enter your name.
+1464|Enter your phone number.
+1465|You must agree to us using your data to manage the appointment.
+1474|Leave us a phone number or an email so we can reply.
+1475|Write your message.
+1476|You must agree to us using your data to reply to you.
+1477|You've sent too many requests. Try again later or call us.
+1478|It couldn't be sent. Try again or call us.
+1479|The appointment hours are not valid (for example 10:00-14:00, 17:00-20:30).
+1480|Each appointment must last between 10 and 240 minutes.
+1481|The opening hours text is too long (maximum 300 characters).
+1482|Invalid label.
+1483|Appointments can't be booked online right now. Call or write to us.
+1484|That time isn't available. Choose another.
+1485|Someone has just booked that time. Choose another.
+1486|Message sent.
+1487|Done.
+1488|Message not found.
+1489|Message deleted.
+1490|The phone number is not valid.
+1491|Invalid service.
+1492|Choose a time.
+1493|Invalid subject.
+1494|The specialty is too long.
+1495|The phone number is too long.
+1496|The email is too long.
+1497|The comment is too long (maximum 500 characters).
+1498|The message is too long (maximum 2000 characters).
+1499|Your phone, like new
+1500|How is your repair going?
+1501|Our services
+1502|Our work
+1503|Our team
+1504|Book your appointment
+1505|Talk to us
+1506|Day
+1507|Your details

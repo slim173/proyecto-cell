@@ -313,9 +313,23 @@ public class ReparacionesController : ControllerBase
             ReparacionId  = img.ReparacionId,
             RutaImagen    = img.RutaImagen,
             NombreArchivo = img.NombreArchivo,
-            Fecha         = img.Fecha
+            Fecha         = img.Fecha,
+            Publica       = img.Publica,
+            Etiqueta      = img.Etiqueta
         });
         return Ok(ApiResponse<IEnumerable<ReparacionImagenDto>>.Ok(dtos));
+    }
+
+    /// <summary>Enseña o deja de enseñar una foto en la página pública, marcada como "antes" o "después".</summary>
+    [HttpPatch("{id:int}/imagenes/{imagenId:int}/web")]
+    public async Task<ActionResult<ApiResponse>> CambiarImagenWeb(int id, int imagenId, [FromBody] ImagenWebDto dto)
+    {
+        var etiqueta = string.IsNullOrWhiteSpace(dto.Etiqueta) ? null : dto.Etiqueta.Trim().ToLowerInvariant();
+        if (etiqueta is not (null or "antes" or "despues"))
+            return BadRequest(ApiResponse.Fail("Etiqueta no válida."));
+        if (!await _repo.SetImagenWebAsync(id, imagenId, dto.Publica, etiqueta))
+            return NotFound(ApiResponse.Fail("Imagen no encontrada."));
+        return Ok(ApiResponse.Ok(dto.Publica ? "La foto se verá en la página web." : "La foto ya no se ve en la página web."));
     }
 
     [HttpDelete("{id:int}/imagenes/{imagenId:int}")]

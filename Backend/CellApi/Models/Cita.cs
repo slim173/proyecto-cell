@@ -11,6 +11,8 @@ public class Cita
     public string?  NotasInternas  { get; set; }
     public string   Estado         { get; set; } = "pendiente";
     public DateTime FechaCreacion  { get; set; }
+    /// <summary>"tienda" o "web" (pedida por el cliente desde la página pública).</summary>
+    public string   Origen         { get; set; } = "tienda";
     // Navegación (JOIN)
     public string?  ClienteNombre    { get; set; }
     public string?  ClienteApellidos { get; set; }

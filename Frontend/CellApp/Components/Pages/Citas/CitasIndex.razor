@@ -121,7 +121,7 @@ else if (_vista == "calendario")
                                     <div class="cita-card cita-card-@cita.Estado">
                                         <div class="d-flex align-items-center justify-content-between mb-1">
                                             <span class="fw-bold small">@L.T(cita.FechaHora.ToString("HH:mm"))</span>
-                                            <span class="badge @BadgeClass(cita.Estado)">@L.T(EstadoLabel(cita.Estado))</span>
+                                            <span><span class="badge @BadgeClass(cita.Estado)">@L.T(EstadoLabel(cita.Estado))</span>@if (cita.Origen == "web") { <span class="badge bg-info text-dark ms-1" title="@L["Pedida por el cliente desde la página web"]"><i class="fas fa-globe"></i> @L["Web"]</span> }</span>
                                         </div>
                                         <div class="small fw-semibold">@L.T(cita.ClienteNombreCompleto)</div>
                                         <div class="text-muted" style="font-size:.8rem">@L.T(ServicioLabel(cita.Servicio))</div>
@@ -212,7 +212,7 @@ else
                                     <div class="text-muted small">@L.T(cita.FechaHora.ToString("HH:mm"))</div>
                                 </td>
                                 <td class="small">@L.T(ServicioLabel(cita.Servicio))</td>
-                                <td><span class="badge @BadgeClass(cita.Estado)">@L.T(EstadoLabel(cita.Estado))</span></td>
+                                <td><span class="badge @BadgeClass(cita.Estado)">@L.T(EstadoLabel(cita.Estado))</span>@if (cita.Origen == "web") { <span class="badge bg-info text-dark ms-1" title="@L["Pedida por el cliente desde la página web"]"><i class="fas fa-globe"></i> @L["Web"]</span> }</td>
                                 <td class="text-muted small">@L.T(cita.Notas)</td>
                                 <td>
                                     <div class="d-flex gap-1">

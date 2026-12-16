@@ -421,6 +421,60 @@ else if (!_cargando)
         </div>
     </div>
 
+    <!-- ── Página web pública y citas ── -->
+    <div class="card shadow-sm mt-4">
+        <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+            <span><i class="fas fa-globe me-2 text-primary"></i>@L["Página web y citas"]</span>
+            <a href="/inicio" target="_blank" class="btn btn-sm btn-outline-primary">
+                <i class="fas fa-external-link-alt me-1"></i>@L["Ver página"]
+            </a>
+        </div>
+        <div class="card-body">
+            <p class="text-muted small mb-3">
+                @L["La página pública enseña vuestros trabajos (las fotos que marquéis en cada reparación), el equipo (los usuarios con «Mostrar en la web»), la actividad del taller y permite pedir cita y escribiros."]
+            </p>
+            <div class="row g-3">
+                <div class="col-12">
+                    <label class="form-label fw-semibold">@L["Horario que ven los clientes"]</label>
+                    <textarea class="form-control" rows="2" maxlength="300" @bind="_dto.Horario"
+                              placeholder="@L["Ej: Lunes a viernes 10:00–14:00 y 17:00–20:30 · Sábados 10:00–14:00"]"></textarea>
+                </div>
+                <div class="col-12">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="chkCitasWeb" @bind="_dto.CitasWeb" />
+                        <label class="form-check-label fw-semibold" for="chkCitasWeb">@L["Los clientes pueden pedir cita desde la web"]</label>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <label class="form-label fw-semibold d-block">@L["Días con citas"]</label>
+                    <div class="d-flex flex-wrap gap-2">
+                        @for (var d = 1; d <= 7; d++)
+                        {
+                            var dia = d;
+                            <input type="checkbox" class="btn-check" id="dia@(dia)" autocomplete="off"
+                                   checked="@_diasCita.Contains(dia)" @onchange="() => CambiarDia(dia)" />
+                            <label class="btn btn-sm btn-outline-primary" for="dia@(dia)">@L.T(NombreDia(dia))</label>
+                        }
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <label class="form-label fw-semibold">@L["Horas de citas"]</label>
+                    <input class="form-control" @bind="_dto.CitaFranjas" placeholder="10:00-14:00, 17:00-20:30" />
+                    <small class="text-muted">@L["Una o varias franjas separadas por comas."]</small>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">@L["Duración de cada cita"]</label>
+                    <select class="form-select" @bind="_dto.CitaMinutos">
+                        @foreach (var m in new[] { 15, 20, 30, 45, 60, 90, 120 })
+                        {
+                            <option value="@m">@L.F("{0} minutos", m)</option>
+                        }
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ── WhatsApp API (Twilio) ── -->
     <div class="card shadow-sm mt-4">
         <div class="card-header fw-semibold">
@@ -568,6 +622,22 @@ else if (!_cargando)
 
 @code {
     UpdateEmpresaDto _dto = new();
+
+    // Días con citas: 1 = lunes … 7 = domingo
+    HashSet<int> _diasCita => (_dto.CitaDias ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)
+        .Select(x => int.TryParse(x.Trim(), out var n) ? n : 0).Where(n => n is >= 1 and <= 7).ToHashSet();
+
+    void CambiarDia(int dia)
+    {
+        var dias = _diasCita;
+        if (!dias.Add(dia)) dias.Remove(dia);
+        _dto.CitaDias = string.Join(",", dias.OrderBy(x => x));
+    }
+
+    static string NombreDia(int dia) => dia switch
+    {
+        1 => "Lunes", 2 => "Martes", 3 => "Miércoles", 4 => "Jueves", 5 => "Viernes", 6 => "Sábado", _ => "Domingo"
+    };
     EmpresaDto? _empresaOriginal;
     bool _cargando = true;
     bool _guardando;
@@ -638,6 +708,11 @@ else if (!_cargando)
                     UrlPublica         = _empresaOriginal.UrlPublica,
                     Idioma             = _empresaOriginal.Idioma,
                     Pais               = _empresaOriginal.Pais,
+                    Horario            = _empresaOriginal.Horario,
+                    CitaFranjas        = _empresaOriginal.CitaFranjas,
+                    CitaDias           = _empresaOriginal.CitaDias,
+                    CitaMinutos        = _empresaOriginal.CitaMinutos,
+                    CitasWeb           = _empresaOriginal.CitasWeb,
                     // SmtpPassword se deja vacío intencionalmente
                 };
             }
@@ -739,6 +814,7 @@ else if (!_cargando)
         if (_dto.IvaPorcentaje is < 0 or > 100) { _error = "El IVA debe estar entre 0 y 100."; return; }
         if (_dto.SmtpPuerto is < 1 or > 65535) { _error = "El puerto SMTP no es válido (normalmente 587 o 465)."; return; }
         if (_dto.RecordatorioDias is < 1 or > 365) { _error = "Los días del recordatorio deben estar entre 1 y 365."; return; }
+        if (_dto.CitasWeb && _diasCita.Count == 0) { _error = "Elige al menos un día para las citas."; return; }
 
         _guardando = true;
         try

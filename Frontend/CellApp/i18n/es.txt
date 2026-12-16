@@ -1313,3 +1313,196 @@
 1312|Portugal
 1313|Alemania
 1314|Países Bajos
+1315|Desde la web
+1316|Mensajes sin leer y citas por confirmar
+1317|Página web y citas
+1318|Ver página
+1319|La página pública enseña vuestros trabajos (las fotos que marquéis en cada reparación), el equipo (los usuarios con «Mostrar en la web»), la actividad del taller y permite pedir cita y escribiros.
+1320|Horario que ven los clientes
+1321|Ej: Lunes a viernes 10:00–14:00 y 17:00–20:30 · Sábados 10:00–14:00
+1322|Los clientes pueden pedir cita desde la web
+1323|Días con citas
+1324|Horas de citas
+1325|Una o varias franjas separadas por comas.
+1326|Duración de cada cita
+1327|{0} minutos
+1328|Lunes
+1329|Martes
+1330|Miércoles
+1331|Jueves
+1332|Viernes
+1333|Sábado
+1334|Domingo
+1335|Elige al menos un día para las citas.
+1336|Sale en la página web, en «Nuestro equipo»
+1337|Web
+1338|Mostrar en la página web (Nuestro equipo)
+1339|Especialidad
+1340|Ej: Microsoldadura y placas base
+1341|En la web sale su nombre, la especialidad y cuántas reparaciones ha terminado (según el técnico asignado).
+1342|Ir a la página de la tienda
+1343|Pedida por el cliente desde la página web
+1344|Quitar de la página web
+1345|Enseñar en la página web (revisa que no salgan datos del cliente)
+1346|En la web
+1347|Publicar
+1348|Sin etiqueta
+1349|Antes
+1350|Después
+1351|Desde la web — CellShop
+1352|Desde la página web
+1353|Citas que piden los clientes y mensajes del formulario de contacto.
+1354|Citas por confirmar
+1355|Mensajes
+1356|Todavía no hay citas pedidas desde la web.
+1357|Rechazar
+1358|Avisar al cliente por WhatsApp
+1359|Se muestran las citas web de hoy en adelante. Todas las citas están en el apartado Citas.
+1360|Todavía no ha llegado ningún mensaje.
+1361|Nuevo
+1362|Marcar como no leído
+1363|Marcar como leído
+1364|Borrar mensaje
+1365|Hola {0}, te escribimos de la tienda por tu mensaje:
+1366|Hola {0}, lo sentimos: no podemos atenderte el {1} a las {2}. ¿Te viene bien otro momento?
+1367|Hola {0}, te confirmamos tu cita del {1} a las {2}. ¡Te esperamos!
+1368|Cita confirmada. Avisa al cliente por WhatsApp.
+1369|Cita rechazada.
+1370|Consulta
+1371|Reparación de móviles
+1372|Reparación de móviles, tablets y portátiles. Pide cita, consulta tu reparación y mira nuestros trabajos.
+1373|Menú
+1374|Trabajos
+1375|Equipo
+1376|Pedir cita
+1377|Contacto
+1378|Ir al panel
+1379|Acceso técnicos
+1380|Servicio técnico especializado
+1381|Tu móvil,
+1382|como nuevo
+1383|Reparamos móviles, tablets y portátiles con piezas de calidad y garantía. Pide cita en un minuto y sigue tu reparación desde aquí.
+1384|¿Cómo va mi reparación?
+1385|En directo
+1386|Actividad del taller
+1387|En reparación ahora
+1388|Terminadas este mes
+1389|Equipos reparados
+1390|< 1 día
+1391|Tiempo medio de reparación
+1392|tu reparación?
+1393|Escribe el número de orden que aparece en tu resguardo.
+1394|Algunas de las reparaciones que hemos hecho. Desliza la barra para ver el antes y el después.
+1395|Antes y después
+1396|Comparar antes y después
+1397|Anterior
+1398|Siguiente
+1399|Nuestro
+1400|Las personas que reparan tu dispositivo.
+1401|Pide tu
+1402|Elige el servicio, el día y la hora. Te confirmamos la cita por WhatsApp o por teléfono.
+1403|Pide tu cita por teléfono o WhatsApp
+1404|Ahora mismo no se pueden pedir citas por la web.
+1405|¡Cita solicitada!
+1406|Número de cita
+1407|Te contactaremos para confirmarla. Si no puedes venir, avísanos.
+1408|Añadir a mi calendario
+1409|Pedir otra cita
+1410|¿Qué necesitas?
+1411|¿Qué día te viene bien?
+1412|Hoy
+1413|Mañana
+1414|Ver más días
+1415|No se han podido cargar las horas. Inténtalo de nuevo.
+1416|Ya no quedan horas libres este día. Elige otro.
+1417|Elegir otro día
+1418|Nombre y apellidos
+1419|Email (opcional)
+1420|¿Qué le pasa al equipo? (opcional)
+1421|Marca, modelo y qué le ocurre
+1422|No rellenes este campo
+1423|Acepto que la tienda use mis datos solo para gestionar esta cita y contactarme sobre ella.
+1424|Atrás
+1425|Habla con
+1426|Pídenos presupuesto o pregúntanos lo que quieras. Te contestamos lo antes posible.
+1427|¡Mensaje enviado!
+1428|Gracias por escribirnos. Te contestaremos lo antes posible.
+1429|Escribir otro mensaje
+1430|¿Sobre qué?
+1431|Quiero un presupuesto
+1432|Tengo una consulta
+1433|Otra cosa
+1434|Ej: Tengo un iPhone 13 con la pantalla rota, ¿cuánto costaría?
+1435|Acepto que la tienda use mis datos solo para contestar a este mensaje.
+1436|Enviar mensaje
+1437|Horario
+1438|Mapa
+1439|Ver mapa
+1440|El mapa lo carga Google Maps.
+1441|Hola, os escribo desde vuestra página web.
+1442|{0} días
+1443|Se actualiza solo · última vez a las {0}
+1444|{0} después de la reparación
+1445|{0} antes de la reparación
+1446|{0} reparaciones
+1447|{0}, a las {1}.
+1448|Horas libres el {0}
+1449|Cita en {0}
+1450|UID:{0}-{1}@cellshop
+1451|DTSTAMP:{0}Z
+1452|DTSTART:{0}
+1453|DTEND:{0}
+1454|SUMMARY:{0}
+1455|LOCATION:{0}
+1456|DESCRIPTION:{0}
+1457|Diagnóstico gratuito
+1458|Reparación pantalla
+1459|Cambio batería
+1460|Recuperación datos
+1461|Recoger mi reparación
+1462|tel:@_empresa.Telefono
+1463|Escribe tu nombre.
+1464|Escribe tu teléfono.
+1465|Tienes que aceptar que usemos tus datos para gestionar la cita.
+1466|reservar esa hora
+1467|no está disponible
+1468|BEGIN:VCALENDAR
+1469|VERSION:2.0
+1470|BEGIN:VEVENT
+1471|, _empresa.Nombre))}
+1472|END:VEVENT
+1473|END:VCALENDAR
+1474|Déjanos un teléfono o un email para poder contestarte.
+1475|Escribe tu mensaje.
+1476|Tienes que aceptar que usemos tus datos para contestarte.
+1477|Has enviado demasiadas solicitudes. Inténtalo más tarde o llámanos.
+1478|No se pudo enviar. Inténtalo de nuevo o llámanos.
+1479|El horario de citas no es válido (por ejemplo 10:00-14:00, 17:00-20:30).
+1480|La duración de cada cita debe estar entre 10 y 240 minutos.
+1481|El horario es demasiado largo (máximo 300 caracteres).
+1482|Etiqueta no válida.
+1483|Ahora mismo no se pueden pedir citas por la web. Llámanos o escríbenos.
+1484|Esa hora no está disponible. Elige otra.
+1485|Alguien acaba de reservar esa hora. Elige otra.
+1486|Mensaje enviado.
+1487|Hecho.
+1488|Mensaje no encontrado.
+1489|Mensaje borrado.
+1490|El teléfono no es válido.
+1491|Servicio no válido.
+1492|Elige una hora.
+1493|Asunto no válido.
+1494|La especialidad es demasiado larga.
+1495|El teléfono es demasiado largo.
+1496|El email es demasiado largo.
+1497|El comentario es demasiado largo (máximo 500 caracteres).
+1498|El mensaje es demasiado largo (máximo 2000 caracteres).
+1499|Tu móvil, como nuevo
+1500|¿Cómo va tu reparación?
+1501|Nuestros servicios
+1502|Nuestros trabajos
+1503|Nuestro equipo
+1504|Pide tu cita
+1505|Habla con nosotros
+1506|Día
+1507|Tus datos

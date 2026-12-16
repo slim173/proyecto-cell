@@ -90,5 +90,6 @@ public class CitasController : ControllerBase
         NotasInternas         = c.NotasInternas,
         Estado                = c.Estado,
         FechaCreacion         = c.FechaCreacion,
+        Origen                = c.Origen,
     };
 }

@@ -3,6 +3,7 @@
 @inject AuthStateService AuthState
 @inject AppStateService AppState
 @inject NavigationManager Nav
+@inject WebApiService WebSvc
 @implements IDisposable
 
 @if (!AuthState.IsAuthenticated)
@@ -53,6 +54,15 @@ else
                 <li>
                     <NavLink href="/citas" class="nav-link">
                         <i class="fas fa-calendar-alt"></i> @L["Citas"]
+                    </NavLink>
+                </li>
+                <li>
+                    <NavLink href="/mensajes" class="nav-link d-flex align-items-center justify-content-between">
+                        <span><i class="fas fa-inbox"></i> @L["Desde la web"]</span>
+                        @if (_avisosWeb > 0)
+                        {
+                            <span class="sb-badge" title="@L["Mensajes sin leer y citas por confirmar"]">@L.T(_avisosWeb > 99 ? "99+" : _avisosWeb.ToString())</span>
+                        }
                     </NavLink>
                 </li>
                 <li>
@@ -136,7 +146,7 @@ else
 
                 <li class="mt-2"><span class="nav-label">@L["Portal"]</span></li>
                 <li>
-                    <a href="/cliente" target="_blank" class="nav-link" style="opacity:.72;">
+                    <a href="/inicio" target="_blank" class="nav-link" style="opacity:.72;">
                         <i class="fas fa-external-link-alt"></i> @L["Portal Cliente"]
                     </a>
                 </li>
@@ -195,7 +205,7 @@ else
                 </a>
 
                 <!-- Portal -->
-                <a href="/cliente" target="_blank" class="topbar-btn" title="@L["Abrir portal del cliente"]">
+                <a href="/inicio" target="_blank" class="topbar-btn" title="@L["Abrir portal del cliente"]">
                     <i class="fas fa-mobile-alt"></i>
                 </a>
 
@@ -249,12 +259,52 @@ else
         AppState.OnChange  += OnAppStateChanged;
 
         if (!AuthState.IsAuthenticated)
-            Nav.NavigateTo("/login");
+            IrSinSesion();
 
-        // Actualiza el reloj cada 30 s
+        // Actualiza el reloj cada 30 s, y los avisos de la web cada 2 minutos
         _clock = new System.Threading.Timer(
-            _ => InvokeAsync(() => { _ahora = DateTime.Now; StateHasChanged(); }),
+            _ => InvokeAsync(async () =>
+            {
+                _ahora = DateTime.Now;
+                if (++_ticks % 4 == 0) await CargarAvisosWeb();
+                StateHasChanged();
+            }),
             null, 30_000, 30_000);
+        Nav.LocationChanged += OnLocationChanged;
+    }
+
+    int _ticks;
+    int _avisosWeb;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && AuthState.IsAuthenticated)
+        {
+            await CargarAvisosWeb();
+            StateHasChanged();
+        }
+    }
+
+    async Task CargarAvisosWeb()
+    {
+        if (!AuthState.IsAuthenticated) return;
+        var a = await WebSvc.GetAvisosAsync();
+        if (a != null) _avisosWeb = a.Total;
+    }
+
+    // Al volver de la bandeja (donde se leen los mensajes) el aviso se actualiza
+    async void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        try { await InvokeAsync(async () => { await CargarAvisosWeb(); StateHasChanged(); }); }
+        catch { /* el circuito se ha cerrado */ }
+    }
+
+    /// <summary>Sin sesión: la portada lleva a la página pública; cualquier otra página, al login y de vuelta.</summary>
+    void IrSinSesion()
+    {
+        var ruta = "/" + Nav.ToBaseRelativePath(Nav.Uri);
+        if (ruta == "/" || ruta.StartsWith("/?")) Nav.NavigateTo("/inicio");
+        else Nav.NavigateTo("/login?volver=" + Uri.EscapeDataString(ruta));
     }
 
     void OnAuthChanged()
@@ -281,6 +331,7 @@ else
         Notif.OnChange     -= StateHasChanged;
         AuthState.OnChange -= OnAuthChanged;
         AppState.OnChange  -= OnAppStateChanged;
+        Nav.LocationChanged -= OnLocationChanged;
         _clock?.Dispose();
     }
 }

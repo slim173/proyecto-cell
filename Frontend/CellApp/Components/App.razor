@@ -22,6 +22,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
     <!-- App CSS -->
     <link rel="stylesheet" href="css/app.css?v=medio1" />
+    <link rel="stylesheet" href="css/inicio.css?v=1" />
     <HeadOutlet />
 </head>
 
@@ -36,6 +37,11 @@
             const g = localStorage.getItem('cellshop_idioma');
             if (g) return g;
             return (navigator.language || 'es').substring(0, 2).toLowerCase();
+        };
+        // Página pública: ir a una sección con desplazamiento suave
+        window.cellIrA = function (id) {
+            const el = document.getElementById(id);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         };
         window.cellAplicarIdioma = function (lang, rtl) {
             const html = document.documentElement;

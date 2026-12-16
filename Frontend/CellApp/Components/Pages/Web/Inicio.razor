@@ -1,0 +1,915 @@
+@page "/inicio"
+@page "/cliente"
+@layout CellApp.Components.Layout.BlankLayout
+@inject WebApiService WebSvc
+@inject AuthStateService AuthState
+@inject HttpClient Http
+@inject IConfiguration Config
+@inject IJSRuntime JS
+@implements IDisposable
+
+<PageTitle>@(string.IsNullOrWhiteSpace(_empresa.Nombre) ? L["Reparación de móviles"] : L.T(_empresa.Nombre))</PageTitle>
+<HeadContent>
+    <meta name="description" content="@L["Reparación de móviles, tablets y portátiles. Pide cita, consulta tu reparación y mira nuestros trabajos."]" />
+</HeadContent>
+
+<div class="pw">
+
+<!-- ══════════ NAVEGACIÓN ══════════ -->
+<nav class="pw-nav">
+    <div class="pw-wrap pw-nav-in">
+        <a class="pw-brand" href="/inicio">
+            @if (!string.IsNullOrEmpty(_empresa.LogoUrl))
+            {
+                <img src="@(_apiBase + _empresa.LogoUrl)" alt="" />
+            }
+            else
+            {
+                <span class="pw-brand-ico"><i class="fas fa-mobile-alt"></i></span>
+            }
+            <span>@L.T(_empresa.Nombre)</span>
+        </a>
+        <button class="pw-menu-btn" @onclick="() => _menu = !_menu" aria-label="@L["Menú"]"><i class="fas fa-bars"></i></button>
+        <div class="pw-links @(_menu ? "abierto" : "")">
+            <button @onclick='() => Ir("seguimiento")'>@L["Mi reparación"]</button>
+            <button @onclick='() => Ir("servicios")'>@L["Servicios"]</button>
+            @if (_inicio?.Trabajos.Count > 0) { <button @onclick='() => Ir("trabajos")'>@L["Trabajos"]</button> }
+            @if (_inicio?.Equipo.Count > 0) { <button @onclick='() => Ir("equipo")'>@L["Equipo"]</button> }
+            <button @onclick='() => Ir("cita")'>@L["Pedir cita"]</button>
+            <button @onclick='() => Ir("contacto")'>@L["Contacto"]</button>
+            <SelectorIdioma Compacto="true" />
+            @if (AuthState.IsAuthenticated)
+            {
+                <a class="pw-acceso" href="/"><i class="fas fa-th-large"></i>@L["Ir al panel"]</a>
+            }
+            else
+            {
+                <a class="pw-acceso" href="/login?volver=%2Ftecnicos"><i class="fas fa-user-cog"></i>@L["Acceso técnicos"]</a>
+            }
+        </div>
+    </div>
+</nav>
+
+<!-- ══════════ PORTADA + ACTIVIDAD EN DIRECTO ══════════ -->
+<section class="pw-hero">
+    <div class="pw-wrap pw-hero-grid">
+        <div class="pw-entra">
+            <span class="pw-tag"><i class="fas fa-tools"></i>@L["Servicio técnico especializado"]</span>
+            <h1>@Titulo(L["Tu móvil, como nuevo"])</h1>
+            <p class="pw-sub">@L["Reparamos móviles, tablets y portátiles con piezas de calidad y garantía. Pide cita en un minuto y sigue tu reparación desde aquí."]</p>
+            <div class="pw-ctas">
+                <button class="pw-btn pw-btn-1" @onclick='() => Ir("cita")'><i class="fas fa-calendar-plus"></i>@L["Pedir cita"]</button>
+                <button class="pw-btn pw-btn-2" @onclick='() => Ir("seguimiento")'><i class="fas fa-search"></i>@L["¿Cómo va mi reparación?"]</button>
+            </div>
+        </div>
+
+        <div class="pw-live pw-entra" style="animation-delay:.15s">
+            <div class="pw-live-head">
+                <span class="pw-live-dot">@L["En directo"]</span>
+                <span class="small text-muted">@L["Actividad del taller"]</span>
+            </div>
+            @if (_stats == null)
+            {
+                <div class="text-center py-4"><span class="spinner-border text-primary"></span></div>
+            }
+            else
+            {
+                <div class="pw-live-grid">
+                    <div class="pw-kpi">
+                        <div class="pw-kpi-n pw-grad @(_animar ? "pw-cambio" : "")" @key='"c" + _stats.EnCurso'>@L.T(_stats.EnCurso.ToString("N0", L.Cultura))</div>
+                        <div class="pw-kpi-l"><i class="fas fa-wrench me-1"></i>@L["En reparación ahora"]</div>
+                    </div>
+                    <div class="pw-kpi">
+                        <div class="pw-kpi-n pw-grad @(_animar ? "pw-cambio" : "")" @key='"m" + _stats.TerminadasMes'>@L.T(_stats.TerminadasMes.ToString("N0", L.Cultura))</div>
+                        <div class="pw-kpi-l"><i class="fas fa-check-circle me-1"></i>@L["Terminadas este mes"]</div>
+                    </div>
+                    <div class="pw-kpi">
+                        <div class="pw-kpi-n pw-grad">@L.T(_stats.Total.ToString("N0", L.Cultura))</div>
+                        <div class="pw-kpi-l"><i class="fas fa-mobile-alt me-1"></i>@L["Equipos reparados"]</div>
+                    </div>
+                    <div class="pw-kpi">
+                        <div class="pw-kpi-n pw-grad">
+                            @if (_stats.DiasMedios is { } d)
+                            {
+                                @(d < 1 ? L["< 1 día"] : L.F("{0} días", d.ToString("0.#", L.Cultura)))
+                            }
+                            else { <text>—</text> }
+                        </div>
+                        <div class="pw-kpi-l"><i class="fas fa-stopwatch me-1"></i>@L["Tiempo medio de reparación"]</div>
+                    </div>
+                </div>
+                <div class="pw-live-pie"><i class="fas fa-sync-alt me-1"></i>@L.F("Se actualiza solo · última vez a las {0}", _stats.Actualizado.ToString("HH:mm"))</div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- ══════════ SEGUIMIENTO ══════════ -->
+<section class="pw-sec pw-sec-alt" id="seguimiento">
+    <div class="pw-wrap">
+        <div class="pw-sh">
+            <h2>@Titulo(L["¿Cómo va tu reparación?"])</h2>
+            <p>@L["Escribe el número de orden que aparece en tu resguardo."]</p>
+        </div>
+        <div class="pw-track">
+            <div class="pw-track-row">
+                <input class="pw-input pw-mono" placeholder="@L["Ej: REP/2024/001"]" @bind="_numero" @bind:event="oninput"
+                       @onkeydown="TeclaBuscar" autocomplete="off" spellcheck="false" aria-label="@L["número de orden"]" />
+                <button class="pw-btn pw-btn-1" @onclick="Buscar" disabled="@_buscando">
+                    @if (_buscando) { <span class="spinner-border spinner-border-sm"></span> } else { <i class="fas fa-search"></i> }
+                    @L["Consultar"]
+                </button>
+            </div>
+            @if (_errorBuscar != null)
+            {
+                <div class="pw-aviso pw-aviso-error"><i class="fas fa-exclamation-circle mt-1"></i>@L.T(_errorBuscar)</div>
+            }
+            @if (_resultado is { } r)
+            {
+                <div class="pw-res pw-entra">
+                    <div class="pw-res-head">
+                        <div>
+                            <div class="pw-orden">@L.T(r.NumeroOrden)</div>
+                            <div class="small text-muted"><i class="fas fa-mobile-alt me-1"></i>@L.T(r.Dispositivo)</div>
+                        </div>
+                        <span class="pw-estado e-@r.Estado">@L.T(r.EstadoLabel)</span>
+                    </div>
+                    @if (r.Estado != "no_reparable")
+                    {
+                        <div class="pw-pasos">
+                            @for (var i = 0; i < Pasos.Length; i++)
+                            {
+                                <div class="pw-paso @(i < r.PasoActual ? "hecho" : i == r.PasoActual ? "ahora" : "")">
+                                    <div class="pw-paso-barra"></div>@L.T(Pasos[i])
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="pw-aviso pw-aviso-error"><i class="fas fa-times-circle mt-1"></i>
+                            <span><strong>@L["Equipo no reparable."]</strong> @L["Pásate por la tienda para más información."]</span></div>
+                    }
+                    <dl class="pw-datos">
+                        @if (r.FechaRecepcion is { } fr) { <div><dt>@L["Fecha de entrada"]</dt><dd>@L.T(fr.ToString("dd/MM/yyyy"))</dd></div> }
+                        @if (r.FechaEntrega is { } fe) { <div><dt>@L["Entrega estimada"]</dt><dd>@L.T(fe.ToString("dd/MM/yyyy"))</dd></div> }
+                        @if (r.FechaEntregaReal is { } fer) { <div><dt>@L["Entregado el"]</dt><dd>@L.T(fer.ToString("dd/MM/yyyy"))</dd></div> }
+                        @if (r.Presupuesto is { } p) { <div><dt>@L["Presupuesto"]</dt><dd>@L.T(p.ToString("N2", L.Cultura)) €</dd></div> }
+                        @if (r.Total is { } t) { <div><dt>@L["Total reparación"]</dt><dd class="text-success">@L.T(t.ToString("N2", L.Cultura)) €</dd></div> }
+                    </dl>
+                    @if (!string.IsNullOrWhiteSpace(r.Solucion))
+                    {
+                        <div class="small"><strong>@L["Solución aplicada"]:</strong> @L.T(r.Solucion)</div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- ══════════ SERVICIOS ══════════ -->
+<section class="pw-sec" id="servicios">
+    <div class="pw-wrap">
+        <div class="pw-sh">
+            <h2>@Titulo(L["Nuestros servicios"])</h2>
+            <p>@L["Todo lo que necesita tu dispositivo, con piezas de calidad y garantía incluida"]</p>
+        </div>
+        <div class="pw-svcs">
+            @foreach (var s in ServiciosWeb)
+            {
+                var svc = s;
+                <div class="pw-svc">
+                    <div class="pw-svc-i"><i class="@svc.Icono"></i></div>
+                    <h3>@L.T(svc.Titulo)</h3>
+                    <p>@L.T(svc.Texto)</p>
+                    @if (_inicio?.Agenda.Activa != false)
+                    {
+                        <button class="pw-link" @onclick="() => CitaPara(svc.Servicio)">@L["Pedir cita"] <i class="fas fa-arrow-right ms-1"></i></button>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- ══════════ TRABAJOS ══════════ -->
+@if (_inicio?.Trabajos.Count > 0)
+{
+    <section class="pw-sec pw-sec-alt" id="trabajos">
+        <div class="pw-wrap">
+            <div class="pw-sh">
+                <h2>@Titulo(L["Nuestros trabajos"])</h2>
+                <p>@L["Algunas de las reparaciones que hemos hecho. Desliza la barra para ver el antes y el después."]</p>
+            </div>
+            <div class="pw-filtros">
+                <button class="pw-chip @(_filtro == null ? "activo" : "")" @onclick="() => _filtro = null">@L["Todos"]</button>
+                @if (_inicio.Trabajos.Any(t => t.Antes != null && t.Despues != null))
+                {
+                    <button class="pw-chip @(_filtro == "comparar" ? "activo" : "")" @onclick='() => _filtro = "comparar"'>@L["Antes y después"]</button>
+                }
+                @foreach (var tipo in Tipos)
+                {
+                    var tp = tipo;
+                    <button class="pw-chip @(_filtro == tp ? "activo" : "")" @onclick="() => _filtro = tp">@L.T(tp)</button>
+                }
+            </div>
+            <div class="pw-trabajos">
+                @foreach (var t in TrabajosFiltrados)
+                {
+                    var trabajo = t;
+                    <div class="pw-trabajo pw-entra" @key="trabajo">
+                        @if (trabajo.Antes is { } antes && trabajo.Despues is { } despues)
+                        {
+                            <div class="pw-foto pw-comp">
+                                <img src="@(_apiBase + despues.Url)" alt="@L.F("{0} después de la reparación", trabajo.Dispositivo)" loading="lazy" />
+                                <img class="pw-comp-antes" src="@(_apiBase + antes.Url)" alt="@L.F("{0} antes de la reparación", trabajo.Dispositivo)" loading="lazy" />
+                                <span class="pw-comp-linea"></span>
+                                <span class="pw-etq">@L["Antes"]</span>
+                                <span class="pw-etq fin">@L["Después"]</span>
+                                <input type="range" min="0" max="100" value="50" aria-label="@L["Comparar antes y después"]"
+                                       oninput="this.parentNode.style.setProperty('--pos', this.value + '%')" />
+                            </div>
+                        }
+                        else
+                        {
+                            var idx  = Math.Min(_fotoActual.GetValueOrDefault(trabajo), trabajo.Fotos.Count - 1);
+                            var foto = trabajo.Fotos[idx];
+                            <div class="pw-foto" @onclick="() => AbrirVisor(trabajo, idx)">
+                                <img src="@(_apiBase + foto.Url)" alt="@L.T(trabajo.Dispositivo)" loading="lazy" />
+                                @if (foto.Etiqueta != null)
+                                {
+                                    <span class="pw-etq @(foto.Etiqueta == "despues" ? "fin" : "")">@L.T(foto.Etiqueta == "antes" ? "Antes" : "Después")</span>
+                                }
+                                @if (trabajo.Fotos.Count > 1)
+                                {
+                                    <button class="pw-flecha ant" @onclick:stopPropagation="true" @onclick="() => CambiarFoto(trabajo, -1)" aria-label="@L["Anterior"]"><i class="fas fa-chevron-left"></i></button>
+                                    <button class="pw-flecha sig" @onclick:stopPropagation="true" @onclick="() => CambiarFoto(trabajo, 1)" aria-label="@L["Siguiente"]"><i class="fas fa-chevron-right"></i></button>
+                                    <span class="pw-cuenta">@L.T($"{idx + 1}/{trabajo.Fotos.Count}")</span>
+                                }
+                            </div>
+                        }
+                        <div class="pw-trabajo-pie">
+                            <strong>@L.T(trabajo.Dispositivo)</strong>
+                            <span>@L.T(trabajo.Fecha.ToString("MMMM yyyy", L.Cultura))</span>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+<!-- ══════════ EQUIPO ══════════ -->
+@if (_inicio?.Equipo.Count > 0)
+{
+    <section class="pw-sec" id="equipo">
+        <div class="pw-wrap">
+            <div class="pw-sh">
+                <h2>@Titulo(L["Nuestro equipo"])</h2>
+                <p>@L["Las personas que reparan tu dispositivo."]</p>
+            </div>
+            <div class="pw-equipo">
+                @foreach (var tec in _inicio.Equipo)
+                {
+                    <div class="pw-tec">
+                        <div class="pw-tec-av">@L.T(Iniciales(tec.Nombre))</div>
+                        <h3>@L.T(tec.Nombre)</h3>
+                        <p>@L.T(tec.Especialidad ?? "Técnico")</p>
+                        @if (tec.Reparaciones > 0)
+                        {
+                            <span class="pw-tec-n"><i class="fas fa-check"></i>@L.F("{0} reparaciones", tec.Reparaciones.ToString("N0", L.Cultura))</span>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+<!-- ══════════ PEDIR CITA ══════════ -->
+<section class="pw-sec pw-sec-alt" id="cita">
+    <div class="pw-wrap">
+        <div class="pw-sh">
+            <h2>@Titulo(L["Pide tu cita"])</h2>
+            <p>@L["Elige el servicio, el día y la hora. Te confirmamos la cita por WhatsApp o por teléfono."]</p>
+        </div>
+
+        <div class="pw-cita">
+            @if (_inicio != null && !_inicio.Agenda.Activa)
+            {
+                <div class="pw-hecho">
+                    <div class="pw-hecho-ico" style="background:var(--pw-1)"><i class="fas fa-phone"></i></div>
+                    <h3 class="fw-bold">@L["Pide tu cita por teléfono o WhatsApp"]</h3>
+                    <p class="text-muted">@L["Ahora mismo no se pueden pedir citas por la web."]</p>
+                    @BotonesContacto
+                </div>
+            }
+            else if (_citaHecha != null)
+            {
+                <div class="pw-hecho">
+                    <div class="pw-hecho-ico"><i class="fas fa-check"></i></div>
+                    <h3 class="fw-bold">@L["¡Cita solicitada!"]</h3>
+                    <p class="mb-1">@L["Número de cita"]</p>
+                    <div class="pw-numero mb-3">@L.T(_citaHecha)</div>
+                    <p class="text-muted">
+                        @L.F("{0}, a las {1}.", FechaLarga(_cita.Fecha), _cita.Hora)
+                        @L["Te contactaremos para confirmarla. Si no puedes venir, avísanos."]
+                    </p>
+                    <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+                        <a class="pw-btn pw-btn-2" href="@Ics()" download="cita.ics"><i class="fas fa-calendar-plus"></i>@L["Añadir a mi calendario"]</a>
+                        <button class="pw-btn pw-btn-2" @onclick="NuevaCita"><i class="fas fa-plus"></i>@L["Pedir otra cita"]</button>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="pw-pasos-cita">
+                    @for (var i = 1; i <= 4; i++)
+                    {
+                        var paso = i;
+                        var nombre = paso switch { 1 => L["Servicio"], 2 => L["Día"], 3 => L["Hora"], _ => L["Tus datos"] };
+                        <button class="pw-pc @(paso < _paso ? "hecho" : paso == _paso ? "ahora" : "")"
+                                disabled="@(paso >= _paso)" @onclick="() => _paso = paso">
+                            <b>@(paso < _paso ? "✓" : paso.ToString())</b><span>@nombre</span>
+                        </button>
+                    }
+                </div>
+                <div class="pw-cita-cuerpo">
+                    @if (_paso == 1)
+                    {
+                        <h3>@L["¿Qué necesitas?"]</h3>
+                        <div class="pw-opciones">
+                            @foreach (var s in ServiciosCita)
+                            {
+                                var svc = s;
+                                <button class="pw-opcion @(_cita.Servicio == svc.Valor ? "activo" : "")" @onclick="() => ElegirServicio(svc.Valor)">
+                                    <span style="font-size:1.3rem">@svc.Emoji</span>@L.T(svc.Texto)
+                                </button>
+                            }
+                        </div>
+                    }
+                    else if (_paso == 2)
+                    {
+                        <h3>@L["¿Qué día te viene bien?"]</h3>
+                        <div class="pw-dias">
+                            @foreach (var d in DiasCita.Take(_verMasDias ? 60 : 14))
+                            {
+                                var dia = d;
+                                <button class="pw-dia @(_cita.Fecha.Date == dia ? "activo" : "")" @onclick="() => ElegirDia(dia)">
+                                    <small>@L.T(dia == DateTime.Today ? L["Hoy"] : dia == DateTime.Today.AddDays(1) ? L["Mañana"] : dia.ToString("ddd", L.Cultura))</small>
+                                    <strong>@dia.Day</strong>
+                                    <span>@L.T(dia.ToString("MMM", L.Cultura))</span>
+                                </button>
+                            }
+                        </div>
+                        @if (!_verMasDias && DiasCita.Count() > 14)
+                        {
+                            <button class="pw-link mt-2" @onclick="() => _verMasDias = true">@L["Ver más días"] <i class="fas fa-chevron-down ms-1"></i></button>
+                        }
+                    }
+                    else if (_paso == 3)
+                    {
+                        <h3>@L.F("Horas libres el {0}", FechaLarga(_cita.Fecha))</h3>
+                        @if (_cargandoHoras)
+                        {
+                            <div class="text-center py-4"><span class="spinner-border text-primary"></span></div>
+                        }
+                        else if (_horas == null)
+                        {
+                            <div class="pw-aviso pw-aviso-error"><i class="fas fa-wifi mt-1"></i>@L["No se han podido cargar las horas. Inténtalo de nuevo."]</div>
+                        }
+                        else if (_horas.Count == 0)
+                        {
+                            <div class="pw-aviso pw-aviso-error"><i class="fas fa-calendar-times mt-1"></i>@L["Ya no quedan horas libres este día. Elige otro."]</div>
+                            <button class="pw-btn pw-btn-2 mt-3" @onclick="() => _paso = 2"><i class="fas fa-arrow-left"></i>@L["Elegir otro día"]</button>
+                        }
+                        else
+                        {
+                            <div class="pw-horas">
+                                @foreach (var h in _horas)
+                                {
+                                    var hora = h;
+                                    <button class="pw-hora @(_cita.Hora == hora ? "activo" : "")" @onclick="() => ElegirHora(hora)">@hora</button>
+                                }
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="pw-resumen">
+                            <span><i class="fas fa-tools"></i>@L.T(ServiciosCita.First(s => s.Valor == _cita.Servicio).Texto)</span>
+                            <span><i class="fas fa-calendar"></i>@L.T(FechaLarga(_cita.Fecha))</span>
+                            <span><i class="fas fa-clock"></i>@_cita.Hora</span>
+                        </div>
+                        <div class="pw-form">
+                            <div>
+                                <label for="c-nombre">@L["Nombre y apellidos"] *</label>
+                                <input id="c-nombre" class="pw-input" maxlength="100" autocomplete="name" @bind="_cita.Nombre" />
+                            </div>
+                            <div>
+                                <label for="c-tel">@L["Teléfono"] *</label>
+                                <input id="c-tel" class="pw-input" type="tel" maxlength="20" autocomplete="tel" @bind="_cita.Telefono" />
+                            </div>
+                            <div class="ancho">
+                                <label for="c-email">@L["Email (opcional)"]</label>
+                                <input id="c-email" class="pw-input" type="email" maxlength="150" autocomplete="email" @bind="_cita.Email" />
+                            </div>
+                            <div class="ancho">
+                                <label for="c-notas">@L["¿Qué le pasa al equipo? (opcional)"]</label>
+                                <textarea id="c-notas" class="pw-input" rows="3" maxlength="500" @bind="_cita.Notas"
+                                          placeholder="@L["Marca, modelo y qué le ocurre"]"></textarea>
+                            </div>
+                            <div class="pw-trampa" aria-hidden="true">
+                                <label>@L["No rellenes este campo"] <input tabindex="-1" autocomplete="off" @bind="_cita.Web" /></label>
+                            </div>
+                            <label class="pw-check ancho">
+                                <input type="checkbox" @bind="_cita.Acepta" />
+                                <span>@L["Acepto que la tienda use mis datos solo para gestionar esta cita y contactarme sobre ella."]</span>
+                            </label>
+                        </div>
+                        @foreach (var e in _erroresCita)
+                        {
+                            <div class="pw-aviso pw-aviso-error"><i class="fas fa-exclamation-circle mt-1"></i>@L.T(e)</div>
+                        }
+                    }
+
+                    <div class="pw-cita-acciones">
+                        @if (_paso > 1)
+                        {
+                            <button class="pw-btn pw-btn-2" @onclick="() => _paso--"><i class="fas fa-arrow-left"></i>@L["Atrás"]</button>
+                        }
+                        else { <span></span> }
+                        @if (_paso == 4)
+                        {
+                            <button class="pw-btn pw-btn-1" @onclick="EnviarCita" disabled="@_enviandoCita">
+                                @if (_enviandoCita) { <span class="spinner-border spinner-border-sm"></span> } else { <i class="fas fa-paper-plane"></i> }
+                                @L["Pedir cita"]
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- ══════════ CONTACTO ══════════ -->
+<section class="pw-sec" id="contacto">
+    <div class="pw-wrap">
+        <div class="pw-sh">
+            <h2>@Titulo(L["Habla con nosotros"])</h2>
+            <p>@L["Pídenos presupuesto o pregúntanos lo que quieras. Te contestamos lo antes posible."]</p>
+        </div>
+        <div class="pw-contacto">
+            <div class="pw-caja">
+                @if (_mensajeEnviado)
+                {
+                    <div class="pw-hecho">
+                        <div class="pw-hecho-ico"><i class="fas fa-paper-plane"></i></div>
+                        <h3 class="fw-bold">@L["¡Mensaje enviado!"]</h3>
+                        <p class="text-muted">@L["Gracias por escribirnos. Te contestaremos lo antes posible."]</p>
+                        <button class="pw-btn pw-btn-2" @onclick="() => { _mensajeEnviado = false; _mensaje = new(); }">@L["Escribir otro mensaje"]</button>
+                    </div>
+                }
+                else
+                {
+                    <div class="pw-form">
+                        <div class="ancho">
+                            <label for="m-asunto">@L["¿Sobre qué?"]</label>
+                            <select id="m-asunto" class="pw-input" @bind="_mensaje.Asunto">
+                                <option value="presupuesto">@L["Quiero un presupuesto"]</option>
+                                <option value="consulta">@L["Tengo una consulta"]</option>
+                                <option value="otro">@L["Otra cosa"]</option>
+                            </select>
+                        </div>
+                        <div class="ancho">
+                            <label for="m-nombre">@L["Nombre"] *</label>
+                            <input id="m-nombre" class="pw-input" maxlength="100" autocomplete="name" @bind="_mensaje.Nombre" />
+                        </div>
+                        <div>
+                            <label for="m-tel">@L["Teléfono"]</label>
+                            <input id="m-tel" class="pw-input" type="tel" maxlength="20" autocomplete="tel" @bind="_mensaje.Telefono" />
+                        </div>
+                        <div>
+                            <label for="m-email">@L["Email"]</label>
+                            <input id="m-email" class="pw-input" type="email" maxlength="150" autocomplete="email" @bind="_mensaje.Email" />
+                        </div>
+                        <div class="ancho">
+                            <label for="m-texto">@L["Mensaje"] *</label>
+                            <textarea id="m-texto" class="pw-input" rows="5" maxlength="2000" @bind="_mensaje.Mensaje"
+                                      placeholder="@L["Ej: Tengo un iPhone 13 con la pantalla rota, ¿cuánto costaría?"]"></textarea>
+                        </div>
+                        <div class="pw-trampa" aria-hidden="true">
+                            <label>@L["No rellenes este campo"] <input tabindex="-1" autocomplete="off" @bind="_mensaje.Web" /></label>
+                        </div>
+                        <label class="pw-check ancho">
+                            <input type="checkbox" @bind="_mensaje.Acepta" />
+                            <span>@L["Acepto que la tienda use mis datos solo para contestar a este mensaje."]</span>
+                        </label>
+                    </div>
+                    @foreach (var e in _erroresMensaje)
+                    {
+                        <div class="pw-aviso pw-aviso-error"><i class="fas fa-exclamation-circle mt-1"></i>@L.T(e)</div>
+                    }
+                    <div class="mt-3">
+                        <button class="pw-btn pw-btn-1" @onclick="EnviarMensaje" disabled="@_enviandoMensaje">
+                            @if (_enviandoMensaje) { <span class="spinner-border spinner-border-sm"></span> } else { <i class="fas fa-paper-plane"></i> }
+                            @L["Enviar mensaje"]
+                        </button>
+                    </div>
+                }
+            </div>
+
+            <div class="pw-caja">
+                <ul class="pw-info">
+                    @if (!string.IsNullOrWhiteSpace(DireccionCompleta))
+                    {
+                        <li><span class="ico"><i class="fas fa-map-marker-alt"></i></span>
+                            <div><small>@L["Dirección"]</small>
+                                <a href="https://www.google.com/maps/search/?api=1&query=@Uri.EscapeDataString(DireccionCompleta)" target="_blank" rel="noopener">@L.T(DireccionCompleta)</a></div></li>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(_empresa.Horario))
+                    {
+                        <li><span class="ico"><i class="fas fa-clock"></i></span>
+                            <div><small>@L["Horario"]</small><span style="white-space:pre-line">@L.T(_empresa.Horario)</span></div></li>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(_empresa.Telefono))
+                    {
+                        <li><span class="ico"><i class="fas fa-phone"></i></span>
+                            <div><small>@L["Teléfono"]</small><a href="tel:@_empresa.Telefono" dir="ltr">@L.T(_empresa.Telefono)</a></div></li>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(_empresa.Email))
+                    {
+                        <li><span class="ico"><i class="fas fa-envelope"></i></span>
+                            <div><small>@L["Email"]</small><a href="mailto:@_empresa.Email">@L.T(_empresa.Email)</a></div></li>
+                    }
+                </ul>
+                @BotonesContacto
+                @if (!string.IsNullOrWhiteSpace(DireccionCompleta))
+                {
+                    <div class="pw-mapa mt-3">
+                        @if (_verMapa)
+                        {
+                            <iframe src="@($"https://maps.google.com/maps?q={Uri.EscapeDataString(DireccionCompleta)}&output=embed")"
+                                    loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="@L["Mapa"]"></iframe>
+                        }
+                        else
+                        {
+                            <div>
+                                <button class="pw-btn pw-btn-2" @onclick="() => _verMapa = true"><i class="fas fa-map"></i>@L["Ver mapa"]</button>
+                                <p>@L["El mapa lo carga Google Maps."]</p>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ══════════ PIE ══════════ -->
+<footer class="pw-pie">
+    <div class="pw-wrap">
+        <div class="pw-pie-grid">
+            <div>
+                <div class="fw-bold text-white fs-5">@L.T(_empresa.Nombre)</div>
+                <div>@L["Tu tienda de confianza para móviles y reparaciones"]</div>
+            </div>
+            <div class="pw-pie-links">
+                <button @onclick='() => Ir("seguimiento")'>@L["Mi reparación"]</button>
+                <button @onclick='() => Ir("cita")'>@L["Pedir cita"]</button>
+                <button @onclick='() => Ir("contacto")'>@L["Contacto"]</button>
+                <a href="/login?volver=%2Ftecnicos"><i class="fas fa-user-cog me-1"></i>@L["Acceso técnicos"]</a>
+            </div>
+        </div>
+        <div class="pw-pie-copy">© @DateTime.Now.Year @L.T(_empresa.Nombre) @L["· Todos los derechos reservados"]</div>
+    </div>
+</footer>
+
+@if (WhatsApp is { } wa)
+{
+    <a class="pw-wa" href="@wa" target="_blank" rel="noopener" title="@L["Contáctanos por WhatsApp"]" aria-label="@L["Contáctanos por WhatsApp"]">
+        <i class="fab fa-whatsapp"></i>
+    </a>
+}
+
+<!-- Visor de fotos -->
+@if (_visor is { } v)
+{
+    var fotoVisor = v.Trabajo.Fotos[v.Indice];
+    <div class="pw-visor" @onclick="() => _visor = null">
+        <button class="pw-flecha pw-visor-cerrar" @onclick="() => _visor = null" aria-label="@L["Cerrar"]"><i class="fas fa-times"></i></button>
+        @if (v.Trabajo.Fotos.Count > 1)
+        {
+            <button class="pw-flecha ant" @onclick:stopPropagation="true" @onclick="() => MoverVisor(-1)" aria-label="@L["Anterior"]"><i class="fas fa-chevron-left"></i></button>
+            <button class="pw-flecha sig" @onclick:stopPropagation="true" @onclick="() => MoverVisor(1)" aria-label="@L["Siguiente"]"><i class="fas fa-chevron-right"></i></button>
+        }
+        <img src="@(_apiBase + fotoVisor.Url)" alt="@L.T(v.Trabajo.Dispositivo)" @onclick:stopPropagation="true" />
+        <div class="pw-visor-txt">
+            @L.T(v.Trabajo.Dispositivo)
+            @if (fotoVisor.Etiqueta != null) { <text> · @L.T(fotoVisor.Etiqueta == "antes" ? "Antes" : "Después")</text> }
+            @if (v.Trabajo.Fotos.Count > 1) { <text> · @L.T($"{v.Indice + 1}/{v.Trabajo.Fotos.Count}")</text> }
+        </div>
+    </div>
+}
+
+</div>
+
+@code {
+    // Título con la última palabra resaltada (funciona en cualquier idioma y orden de lectura).
+    private static RenderFragment Titulo(string texto) => b =>
+    {
+        var i = texto.TrimEnd().LastIndexOf(' ');
+        if (i > 0) b.AddContent(0, texto[..(i + 1)]);
+        b.OpenElement(1, "span");
+        b.AddAttribute(2, "class", "pw-grad");
+        b.AddContent(3, i > 0 ? texto[(i + 1)..] : texto);
+        b.CloseElement();
+    };
+
+    string _apiBase = "";
+    InicioWebDto? _inicio;
+    EmpresaWebDto _empresa = new();
+    EstadisticasWebDto? _stats;
+    bool _animar;
+    bool _menu;
+    System.Threading.Timer? _timer;
+
+    // ── Datos fijos ────────────────────────────────────────────────
+    static readonly string[] Pasos = { "Recibido", "Diagnosticado", "En reparación", "Reparado", "Entregado" };
+
+    record ServicioWeb(string Servicio, string Icono, string Titulo, string Texto);
+    static readonly ServicioWeb[] ServiciosWeb =
+    {
+        new("pantalla",    "fas fa-mobile-alt",   "Pantallas rotas",        "Sustitución de pantallas originales para todos los modelos"),
+        new("bateria",     "fas fa-battery-full", "Cambio de batería",      "Baterías de alta capacidad con instalación incluida"),
+        new("diagnostico", "fas fa-camera",       "Cámaras y sensores",     "Cámaras traseras, frontales y módulo flash"),
+        new("diagnostico", "fas fa-laptop",       "Portátiles y tablets",   "Diagnóstico, formateo, placas base y conectores"),
+        new("diagnostico", "fas fa-tint",         "Daños por agua",         "Limpieza ultrasónica y recuperación de datos"),
+        new("datos",       "fas fa-hdd",          "Recuperación de datos",  "Fotos, contactos y archivos importantes"),
+    };
+
+    record ServicioCita(string Valor, string Emoji, string Texto);
+    static readonly ServicioCita[] ServiciosCita =
+    {
+        new("diagnostico", "🔍", "Diagnóstico gratuito"),
+        new("pantalla",    "📱", "Reparación pantalla"),
+        new("bateria",     "🔋", "Cambio batería"),
+        new("datos",       "💾", "Recuperación datos"),
+        new("entrega",     "📦", "Recoger mi reparación"),
+        new("otro",        "⚙️", "Otro"),
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        _apiBase = (Config["ApiBaseUrl"] ?? "").TrimEnd('/');
+        _inicio  = await WebSvc.GetInicioAsync();
+        if (_inicio != null)
+        {
+            _empresa = _inicio.Empresa;
+            _stats   = _inicio.Estadisticas;
+            // El visitante ve la página en el idioma de la tienda, salvo que ya haya elegido otro
+            // en el selector (un empleado con sesión, en el suyo)
+            if (!AuthState.IsAuthenticated)
+            {
+                string? elegido = null;
+                try { elegido = await JS.InvokeAsync<string?>("localStorage.getItem", "cellshop_idioma"); } catch { }
+                if (string.IsNullOrEmpty(elegido)) L.Cambiar(_empresa.Idioma);
+            }
+        }
+        // La actividad del taller se refresca sola cada minuto
+        _timer = new System.Threading.Timer(async _ => await RefrescarActividad(), null, 60_000, 60_000);
+    }
+
+    async Task RefrescarActividad()
+    {
+        try
+        {
+            var nuevo = await WebSvc.GetActividadAsync();
+            if (nuevo == null) return;
+            await InvokeAsync(() =>
+            {
+                _animar = _stats != null && (nuevo.EnCurso != _stats.EnCurso || nuevo.TerminadasMes != _stats.TerminadasMes);
+                _stats = nuevo;
+                StateHasChanged();
+            });
+        }
+        catch { /* el visitante ya cerró la página */ }
+    }
+
+    async Task Ir(string seccion)
+    {
+        _menu = false;
+        await JS.InvokeVoidAsync("cellIrA", seccion);
+    }
+
+    string DireccionCompleta => string.Join(", ", new[] { _empresa.Direccion, $"{_empresa.CodigoPostal} {_empresa.Ciudad}".Trim() }
+        .Where(s => !string.IsNullOrWhiteSpace(s)));
+
+    static string? NumeroWhatsApp(string? telefono)
+    {
+        var tel = new string((telefono ?? "").Where(char.IsDigit).ToArray());
+        if (tel.Length < 6) return null;
+        return tel.Length == 9 ? "34" + tel : tel;   // móvil español sin prefijo
+    }
+
+    string? WhatsApp => NumeroWhatsApp(_empresa.Telefono) is { } n
+        ? $"https://wa.me/{n}?text={Uri.EscapeDataString(L["Hola, os escribo desde vuestra página web."])}" : null;
+
+    RenderFragment BotonesContacto => __builder =>
+    {
+        <div class="d-flex flex-wrap gap-2 justify-content-center">
+            @if (WhatsApp is { } wa)
+            {
+                <a class="pw-btn pw-btn-wa" href="@wa" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i>@L["WhatsApp"]</a>
+            }
+            @if (!string.IsNullOrWhiteSpace(_empresa.Telefono))
+            {
+                <a class="pw-btn pw-btn-2" href="tel:@_empresa.Telefono"><i class="fas fa-phone"></i>@L["Llamar"]</a>
+            }
+        </div>
+    };
+
+    static string Iniciales(string nombre)
+    {
+        var p = nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return p.Length >= 2 ? $"{p[0][0]}{p[1][0]}".ToUpperInvariant() : nombre.Length > 0 ? nombre[..1].ToUpperInvariant() : "?";
+    }
+
+    string FechaLarga(DateTime d) => d.ToString("dddd d MMMM", L.Cultura);
+
+    // ── Seguimiento ────────────────────────────────────────────────
+    string _numero = "";
+    bool _buscando;
+    string? _errorBuscar;
+    SeguimientoDto? _resultado;
+
+    async Task TeclaBuscar(KeyboardEventArgs e) { if (e.Key == "Enter") await Buscar(); }
+
+    async Task Buscar()
+    {
+        var n = _numero.Trim().ToUpperInvariant();
+        if (n.Length == 0) { _errorBuscar = "Introduce el número de orden."; return; }
+        _errorBuscar = null; _resultado = null; _buscando = true;
+        try
+        {
+            var resp = await Http.GetFromJsonAsync<ApiResponse<SeguimientoDto>>($"api/reparaciones/seguimiento?numero={Uri.EscapeDataString(n)}");
+            if (resp?.Success == true && resp.Data != null) _resultado = resp.Data;
+            else _errorBuscar = "No se encontró ninguna orden con ese número.";
+        }
+        catch { _errorBuscar = "No se encontró la orden. Comprueba el número e inténtalo de nuevo."; }
+        finally { _buscando = false; }
+    }
+
+    sealed class SeguimientoDto
+    {
+        public string    NumeroOrden      { get; set; } = "";
+        public string    Dispositivo      { get; set; } = "";
+        public string    Estado           { get; set; } = "";
+        public string    EstadoLabel      { get; set; } = "";
+        public int       PasoActual       { get; set; }
+        public DateTime? FechaRecepcion   { get; set; }
+        public DateTime? FechaEntrega     { get; set; }
+        public DateTime? FechaEntregaReal { get; set; }
+        public decimal?  Presupuesto      { get; set; }
+        public decimal?  Total            { get; set; }
+        public string?   Solucion         { get; set; }
+    }
+
+    // ── Trabajos ───────────────────────────────────────────────────
+    string? _filtro;
+    readonly Dictionary<TrabajoWebDto, int> _fotoActual = new();
+    (TrabajoWebDto Trabajo, int Indice)? _visor;
+
+    IEnumerable<string> Tipos => (_inicio?.Trabajos ?? new())
+        .Select(t => t.Tipo?.Trim()).Where(t => !string.IsNullOrEmpty(t)).Distinct(StringComparer.OrdinalIgnoreCase)
+        .Take(5).Cast<string>().ToList() is { Count: > 1 } tipos ? tipos : Enumerable.Empty<string>();
+
+    IEnumerable<TrabajoWebDto> TrabajosFiltrados => (_inicio?.Trabajos ?? new()).Where(t =>
+        _filtro == null
+        || (_filtro == "comparar" && t.Antes != null && t.Despues != null)
+        || string.Equals(t.Tipo?.Trim(), _filtro, StringComparison.OrdinalIgnoreCase));
+
+    void CambiarFoto(TrabajoWebDto t, int paso)
+    {
+        var n = t.Fotos.Count;
+        _fotoActual[t] = ((_fotoActual.GetValueOrDefault(t) + paso) % n + n) % n;
+    }
+
+    void AbrirVisor(TrabajoWebDto t, int indice) => _visor = (t, indice);
+
+    void MoverVisor(int paso)
+    {
+        if (_visor is not { } v) return;
+        var n = v.Trabajo.Fotos.Count;
+        _visor = (v.Trabajo, ((v.Indice + paso) % n + n) % n);
+    }
+
+    // ── Cita ───────────────────────────────────────────────────────
+    int _paso = 1;
+    CitaWebDto _cita = new();
+    List<string>? _horas;
+    bool _cargandoHoras, _enviandoCita, _verMasDias;
+    List<string> _erroresCita = new();
+    string? _citaHecha;
+
+    static int DiaIso(DateTime d) => d.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)d.DayOfWeek;
+
+    IEnumerable<DateTime> DiasCita => Enumerable.Range(0, (_inicio?.Agenda.DiasVista ?? 30) + 1)
+        .Select(i => DateTime.Today.AddDays(i))
+        .Where(d => _inicio?.Agenda.Dias.Contains(DiaIso(d)) ?? true);
+
+    async Task CitaPara(string servicio)
+    {
+        if (_citaHecha != null) NuevaCita();
+        ElegirServicio(servicio);
+        await Ir("cita");
+    }
+
+    void ElegirServicio(string servicio) { _cita.Servicio = servicio; _paso = 2; }
+
+    async Task ElegirDia(DateTime dia)
+    {
+        _cita.Fecha = dia;
+        _cita.Hora  = "";
+        _paso = 3;
+        _cargandoHoras = true;
+        StateHasChanged();
+        _horas = await WebSvc.GetHuecosAsync(dia);
+        _cargandoHoras = false;
+    }
+
+    void ElegirHora(string hora) { _cita.Hora = hora; _erroresCita.Clear(); _paso = 4; }
+
+    async Task EnviarCita()
+    {
+        _erroresCita.Clear();
+        if (string.IsNullOrWhiteSpace(_cita.Nombre))   _erroresCita.Add("Escribe tu nombre.");
+        if (string.IsNullOrWhiteSpace(_cita.Telefono)) _erroresCita.Add("Escribe tu teléfono.");
+        if (!_cita.Acepta) _erroresCita.Add("Tienes que aceptar que usemos tus datos para gestionar la cita.");
+        if (_erroresCita.Count > 0) return;
+
+        _enviandoCita = true;
+        var (ok, errores, numero) = await WebSvc.PedirCitaAsync(_cita);
+        _enviandoCita = false;
+        if (ok) { _citaHecha = numero ?? ""; return; }
+        _erroresCita = errores;
+        // Si se la han quitado mientras rellenaba, se vuelven a cargar las horas
+        if (errores.Any(e => e.Contains("reservar esa hora") || e.Contains("no está disponible")))
+        {
+            _horas = await WebSvc.GetHuecosAsync(_cita.Fecha);
+            _paso = 3;
+            _erroresCita.Clear();
+        }
+    }
+
+    void NuevaCita()
+    {
+        var anterior = _cita;
+        _cita = new() { Nombre = anterior.Nombre, Telefono = anterior.Telefono, Email = anterior.Email };
+        _citaHecha = null;
+        _paso = 1;
+        _horas = null;
+    }
+
+    /// <summary>Archivo de calendario (.ics) con la cita, para añadirla al móvil.</summary>
+    string Ics()
+    {
+        if (!TimeSpan.TryParse(_cita.Hora, out var h)) return "#";
+        var inicio = _cita.Fecha.Date + h;
+        static string F(DateTime d) => d.ToString("yyyyMMdd'T'HHmmss");
+        static string E(string s) => s.Replace("\\", "\\\\").Replace(",", "\\,").Replace(";", "\\;").Replace("\n", "\\n");
+        var ics = string.Join("\r\n",
+            "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//CellShop//Cita//ES", "BEGIN:VEVENT",
+            $"UID:{_citaHecha}-{F(inicio)}@cellshop", $"DTSTAMP:{F(DateTime.UtcNow)}Z",
+            $"DTSTART:{F(inicio)}", $"DTEND:{F(inicio.AddMinutes(30))}",
+            $"SUMMARY:{E(L.F("Cita en {0}", _empresa.Nombre))}",
+            $"LOCATION:{E(DireccionCompleta)}",
+            $"DESCRIPTION:{E(_citaHecha ?? "")}",
+            "END:VEVENT", "END:VCALENDAR");
+        return "data:text/calendar;charset=utf-8," + Uri.EscapeDataString(ics);
+    }
+
+    // ── Mensaje ────────────────────────────────────────────────────
+    MensajeWebDto _mensaje = new() { Asunto = "presupuesto" };
+    bool _enviandoMensaje, _mensajeEnviado, _verMapa;
+    List<string> _erroresMensaje = new();
+
+    async Task EnviarMensaje()
+    {
+        _erroresMensaje.Clear();
+        if (string.IsNullOrWhiteSpace(_mensaje.Nombre)) _erroresMensaje.Add("Escribe tu nombre.");
+        if (string.IsNullOrWhiteSpace(_mensaje.Telefono) && string.IsNullOrWhiteSpace(_mensaje.Email))
+            _erroresMensaje.Add("Déjanos un teléfono o un email para poder contestarte.");
+        if (string.IsNullOrWhiteSpace(_mensaje.Mensaje)) _erroresMensaje.Add("Escribe tu mensaje.");
+        if (!_mensaje.Acepta) _erroresMensaje.Add("Tienes que aceptar que usemos tus datos para contestarte.");
+        if (_erroresMensaje.Count > 0) return;
+
+        _enviandoMensaje = true;
+        var (ok, errores) = await WebSvc.EnviarMensajeAsync(_mensaje);
+        _enviandoMensaje = false;
+        if (ok) _mensajeEnviado = true; else _erroresMensaje = errores;
+    }
+
+    public void Dispose() => _timer?.Dispose();
+}

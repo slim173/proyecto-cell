@@ -11,6 +11,7 @@ using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -103,6 +104,24 @@ builder.Services.AddControllers().ConfigureApiBehaviorOptions(o =>
     o.InvalidModelStateResponseFactory = ctx => new BadRequestObjectResult(ApiResponse.Fail(
         ctx.ModelState.Values.SelectMany(v => v.Errors)
             .Select(e => string.IsNullOrEmpty(e.ErrorMessage) ? "Datos no válidos." : e.ErrorMessage).ToList())));
+// Página pública: pocas citas y mensajes por hora desde una misma dirección (contra spam y robots)
+builder.Services.AddRateLimiter(o =>
+{
+    var porHora = builder.Configuration.GetValue("WebPublica:EnviosPorHora", 10);
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy("web-publica", ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        IpCliente(ctx),
+        _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+        {
+            PermitLimit = porHora, Window = TimeSpan.FromHours(1), QueueLimit = 0
+        }));
+    o.OnRejected = async (ctx, ct) =>
+    {
+        ctx.HttpContext.Response.ContentType = "application/json";
+        await ctx.HttpContext.Response.WriteAsJsonAsync(
+            ApiResponse.Fail("Has enviado demasiadas solicitudes. Inténtalo más tarde o llámanos."), ct);
+    };
+});
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
@@ -172,6 +191,7 @@ builder.Services.AddScoped<IGarantiaRepository,      GarantiaRepository>();
 builder.Services.AddScoped<ICajaRepository,          CajaRepository>();
 builder.Services.AddScoped<ICitaRepository,          CitaRepository>();
 builder.Services.AddScoped<IEmpresaTenantRepository, EmpresaTenantRepository>();
+builder.Services.AddScoped<IWebRepository,          WebRepository>();
 
 // ── Services ─────────────────────────────────────────────────────
 builder.Services.AddScoped<IClienteService,    ClienteService>();
@@ -247,6 +267,7 @@ app.Use(async (ctx, next) =>
     await next();
 });
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapControllers();
 
 try
@@ -257,6 +278,18 @@ catch (Exception ex)
 {
     Console.Error.WriteLine($"[FATAL] {ex}");
     throw;
+}
+
+/// <summary>
+/// IP del visitante. En Railway la petición llega por un proxy que añade la IP real al final de
+/// X-Forwarded-For (lo anterior lo puede escribir el propio cliente).
+/// </summary>
+static string IpCliente(HttpContext ctx)
+{
+    var reenviada = ctx.Request.Headers["X-Forwarded-For"].ToString();
+    if (!string.IsNullOrWhiteSpace(reenviada))
+        return reenviada.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault() ?? "?";
+    return ctx.Connection.RemoteIpAddress?.ToString() ?? "?";
 }
 
 public partial class Program;

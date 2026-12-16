@@ -74,6 +74,16 @@ public class ConfiguracionController : ControllerBase
         if (!Textos.Disponibles.Contains(dto.Idioma ?? ""))    errores.Add("Idioma no disponible.");
         if (dto.Pais != null && !System.Text.RegularExpressions.Regex.IsMatch(dto.Pais, "^[A-Z]{2}$"))
                                                             errores.Add("País no válido.");
+        dto.Horario     = L(dto.Horario);
+        dto.CitaFranjas = L(dto.CitaFranjas) ?? AgendaWeb.FranjasPorDefecto;
+        dto.CitaDias    = L(dto.CitaDias)    ?? AgendaWeb.DiasPorDefecto;
+        if (!AgendaWeb.TryLeerFranjas(dto.CitaFranjas, out var franjas))
+            errores.Add("El horario de citas no es válido (por ejemplo 10:00-14:00, 17:00-20:30).");
+        else dto.CitaFranjas = string.Join(",", franjas.Select(f => $@"{f.Desde:hh\:mm}-{f.Hasta:hh\:mm}"));
+        if (!AgendaWeb.TryLeerDias(dto.CitaDias, out var dias)) errores.Add("Elige al menos un día para las citas.");
+        else dto.CitaDias = string.Join(",", dias);
+        if (!AgendaWeb.MinutosValidos(dto.CitaMinutos))     errores.Add("La duración de cada cita debe estar entre 10 y 240 minutos.");
+        if (dto.Horario?.Length > 300)                      errores.Add("El horario es demasiado largo (máximo 300 caracteres).");
         if (dto.TicketFormato is not ("a4" or "ticket_80mm" or "ticket_58mm"))
                                                             errores.Add("Formato de impresión no válido.");
         // El usuario SMTP no se valida: algunos servidores usan un nombre que no es un email
@@ -120,6 +130,11 @@ public class ConfiguracionController : ControllerBase
             ["empresa_url_portal"]        = dto.UrlPortal        ?? "",
             ["idioma"]                    = dto.Idioma!,
             ["empresa_pais"]              = dto.Pais             ?? "",
+            ["web_horario"]               = dto.Horario          ?? "",
+            ["cita_franjas"]              = dto.CitaFranjas!,
+            ["cita_dias"]                 = dto.CitaDias!,
+            ["cita_minutos"]              = dto.CitaMinutos.ToString(),
+            ["citas_web"]                 = dto.CitasWeb.ToString().ToLower(),
         };
 
         // Al cambiar de idioma, los textos de ejemplo que nadie ha tocado pasan al idioma nuevo
@@ -248,6 +263,7 @@ public class ConfiguracionController : ControllerBase
     private static EmpresaDto MapToDto(Dictionary<string, string> cfg)
     {
         var logoRel = cfg.GetValueOrDefault("empresa_logo", "");
+        var agenda  = AgendaWeb.Desde(cfg);
         return new EmpresaDto
         {
             Nombre           = cfg.GetValueOrDefault("empresa_nombre",    "CellShop"),
@@ -286,6 +302,11 @@ public class ConfiguracionController : ControllerBase
             LogoUrl            = string.IsNullOrEmpty(logoRel) ? null : $"/{logoRel}",
             UrlPublica         = cfg.GetValueOrDefault("empresa_url_publica", ""),
             UrlPortal          = cfg.GetValueOrDefault("empresa_url_portal",  ""),
+            Horario            = agenda.Horario,
+            CitaFranjas        = string.Join(",", agenda.Franjas.Select(f => $@"{f.Desde:hh\:mm}-{f.Hasta:hh\:mm}")),
+            CitaDias           = string.Join(",", agenda.Dias),
+            CitaMinutos        = agenda.Minutos,
+            CitasWeb           = agenda.Activa,
         };
     }
 }
@@ -331,6 +352,13 @@ public class EmpresaDto
     public string? Idioma             { get; set; } = "es";
     /// <summary>Código ISO del país (ES, FR, MA…).</summary>
     public string? Pais               { get; set; }
+
+    // Página pública y citas por la web
+    public string? Horario            { get; set; }
+    public string? CitaFranjas        { get; set; } = AgendaWeb.FranjasPorDefecto;
+    public string? CitaDias           { get; set; } = AgendaWeb.DiasPorDefecto;
+    public int     CitaMinutos        { get; set; } = AgendaWeb.MinutosPorDefecto;
+    public bool    CitasWeb           { get; set; } = true;
 }
 
 public class UpdateEmpresaDto
@@ -372,4 +400,11 @@ public class UpdateEmpresaDto
     public string? Idioma             { get; set; } = "es";
     /// <summary>Código ISO del país (ES, FR, MA…).</summary>
     public string? Pais               { get; set; }
+
+    // Página pública y citas por la web
+    public string? Horario            { get; set; }
+    public string? CitaFranjas        { get; set; } = AgendaWeb.FranjasPorDefecto;
+    public string? CitaDias           { get; set; } = AgendaWeb.DiasPorDefecto;
+    public int     CitaMinutos        { get; set; } = AgendaWeb.MinutosPorDefecto;
+    public bool    CitasWeb           { get; set; } = true;
 }

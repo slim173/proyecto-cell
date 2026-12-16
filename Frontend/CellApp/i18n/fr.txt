@@ -1277,3 +1277,180 @@
 1312|Portugal
 1313|Allemagne
 1314|Pays-Bas
+1315|Depuis le site web
+1316|Messages non lus et rendez-vous à confirmer
+1317|Site web et rendez-vous
+1318|Voir la page
+1319|La page publique montre vos travaux (les photos que vous cochez dans chaque réparation), l'équipe (les utilisateurs avec « Afficher sur le site »), l'activité de l'atelier, et permet de prendre rendez-vous et de vous écrire.
+1320|Horaires visibles par les clients
+1321|Ex. : Du lundi au vendredi 10:00–14:00 et 17:00–20:30 · Samedi 10:00–14:00
+1322|Les clients peuvent prendre rendez-vous sur le site
+1323|Jours de rendez-vous
+1324|Heures de rendez-vous
+1325|Une ou plusieurs plages séparées par des virgules.
+1326|Durée de chaque rendez-vous
+1327|{0} minutes
+1328|Lundi
+1329|Mardi
+1330|Mercredi
+1331|Jeudi
+1332|Vendredi
+1333|Samedi
+1334|Dimanche
+1335|Choisissez au moins un jour pour les rendez-vous.
+1336|Apparaît sur le site, dans « Notre équipe »
+1337|Web
+1338|Afficher sur le site (Notre équipe)
+1339|Spécialité
+1340|Ex. : Microsoudure et cartes mères
+1341|Le site affiche son nom, sa spécialité et le nombre de réparations terminées (selon le technicien assigné).
+1342|Aller sur la page de la boutique
+1343|Demandé par le client depuis le site
+1344|Retirer du site
+1345|Afficher sur le site (vérifiez qu'aucune donnée client n'apparaît)
+1346|Sur le site
+1347|Publier
+1348|Sans étiquette
+1349|Avant
+1350|Après
+1351|Depuis le site — CellShop
+1352|Depuis le site web
+1353|Rendez-vous demandés par les clients et messages du formulaire de contact.
+1354|Rendez-vous à confirmer
+1355|Messages
+1356|Aucun rendez-vous n'a encore été demandé depuis le site.
+1357|Refuser
+1358|Prévenir le client par WhatsApp
+1359|Les rendez-vous web à partir d'aujourd'hui sont affichés. Tous les rendez-vous sont dans la section Rendez-vous.
+1360|Aucun message n'est encore arrivé.
+1361|Nouveau
+1362|Marquer comme non lu
+1363|Marquer comme lu
+1364|Supprimer le message
+1365|Bonjour {0}, nous vous écrivons de la boutique au sujet de votre message :
+1366|Bonjour {0}, désolés : nous ne pouvons pas vous recevoir le {1} à {2}. Un autre moment vous conviendrait-il ?
+1367|Bonjour {0}, nous confirmons votre rendez-vous du {1} à {2}. À bientôt !
+1368|Rendez-vous confirmé. Prévenez le client par WhatsApp.
+1369|Rendez-vous refusé.
+1370|Question
+1371|Réparation de téléphones
+1372|Réparation de téléphones, tablettes et ordinateurs portables. Prenez rendez-vous, suivez votre réparation et découvrez nos travaux.
+1373|Menu
+1374|Travaux
+1375|Équipe
+1376|Prendre rendez-vous
+1377|Contact
+1378|Aller au tableau de bord
+1379|Accès techniciens
+1380|Service technique spécialisé
+1381|Votre téléphone,
+1382|comme neuf
+1383|Nous réparons téléphones, tablettes et ordinateurs portables avec des pièces de qualité et une garantie. Prenez rendez-vous en une minute et suivez votre réparation ici.
+1384|Où en est ma réparation ?
+1385|En direct
+1386|Activité de l'atelier
+1387|En réparation
+1388|Terminées ce mois-ci
+1389|Appareils réparés
+1390|< 1 jour
+1391|Délai moyen de réparation
+1392|votre réparation ?
+1393|Saisissez le numéro d'ordre figurant sur votre reçu.
+1394|Quelques réparations que nous avons faites. Faites glisser la barre pour voir l'avant et l'après.
+1395|Avant / après
+1396|Comparer avant et après
+1397|Précédent
+1398|Suivant
+1399|Notre
+1400|Les personnes qui réparent votre appareil.
+1401|Prenez votre
+1402|Choisissez le service, le jour et l'heure. Nous confirmons le rendez-vous par WhatsApp ou par téléphone.
+1403|Prenez rendez-vous par téléphone ou WhatsApp
+1404|Il n'est pas possible de prendre rendez-vous en ligne pour le moment.
+1405|Rendez-vous demandé !
+1406|Numéro de rendez-vous
+1407|Nous vous contacterons pour le confirmer. Si vous ne pouvez pas venir, prévenez-nous.
+1408|Ajouter à mon agenda
+1409|Prendre un autre rendez-vous
+1410|De quoi avez-vous besoin ?
+1411|Quel jour vous convient ?
+1412|Aujourd'hui
+1413|Demain
+1414|Voir plus de jours
+1415|Impossible de charger les horaires. Réessayez.
+1416|Il n'y a plus de créneaux libres ce jour-là. Choisissez-en un autre.
+1417|Choisir un autre jour
+1418|Nom et prénom
+1419|E-mail (facultatif)
+1420|Quel est le problème de l'appareil ? (facultatif)
+1421|Marque, modèle et problème
+1422|Ne remplissez pas ce champ
+1423|J'accepte que la boutique utilise mes données uniquement pour gérer ce rendez-vous et me contacter à ce sujet.
+1424|Retour
+1425|Parlez avec
+1426|Demandez-nous un devis ou posez-nous vos questions. Nous vous répondrons au plus vite.
+1427|Message envoyé !
+1428|Merci de nous avoir écrit. Nous vous répondrons au plus vite.
+1429|Écrire un autre message
+1430|À quel sujet ?
+1431|Je veux un devis
+1432|J'ai une question
+1433|Autre chose
+1434|Ex. : J'ai un iPhone 13 avec l'écran cassé, combien cela coûterait-il ?
+1435|J'accepte que la boutique utilise mes données uniquement pour répondre à ce message.
+1436|Envoyer le message
+1437|Horaires
+1438|Carte
+1439|Voir la carte
+1440|La carte est chargée par Google Maps.
+1441|Bonjour, je vous écris depuis votre site web.
+1442|{0} jours
+1443|Mise à jour automatique · dernière à {0}
+1444|{0} après la réparation
+1445|{0} avant la réparation
+1446|{0} réparations
+1447|{0}, à {1}.
+1448|Créneaux libres le {0}
+1449|Rendez-vous chez {0}
+1457|Diagnostic gratuit
+1458|Réparation d'écran
+1459|Changement de batterie
+1460|Récupération de données
+1461|Récupérer ma réparation
+1463|Indiquez votre nom.
+1464|Indiquez votre téléphone.
+1465|Vous devez accepter que nous utilisions vos données pour gérer le rendez-vous.
+1474|Laissez-nous un téléphone ou un e-mail pour pouvoir vous répondre.
+1475|Écrivez votre message.
+1476|Vous devez accepter que nous utilisions vos données pour vous répondre.
+1477|Vous avez envoyé trop de demandes. Réessayez plus tard ou appelez-nous.
+1478|L'envoi a échoué. Réessayez ou appelez-nous.
+1479|Les horaires de rendez-vous ne sont pas valides (par exemple 10:00-14:00, 17:00-20:30).
+1480|La durée de chaque rendez-vous doit être comprise entre 10 et 240 minutes.
+1481|Le texte des horaires est trop long (300 caractères maximum).
+1482|Étiquette non valide.
+1483|Il n'est pas possible de prendre rendez-vous en ligne pour le moment. Appelez-nous ou écrivez-nous.
+1484|Ce créneau n'est pas disponible. Choisissez-en un autre.
+1485|Quelqu'un vient de réserver ce créneau. Choisissez-en un autre.
+1486|Message envoyé.
+1487|Fait.
+1488|Message introuvable.
+1489|Message supprimé.
+1490|Le téléphone n'est pas valide.
+1491|Service non valide.
+1492|Choisissez une heure.
+1493|Sujet non valide.
+1494|La spécialité est trop longue.
+1495|Le téléphone est trop long.
+1496|L'e-mail est trop long.
+1497|Le commentaire est trop long (500 caractères maximum).
+1498|Le message est trop long (2000 caractères maximum).
+1499|Votre téléphone, comme neuf
+1500|Où en est votre réparation ?
+1501|Nos services
+1502|Nos réalisations
+1503|Notre équipe
+1504|Prenez rendez-vous
+1505|Parlez avec nous
+1506|Jour
+1507|Vos coordonnées

@@ -217,6 +217,14 @@ public class ReparacionRepository : IReparacionRepository
             new { Id = reparacionId });
     }
 
+    public async Task<bool> SetImagenWebAsync(int reparacionId, int imagenId, bool publica, string? etiqueta)
+    {
+        using var conn = _db.CreateConnection();
+        return await conn.ExecuteAsync(
+            "UPDATE reparacion_imagenes SET publica = @Publica, etiqueta = @Etiqueta WHERE id = @Id AND reparacion_id = @Rep",
+            new { Publica = publica, Etiqueta = etiqueta, Id = imagenId, Rep = reparacionId }) > 0;
+    }
+
     public async Task DeleteImagenAsync(int imagenId)
     {
         using var conn = _db.CreateConnection();

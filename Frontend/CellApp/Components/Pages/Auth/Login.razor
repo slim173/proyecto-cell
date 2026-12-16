@@ -252,7 +252,10 @@
                 }
             </button>
 
-            <div class="lp-footer">CellShop ERP &copy; @DateTime.Now.Year</div>
+            <div class="lp-footer">
+                <a href="/inicio" class="text-decoration-none d-inline-block mb-1"><i class="fas fa-arrow-left me-1"></i>@L["Ir a la página de la tienda"]</a><br />
+                CellShop ERP &copy; @DateTime.Now.Year
+            </div>
         </div>
     </div>
 </div>
@@ -263,10 +266,15 @@
     bool _cargando;
     string _error = string.Empty;
 
+    /// <summary>Página a la que ir después de entrar (solo rutas de esta app), p. ej. /tecnicos.</summary>
+    [SupplyParameterFromQuery(Name = "volver")] public string? Volver { get; set; }
+
+    string Destino => Volver is { Length: > 1 } v && v.StartsWith('/') && !v.StartsWith("//") && !v.Contains('\\') ? v : "/";
+
     protected override void OnInitialized()
     {
         if (AuthState.IsAuthenticated)
-            Nav.NavigateTo("/");
+            Nav.NavigateTo(Destino);
     }
 
     async Task OnKeyDown(KeyboardEventArgs e)
@@ -299,7 +307,7 @@
             AuthState.SetIdiomas(data.Idioma, data.IdiomaEmpresa);
             AuthState.SetUser(data.Username, data.Nombre, data.Token, data.Rol, data.Schema, data.EmpresaId);
             L.Cambiar(data.Idioma ?? data.IdiomaEmpresa);
-            Nav.NavigateTo("/", forceLoad: false);
+            Nav.NavigateTo(Destino, forceLoad: false);
         }
         else
         {

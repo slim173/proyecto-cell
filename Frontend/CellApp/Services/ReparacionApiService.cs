@@ -104,6 +104,14 @@ public class ReparacionApiService
         catch (Exception ex) { return (false, ex.Message); }
     }
 
+    /// <summary>Enseña la foto en la página pública ("antes", "despues" o null) o la oculta.</summary>
+    public async Task<(bool ok, string msg)> CambiarImagenWebAsync(int reparacionId, int imagenId, bool publica, string? etiqueta)
+    {
+        var (ok, msg, _) = await RespuestaApi.LeerAsync<object>(() => _http.PatchAsJsonAsync(
+            $"api/reparaciones/{reparacionId}/imagenes/{imagenId}/web", new { Publica = publica, Etiqueta = etiqueta }));
+        return (ok, msg);
+    }
+
     public async Task<int?> GetFacturaIdAsync(int reparacionId)
     {
         try

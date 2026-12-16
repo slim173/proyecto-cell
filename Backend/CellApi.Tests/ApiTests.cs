@@ -232,6 +232,142 @@ public class ApiTests(ApiFixture f) : IClassFixture<ApiFixture>
         }
     }
 
+    // ── Página pública ────────────────────────────────────────────
+
+    [Fact]
+    public async Task La_pagina_publica_solo_ensena_las_fotos_y_tecnicos_que_elige_la_tienda()
+    {
+        var idAdmin     = await f.SqlAsync<int>("SELECT id FROM usuarios WHERE username = 'admin'");
+        var nombreAdmin = await f.SqlAsync<string>("SELECT nombre FROM usuarios WHERE username = 'admin'");
+        var cliente = await f.CrearClienteAsync(f.Raiz, "Privado");
+        var rep = await f.Raiz.PostAsJsonAsync("api/reparaciones",
+            new { ClienteId = cliente, Dispositivo = "Móvil", Marca = "Apple", Modelo = "iPhone 13", DescripcionFalla = "Pantalla",
+                  TecnicoAsignado = nombreAdmin }).DatosAsync();
+        var id = rep.GetProperty("id").GetInt32();
+
+        // Dos fotos: una se publica como "antes", la otra no
+        using var form = new MultipartFormDataContent();
+        foreach (var n in new[] { "a.png", "b.png" })
+            form.Add(new ByteArrayContent([0x89, 0x50, 0x4E, 0x47, 1, 2, 3]), "archivos", n);
+        var fotos = (await f.Raiz.PostAsync($"api/reparaciones/{id}/imagenes", form).DatosAsync()).EnumerateArray().ToList();
+        Assert.Equal(2, fotos.Count);
+        var publica = fotos[0].GetProperty("id").GetInt32();
+        var privada = fotos[1].GetProperty("rutaImagen").GetString()!;
+        (await f.Raiz.PatchAsJsonAsync($"api/reparaciones/{id}/imagenes/{publica}/web",
+            new { Publica = true, Etiqueta = "antes" })).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.BadRequest, (await f.Raiz.PatchAsJsonAsync($"api/reparaciones/{id}/imagenes/{publica}/web",
+            new { Publica = true, Etiqueta = "durante" })).StatusCode);
+        // Una foto de otra reparación no se puede tocar con este id
+        Assert.Equal(HttpStatusCode.NotFound, (await f.Raiz.PatchAsJsonAsync($"api/reparaciones/{id + 999}/imagenes/{publica}/web",
+            new { Publica = true })).StatusCode);
+
+        // El técnico sale en la web solo si se marca
+        Assert.DoesNotContain(nombreAdmin!, await f.Anonimo.GetStringAsync("api/web/inicio"));
+        (await f.Raiz.PutAsJsonAsync($"api/usuarios/{idAdmin}", new
+        {
+            Nombre = nombreAdmin, Rol = "admin", Activo = true, Especialidad = "Microsoldadura", MostrarEnWeb = true
+        })).EnsureSuccessStatusCode();
+        await f.Raiz.PatchAsJsonAsync($"api/reparaciones/{id}/estado", new { Estado = "reparado", PrecioFinal = 50m }).DatosAsync();
+
+        var texto  = await f.Anonimo.GetStringAsync("api/web/inicio");
+        var inicio = System.Text.Json.JsonDocument.Parse(texto).RootElement.GetProperty("data");
+        var trabajo = inicio.GetProperty("trabajos").EnumerateArray()
+            .Single(t => t.GetProperty("dispositivo").GetString() == "Apple iPhone 13");
+        var foto = Assert.Single(trabajo.GetProperty("fotos").EnumerateArray());
+        Assert.Equal("antes", foto.GetProperty("etiqueta").GetString());
+        Assert.DoesNotContain(privada, texto);
+        Assert.DoesNotContain("Privado", texto);       // nada del cliente
+        Assert.DoesNotContain("Pantalla", texto);      // ni la avería que contó
+
+        var tecnico = inicio.GetProperty("equipo").EnumerateArray().Single(t => t.GetProperty("nombre").GetString() == nombreAdmin);
+        Assert.Equal("Microsoldadura", tecnico.GetProperty("especialidad").GetString());
+        Assert.True(tecnico.GetProperty("reparaciones").GetInt32() >= 1);
+        Assert.True(inicio.GetProperty("estadisticas").GetProperty("total").GetInt32() >= 1);
+    }
+
+    [Fact]
+    public async Task Desde_la_web_se_pide_cita_en_un_hueco_libre_y_se_avisa_a_la_tienda()
+    {
+        // Todos los días abiertos de 10 a 12, citas de 30 minutos
+        await f.SqlAsync<int>(@"
+            INSERT INTO configuracion (clave, valor) VALUES ('cita_dias','1,2,3,4,5,6,7'), ('cita_franjas','10:00-12:00'), ('cita_minutos','30')
+            ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor; SELECT 1");
+        var manana = CellApi.Services.AgendaWeb.Ahora().Date.AddDays(1);
+        var fecha  = manana.ToString("yyyy-MM-dd");
+        async Task<List<string?>> Huecos() =>
+            (await f.Anonimo.DatosAsync($"api/web/citas/huecos?fecha={fecha}")).EnumerateArray().Select(h => h.GetString()).ToList();
+
+        Assert.Equal(["10:00", "10:30", "11:00", "11:30"], await Huecos());
+        Assert.Empty((await f.Anonimo.DatosAsync($"api/web/citas/huecos?fecha={manana.AddDays(-3):yyyy-MM-dd}")).EnumerateArray());
+
+        object Cita(string hora, string telefono = "+34 600 11 22 33", bool acepta = true, string? web = null) => new
+        {
+            Nombre = "Lucía Web", Telefono = telefono, Email = "lucia@example.com", Servicio = "pantalla",
+            Fecha = manana, Hora = hora, Notas = "Se le ha roto el cristal", Acepta = acepta, Web = web
+        };
+        var numero = (await f.Anonimo.PostAsJsonAsync("api/web/cita", Cita("10:30")).DatosAsync()).GetString();
+        Assert.StartsWith("C-", numero);
+        Assert.DoesNotContain("10:30", await Huecos());
+
+        // La misma hora otra vez, una hora fuera del horario y sin aceptar el uso de datos
+        Assert.Equal(HttpStatusCode.Conflict,   (await f.Anonimo.PostAsJsonAsync("api/web/cita", Cita("10:30", "611 00 00 00"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await f.Anonimo.PostAsJsonAsync("api/web/cita", Cita("10:15"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await f.Anonimo.PostAsJsonAsync("api/web/cita", Cita("11:00", acepta: false))).StatusCode);
+
+        // Un robot (rellena el campo oculto) no deja nada
+        (await f.Anonimo.PostAsJsonAsync("api/web/cita", Cita("11:00", web: "http://spam"))).EnsureSuccessStatusCode();
+        Assert.Contains("11:00", await Huecos());
+
+        // Con el mismo teléfono (escrito de otra forma) se reutiliza el cliente
+        await f.Anonimo.PostAsJsonAsync("api/web/cita", Cita("11:30", "600112233")).DatosAsync();
+        Assert.Equal(1, await f.SqlAsync<long>("SELECT COUNT(*) FROM clientes WHERE nombre = 'Lucía Web'"));
+        Assert.Equal(2, await f.SqlAsync<long>("SELECT COUNT(*) FROM citas WHERE origen = 'web' AND estado = 'pendiente'"));
+
+        var avisos = await f.Raiz.DatosAsync("api/mensajes-web/avisos");
+        Assert.Equal(2, avisos.GetProperty("citas").GetInt32());
+        var cita = (await f.Raiz.DatosAsync("api/citas")).EnumerateArray().First(c => c.GetProperty("numeroCita").GetString() == numero);
+        Assert.Equal("web", cita.GetProperty("origen").GetString());
+    }
+
+    [Fact]
+    public async Task Los_mensajes_de_la_web_llegan_al_personal()
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, (await f.Anonimo.PostAsJsonAsync("api/web/mensaje",
+            new { Nombre = "Sin contacto", Mensaje = "¿Cuánto cuesta?", Asunto = "presupuesto", Acepta = true })).StatusCode);
+        (await f.Anonimo.PostAsJsonAsync("api/web/mensaje",
+            new { Nombre = "Pedro", Telefono = "612345678", Mensaje = "¿Cuánto cuesta la pantalla de un S23?", Asunto = "presupuesto", Acepta = true }))
+            .EnsureSuccessStatusCode();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await f.Anonimo.GetAsync("api/mensajes-web")).StatusCode);
+        var mensaje = (await f.Raiz.DatosAsync("api/mensajes-web")).EnumerateArray().Single(m => m.GetProperty("nombre").GetString() == "Pedro");
+        Assert.False(mensaje.GetProperty("leido").GetBoolean());
+        var antes = (await f.Raiz.DatosAsync("api/mensajes-web/avisos")).GetProperty("mensajes").GetInt32();
+        (await f.Raiz.PatchAsJsonAsync($"api/mensajes-web/{mensaje.GetProperty("id").GetInt32()}/leido", true)).EnsureSuccessStatusCode();
+        Assert.Equal(antes - 1, (await f.Raiz.DatosAsync("api/mensajes-web/avisos")).GetProperty("mensajes").GetInt32());
+
+        // Cada empresa ve solo los suyos
+        Assert.DoesNotContain((await f.Otra.DatosAsync("api/mensajes-web")).EnumerateArray(), m => m.GetProperty("nombre").GetString() == "Pedro");
+    }
+
+    [Fact]
+    public async Task El_horario_de_citas_se_valida_al_guardar_la_empresa()
+    {
+        var actual = await f.Otra.DatosAsync("api/configuracion/empresa");
+        Dictionary<string, object?> Con(string clave, object valor)
+        {
+            var d = actual.EnumerateObject().ToDictionary(p => p.Name, p => (object?)p.Value);
+            d[clave] = valor;
+            return d;
+        }
+        Assert.Equal(HttpStatusCode.BadRequest, (await f.Otra.PutAsJsonAsync("api/configuracion/empresa", Con("citaFranjas", "14:00-10:00"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await f.Otra.PutAsJsonAsync("api/configuracion/empresa", Con("citaFranjas", "10:00-14:00,13:00-15:00"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await f.Otra.PutAsJsonAsync("api/configuracion/empresa", Con("citaDias", "0,8"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await f.Otra.PutAsJsonAsync("api/configuracion/empresa", Con("citaMinutos", 5))).StatusCode);
+
+        (await f.Otra.PutAsJsonAsync("api/configuracion/empresa", Con("citaFranjas", " 17:00 - 20:30 ; 9:00-13:00"))).EnsureSuccessStatusCode();
+        Assert.Equal("09:00-13:00,17:00-20:30", (await f.Otra.DatosAsync("api/configuracion/empresa")).GetProperty("citaFranjas").GetString());
+    }
+
     // ── Enlaces públicos ──────────────────────────────────────────
 
     [Fact]

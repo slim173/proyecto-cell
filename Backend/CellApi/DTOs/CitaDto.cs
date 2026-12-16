@@ -15,6 +15,7 @@ public class CitaDto
     public string?  NotasInternas         { get; set; }
     public string   Estado                { get; set; } = "";
     public DateTime FechaCreacion         { get; set; }
+    public string   Origen                { get; set; } = "tienda";
 }
 
 public class CreateCitaDto

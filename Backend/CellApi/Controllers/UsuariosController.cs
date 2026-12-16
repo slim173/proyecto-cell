@@ -126,7 +126,9 @@ public class UsuariosController : ControllerBase
             Email         = u.Email,
             Rol           = u.Rol,
             Activo        = u.Activo,
-            FechaCreacion = u.FechaCreacion
+            FechaCreacion = u.FechaCreacion,
+            Especialidad  = u.Especialidad,
+            MostrarEnWeb  = u.MostrarEnWeb
         });
         return Ok(ApiResponse<IEnumerable<UsuarioAdminDto>>.Ok(dtos));
     }
@@ -217,6 +219,8 @@ public class UsuariosController : ControllerBase
         usuario.Email        = dto.Email;
         usuario.Rol          = dto.Rol;
         usuario.Activo       = dto.Activo;
+        usuario.Especialidad = Limpiar(dto.Especialidad);
+        usuario.MostrarEnWeb = dto.MostrarEnWeb;
         usuario.PasswordHash = !string.IsNullOrWhiteSpace(dto.PasswordNueva)
             ? BCrypt.Net.BCrypt.HashPassword(dto.PasswordNueva, 12)
             : string.Empty;
@@ -227,7 +231,8 @@ public class UsuariosController : ControllerBase
         {
             Id = usuario.Id, Username = usuario.Username, Nombre = usuario.Nombre,
             Email = usuario.Email, Rol = usuario.Rol, Activo = usuario.Activo,
-            FechaCreacion = usuario.FechaCreacion
+            FechaCreacion = usuario.FechaCreacion,
+            Especialidad = usuario.Especialidad, MostrarEnWeb = usuario.MostrarEnWeb
         }, "Usuario actualizado correctamente."));
     }
 }
