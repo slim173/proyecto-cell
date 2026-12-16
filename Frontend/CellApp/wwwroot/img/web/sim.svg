@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Tarjetas SIM">
+  <defs>
+    <linearGradient id="f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dcfce7"/><stop offset="1" stop-color="#e0f2fe"/></linearGradient>
+    <linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0ea5e9"/><stop offset="1" stop-color="#4f46e5"/></linearGradient>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+  </defs>
+  <rect width="400" height="300" fill="url(#f)"/>
+  <circle cx="340" cy="70" r="70" fill="#bae6fd" opacity=".6"/>
+  <circle cx="50" cy="250" r="70" fill="#bbf7d0" opacity=".7"/>
+  <!-- tarjeta grande -->
+  <g transform="rotate(-6 170 160)">
+    <rect x="70" y="70" width="210" height="150" rx="16" fill="#fff"/>
+    <path d="M86 86 h178 v118 h-178z" fill="url(#s)" opacity=".12"/>
+    <!-- sim -->
+    <path d="M110 96 h70 l22 22 v80 a8 8 0 0 1 -8 8 h-84 a8 8 0 0 1 -8 -8 v-94 a8 8 0 0 1 8 -8z" fill="url(#s)"/>
+    <rect x="124" y="130" width="62" height="52" rx="8" fill="url(#g)"/>
+    <path d="M124 147 h20 M166 147 h20 M124 165 h20 M166 165 h20 M155 130 v52" stroke="#b45309" stroke-width="2.5"/>
+    <rect x="214" y="104" width="50" height="8" rx="4" fill="#cbd5e1"/>
+    <rect x="214" y="122" width="36" height="8" rx="4" fill="#cbd5e1"/>
+    <rect x="214" y="176" width="50" height="22" rx="6" fill="#22c55e"/>
+  </g>
+  <!-- móvil con cobertura -->
+  <g transform="rotate(8 320 190)">
+    <rect x="282" y="120" width="76" height="138" rx="14" fill="#0f172a"/>
+    <rect x="288" y="128" width="64" height="122" rx="9" fill="#f8fafc"/>
+    <rect x="300" y="190" width="8" height="14" rx="2" fill="#22c55e"/>
+    <rect x="312" y="182" width="8" height="22" rx="2" fill="#22c55e"/>
+    <rect x="324" y="172" width="8" height="32" rx="2" fill="#22c55e"/>
+    <rect x="336" y="160" width="8" height="44" rx="2" fill="#22c55e"/>
+    <text x="320" y="230" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#4f46e5" text-anchor="middle">5G</text>
+  </g>
+  <!-- mini sims -->
+  <path d="M40 60 h30 l10 10 v36 h-40z" fill="#fff" stroke="#93c5fd" stroke-width="3"/>
+  <rect x="48" y="76" width="22" height="20" rx="3" fill="url(#g)"/>
+</svg>

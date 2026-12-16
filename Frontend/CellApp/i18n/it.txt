@@ -1454,3 +1454,24 @@
 1505|Parla con noi
 1506|Giorno
 1507|I tuoi dati
+1508|Negozio
+1509|Ripariamo cellulari, tablet e portatili con ricambi di qualità e garanzia. Inoltre: accessori, SIM e attivazione di fibra e mobile.
+1510|Molto più che riparazioni
+1511|In negozio trovi anche tutto ciò che serve per il tuo cellulare e la tua connessione.
+1512|Chiedi informazioni
+1513|Ciao, vorrei informazioni su: {0}.
+1514|Accessori
+1515|Cover, pellicole, caricabatterie e auricolari per il tuo modello.
+1516|Cover e pellicole protettive
+1517|Caricabatterie e cavi
+1518|Auricolari e altoparlanti
+1519|SIM
+1520|Attivazioni, portabilità e duplicati di SIM al momento.
+1521|Ricaricabile e abbonamento
+1522|Portabilità mantenendo il tuo numero
+1523|Duplicati ed eSIM
+1524|Fibra e mobile
+1525|Ti aiutiamo ad attivare fibra e tariffe mobili al miglior prezzo.
+1526|Fibra per casa e attività
+1527|Tariffe mobili e pacchetti
+1528|Ce ne occupiamo noi in negozio

@@ -1451,3 +1451,24 @@
 1505|Talk to us
 1506|Day
 1507|Your details
+1508|Shop
+1509|We repair phones, tablets and laptops with quality parts and a warranty. Plus: accessories, SIM cards and fibre and mobile contracts.
+1510|Much more than repairs
+1511|In the shop you'll also find everything you need for your phone and your connection.
+1512|Ask for information
+1513|Hi, I'd like information about: {0}.
+1514|Accessories
+1515|Cases, screen protectors, chargers and earphones for your model.
+1516|Cases and screen protectors
+1517|Chargers and cables
+1518|Earphones and speakers
+1519|SIM cards
+1520|New lines, number transfers and replacement SIM cards on the spot.
+1521|Prepaid and contract
+1522|Keep your number when switching
+1523|Replacements and eSIM
+1524|Fibre and mobile
+1525|We help you sign up for fibre and mobile plans at the best price.
+1526|Fibre for home and business
+1527|Mobile plans and bundles
+1528|We handle it for you in the shop

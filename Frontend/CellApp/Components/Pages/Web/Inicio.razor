@@ -6,7 +6,6 @@
 @inject HttpClient Http
 @inject IConfiguration Config
 @inject IJSRuntime JS
-@implements IDisposable
 
 <PageTitle>@(string.IsNullOrWhiteSpace(_empresa.Nombre) ? L["Reparación de móviles"] : L.T(_empresa.Nombre))</PageTitle>
 <HeadContent>
@@ -33,6 +32,7 @@
         <div class="pw-links @(_menu ? "abierto" : "")">
             <button @onclick='() => Ir("seguimiento")'>@L["Mi reparación"]</button>
             <button @onclick='() => Ir("servicios")'>@L["Servicios"]</button>
+            <button @onclick='() => Ir("tienda")'>@L["Tienda"]</button>
             @if (_inicio?.Trabajos.Count > 0) { <button @onclick='() => Ir("trabajos")'>@L["Trabajos"]</button> }
             @if (_inicio?.Equipo.Count > 0) { <button @onclick='() => Ir("equipo")'>@L["Equipo"]</button> }
             <button @onclick='() => Ir("cita")'>@L["Pedir cita"]</button>
@@ -50,55 +50,31 @@
     </div>
 </nav>
 
-<!-- ══════════ PORTADA + ACTIVIDAD EN DIRECTO ══════════ -->
+<!-- ══════════ PORTADA ══════════ -->
 <section class="pw-hero">
     <div class="pw-wrap pw-hero-grid">
         <div class="pw-entra">
             <span class="pw-tag"><i class="fas fa-tools"></i>@L["Servicio técnico especializado"]</span>
             <h1>@Titulo(L["Tu móvil, como nuevo"])</h1>
-            <p class="pw-sub">@L["Reparamos móviles, tablets y portátiles con piezas de calidad y garantía. Pide cita en un minuto y sigue tu reparación desde aquí."]</p>
+            <p class="pw-sub">@L["Reparamos móviles, tablets y portátiles con piezas de calidad y garantía. Además: accesorios, tarjetas SIM y contratación de fibra y móvil."]</p>
             <div class="pw-ctas">
                 <button class="pw-btn pw-btn-1" @onclick='() => Ir("cita")'><i class="fas fa-calendar-plus"></i>@L["Pedir cita"]</button>
                 <button class="pw-btn pw-btn-2" @onclick='() => Ir("seguimiento")'><i class="fas fa-search"></i>@L["¿Cómo va mi reparación?"]</button>
             </div>
         </div>
 
-        <div class="pw-live pw-entra" style="animation-delay:.15s">
-            <div class="pw-live-head">
-                <span class="pw-live-dot">@L["En directo"]</span>
-                <span class="small text-muted">@L["Actividad del taller"]</span>
-            </div>
-            @if (_stats == null)
+        <div class="pw-mosaico pw-entra" style="animation-delay:.15s">
+            <button class="pw-tesela grande" @onclick='() => Ir(_inicio?.Trabajos.Count > 0 ? "trabajos" : "servicios")'>
+                <img src="@(FotoPortada is { } fp ? _apiBase + fp.Url : "img/web/reparacion.svg")" alt="@L["Reparaciones"]" />
+                <span><i class="fas fa-tools"></i>@L["Reparaciones"]</span>
+            </button>
+            @foreach (var e in Extras)
             {
-                <div class="text-center py-4"><span class="spinner-border text-primary"></span></div>
-            }
-            else
-            {
-                <div class="pw-live-grid">
-                    <div class="pw-kpi">
-                        <div class="pw-kpi-n pw-grad @(_animar ? "pw-cambio" : "")" @key='"c" + _stats.EnCurso'>@L.T(_stats.EnCurso.ToString("N0", L.Cultura))</div>
-                        <div class="pw-kpi-l"><i class="fas fa-wrench me-1"></i>@L["En reparación ahora"]</div>
-                    </div>
-                    <div class="pw-kpi">
-                        <div class="pw-kpi-n pw-grad @(_animar ? "pw-cambio" : "")" @key='"m" + _stats.TerminadasMes'>@L.T(_stats.TerminadasMes.ToString("N0", L.Cultura))</div>
-                        <div class="pw-kpi-l"><i class="fas fa-check-circle me-1"></i>@L["Terminadas este mes"]</div>
-                    </div>
-                    <div class="pw-kpi">
-                        <div class="pw-kpi-n pw-grad">@L.T(_stats.Total.ToString("N0", L.Cultura))</div>
-                        <div class="pw-kpi-l"><i class="fas fa-mobile-alt me-1"></i>@L["Equipos reparados"]</div>
-                    </div>
-                    <div class="pw-kpi">
-                        <div class="pw-kpi-n pw-grad">
-                            @if (_stats.DiasMedios is { } d)
-                            {
-                                @(d < 1 ? L["< 1 día"] : L.F("{0} días", d.ToString("0.#", L.Cultura)))
-                            }
-                            else { <text>—</text> }
-                        </div>
-                        <div class="pw-kpi-l"><i class="fas fa-stopwatch me-1"></i>@L["Tiempo medio de reparación"]</div>
-                    </div>
-                </div>
-                <div class="pw-live-pie"><i class="fas fa-sync-alt me-1"></i>@L.F("Se actualiza solo · última vez a las {0}", _stats.Actualizado.ToString("HH:mm"))</div>
+                var extra = e;
+                <button class="pw-tesela" @onclick="() => Ir(extra.Id)">
+                    <img src="@extra.Imagen" alt="@L.T(extra.Titulo)" />
+                    <span><i class="@extra.Icono"></i>@L.T(extra.Titulo)</span>
+                </button>
             }
         </div>
     </div>
@@ -187,6 +163,33 @@
                         <button class="pw-link" @onclick="() => CitaPara(svc.Servicio)">@L["Pedir cita"] <i class="fas fa-arrow-right ms-1"></i></button>
                     }
                 </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- ══════════ TIENDA: ACCESORIOS, SIM, FIBRA ══════════ -->
+<section class="pw-sec pw-sec-tienda" id="tienda">
+    <div class="pw-wrap">
+        <div class="pw-sh">
+            <h2>@Titulo(L["Mucho más que reparaciones"])</h2>
+            <p>@L["En la tienda también encuentras todo lo que necesitas para tu móvil y tu conexión."]</p>
+        </div>
+        <div class="pw-extras">
+            @foreach (var e in Extras)
+            {
+                var extra = e;
+                <article class="pw-extra" id="@extra.Id">
+                    <img src="@extra.Imagen" alt="" loading="lazy" />
+                    <div class="pw-extra-cuerpo">
+                        <h3><i class="@extra.Icono"></i>@L.T(extra.Titulo)</h3>
+                        <p>@L.T(extra.Texto)</p>
+                        <ul>
+                            @foreach (var punto in extra.Puntos) { <li><i class="fas fa-check"></i>@L.T(punto)</li> }
+                        </ul>
+                        <button class="pw-btn pw-btn-2" @onclick="() => PedirInfo(extra.Titulo)"><i class="fas fa-comment-dots"></i>@L["Pedir información"]</button>
+                    </div>
+                </article>
             }
         </div>
     </div>
@@ -630,10 +633,7 @@
     string _apiBase = "";
     InicioWebDto? _inicio;
     EmpresaWebDto _empresa = new();
-    EstadisticasWebDto? _stats;
-    bool _animar;
     bool _menu;
-    System.Threading.Timer? _timer;
 
     // ── Datos fijos ────────────────────────────────────────────────
     static readonly string[] Pasos = { "Recibido", "Diagnosticado", "En reparación", "Reparado", "Entregado" };
@@ -648,6 +648,32 @@
         new("diagnostico", "fas fa-tint",         "Daños por agua",         "Limpieza ultrasónica y recuperación de datos"),
         new("datos",       "fas fa-hdd",          "Recuperación de datos",  "Fotos, contactos y archivos importantes"),
     };
+
+    record ExtraWeb(string Id, string Imagen, string Icono, string Titulo, string Texto, string[] Puntos);
+    static readonly ExtraWeb[] Extras =
+    {
+        new("accesorios", "img/web/accesorios.svg", "fas fa-headphones", "Accesorios",
+            "Fundas, protectores, cargadores y auriculares para tu modelo.",
+            new[] { "Fundas y protectores de pantalla", "Cargadores y cables", "Auriculares y altavoces" }),
+        new("sim", "img/web/sim.svg", "fas fa-sim-card", "Tarjetas SIM",
+            "Altas, portabilidad y duplicados de tarjeta SIM en el momento.",
+            new[] { "Prepago y contrato", "Portabilidad conservando tu número", "Duplicados y eSIM" }),
+        new("fibra", "img/web/fibra.svg", "fas fa-wifi", "Fibra y móvil",
+            "Te ayudamos a contratar fibra y tarifas móviles al mejor precio.",
+            new[] { "Fibra para casa y negocio", "Tarifas móviles y packs", "Te lo gestionamos en la tienda" }),
+    };
+
+    // Primera foto publicada de un trabajo (mejor el «después») para la portada
+    FotoWebDto? FotoPortada => _inicio?.Trabajos.Select(t => t.Despues ?? t.Fotos.FirstOrDefault()).FirstOrDefault(f => f != null);
+
+    async Task PedirInfo(string titulo)
+    {
+        _mensajeEnviado = false;
+        _mensaje.Asunto = "consulta";
+        if (string.IsNullOrWhiteSpace(_mensaje.Mensaje))
+            _mensaje.Mensaje = L.F("Hola, me gustaría información sobre: {0}.", L.T(titulo));
+        await Ir("contacto");
+    }
 
     record ServicioCita(string Valor, string Emoji, string Texto);
     static readonly ServicioCita[] ServiciosCita =
@@ -667,7 +693,6 @@
         if (_inicio != null)
         {
             _empresa = _inicio.Empresa;
-            _stats   = _inicio.Estadisticas;
             // El visitante ve la página en el idioma de la tienda, salvo que ya haya elegido otro
             // en el selector (un empleado con sesión, en el suyo)
             if (!AuthState.IsAuthenticated)
@@ -677,24 +702,6 @@
                 if (string.IsNullOrEmpty(elegido)) L.Cambiar(_empresa.Idioma);
             }
         }
-        // La actividad del taller se refresca sola cada minuto
-        _timer = new System.Threading.Timer(async _ => await RefrescarActividad(), null, 60_000, 60_000);
-    }
-
-    async Task RefrescarActividad()
-    {
-        try
-        {
-            var nuevo = await WebSvc.GetActividadAsync();
-            if (nuevo == null) return;
-            await InvokeAsync(() =>
-            {
-                _animar = _stats != null && (nuevo.EnCurso != _stats.EnCurso || nuevo.TerminadasMes != _stats.TerminadasMes);
-                _stats = nuevo;
-                StateHasChanged();
-            });
-        }
-        catch { /* el visitante ya cerró la página */ }
     }
 
     async Task Ir(string seccion)
@@ -911,5 +918,4 @@
         if (ok) _mensajeEnviado = true; else _erroresMensaje = errores;
     }
 
-    public void Dispose() => _timer?.Dispose();
 }

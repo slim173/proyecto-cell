@@ -1506,3 +1506,24 @@
 1505|Habla con nosotros
 1506|Día
 1507|Tus datos
+1508|Tienda
+1509|Reparamos móviles, tablets y portátiles con piezas de calidad y garantía. Además: accesorios, tarjetas SIM y contratación de fibra y móvil.
+1510|Mucho más que reparaciones
+1511|En la tienda también encuentras todo lo que necesitas para tu móvil y tu conexión.
+1512|Pedir información
+1513|Hola, me gustaría información sobre: {0}.
+1514|Accesorios
+1515|Fundas, protectores, cargadores y auriculares para tu modelo.
+1516|Fundas y protectores de pantalla
+1517|Cargadores y cables
+1518|Auriculares y altavoces
+1519|Tarjetas SIM
+1520|Altas, portabilidad y duplicados de tarjeta SIM en el momento.
+1521|Prepago y contrato
+1522|Portabilidad conservando tu número
+1523|Duplicados y eSIM
+1524|Fibra y móvil
+1525|Te ayudamos a contratar fibra y tarifas móviles al mejor precio.
+1526|Fibra para casa y negocio
+1527|Tarifas móviles y packs
+1528|Te lo gestionamos en la tienda

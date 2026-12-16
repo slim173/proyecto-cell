@@ -1454,3 +1454,24 @@
 1505|Parlez avec nous
 1506|Jour
 1507|Vos coordonnées
+1508|Boutique
+1509|Nous réparons téléphones, tablettes et ordinateurs portables avec des pièces de qualité et une garantie. Et aussi : accessoires, cartes SIM et souscription de fibre et mobile.
+1510|Bien plus que des réparations
+1511|En boutique, vous trouverez aussi tout ce qu'il faut pour votre téléphone et votre connexion.
+1512|Demander des informations
+1513|Bonjour, je souhaiterais des informations sur : {0}.
+1514|Accessoires
+1515|Coques, protections d'écran, chargeurs et écouteurs pour votre modèle.
+1516|Coques et protections d'écran
+1517|Chargeurs et câbles
+1518|Écouteurs et enceintes
+1519|Cartes SIM
+1520|Nouvelles lignes, portabilité et duplicata de carte SIM sur place.
+1521|Prépayé et forfait
+1522|Portabilité en gardant votre numéro
+1523|Duplicata et eSIM
+1524|Fibre et mobile
+1525|Nous vous aidons à souscrire fibre et forfaits mobiles au meilleur prix.
+1526|Fibre pour particuliers et professionnels
+1527|Forfaits mobiles et offres groupées
+1528|Nous nous en occupons en boutique

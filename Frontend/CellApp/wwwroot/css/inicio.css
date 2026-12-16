@@ -81,27 +81,43 @@
 .pw-btn-wa { background: #25d366; color: #fff; }
 .pw-btn-wa:hover { color: #fff; filter: brightness(.95); }
 
-/* Actividad en directo */
-.pw-live {
-    background: var(--pw-card); border: 1px solid var(--pw-borde); border-radius: 20px;
-    padding: 1.5rem; box-shadow: 0 24px 60px rgba(15,23,42,.1);
+/* Mosaico de imágenes de la portada */
+.pw-mosaico { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr 1fr; gap: .8rem; height: 430px; }
+.pw-tesela {
+    position: relative; overflow: hidden; border: 0; padding: 0; cursor: pointer;
+    border-radius: 18px; background: #fff; box-shadow: 0 14px 36px rgba(15,23,42,.12);
+    transition: transform .2s, box-shadow .2s;
 }
-.pw-live-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
-.pw-live-dot { display: inline-flex; align-items: center; gap: .45rem; font-weight: 800; font-size: .8rem; color: #b91c1c; text-transform: uppercase; letter-spacing: .06em; }
-.pw-live-dot::before {
-    content: ''; width: 9px; height: 9px; border-radius: 50%; background: #ef4444;
-    box-shadow: 0 0 0 0 rgba(239,68,68,.6); animation: pw-pulso 1.8s infinite;
+.pw-tesela.grande { grid-row: span 3; }
+.pw-tesela img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s; }
+.pw-tesela:hover { transform: translateY(-3px); box-shadow: 0 20px 44px rgba(79,70,229,.22); }
+.pw-tesela:hover img { transform: scale(1.05); }
+.pw-tesela span {
+    position: absolute; inset-inline-start: .7rem; bottom: .7rem;
+    display: inline-flex; align-items: center; gap: .4rem;
+    background: rgba(255,255,255,.92); backdrop-filter: blur(6px); color: var(--pw-txt);
+    font-weight: 800; font-size: .82rem; padding: .35rem .75rem; border-radius: 99px;
 }
-@keyframes pw-pulso { 0% { box-shadow: 0 0 0 0 rgba(239,68,68,.55); } 70% { box-shadow: 0 0 0 10px rgba(239,68,68,0); } 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); } }
-.pw-live-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
-.pw-kpi { background: var(--pw-bg); border-radius: 14px; padding: 1rem; }
-.pw-kpi-n { font-size: 2rem; font-weight: 900; line-height: 1.1; }
-.pw-kpi-l { font-size: .78rem; color: var(--pw-txt2); font-weight: 600; }
-.pw-kpi-n.pw-cambio { animation: pw-salto .6s ease; }
-@keyframes pw-salto { 0% { transform: scale(1); } 40% { transform: scale(1.18); color: var(--pw-1); } 100% { transform: scale(1); } }
-.pw-live-pie { font-size: .75rem; color: var(--pw-txt2); margin-top: .85rem; }
+.pw-tesela span i { color: var(--pw-1); }
 
 /* ── Secciones ── */
+.pw-sec-tienda { background: linear-gradient(180deg, #f5f3ff, #eef2f8); border-block: 1px solid var(--pw-borde); }
+.pw-extras { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; }
+.pw-extra {
+    background: var(--pw-card); border: 1px solid var(--pw-borde); border-radius: 20px; overflow: hidden;
+    display: flex; flex-direction: column; transition: transform .2s, box-shadow .2s; scroll-margin-top: 90px;
+}
+.pw-extra:hover { transform: translateY(-4px); box-shadow: 0 18px 40px rgba(15,23,42,.1); }
+.pw-extra img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.pw-extra-cuerpo { padding: 1.25rem 1.35rem 1.4rem; display: flex; flex-direction: column; gap: .55rem; flex: 1; }
+.pw-extra h3 { font-size: 1.15rem; font-weight: 900; margin: 0; display: flex; align-items: center; gap: .5rem; }
+.pw-extra h3 i { color: var(--pw-1); }
+.pw-extra p { color: var(--pw-txt2); font-size: .92rem; margin: 0; }
+.pw-extra ul { list-style: none; padding: 0; margin: .2rem 0 .6rem; display: grid; gap: .3rem; flex: 1; }
+.pw-extra li { font-size: .88rem; font-weight: 600; display: flex; align-items: center; gap: .5rem; }
+.pw-extra li i { color: var(--pw-ok); font-size: .8rem; }
+.pw-extra .pw-btn { align-self: flex-start; }
+
 .pw-sec { padding: 4rem 0; }
 .pw-sec-alt { background: #fff; border-block: 1px solid var(--pw-borde); }
 .pw-sh { text-align: center; margin-bottom: 2.25rem; }
@@ -316,7 +332,8 @@
     .pw-track-row { flex-direction: column; }
     .pw-pc span { display: none; }
     .pw-cita-cuerpo { padding: 1.25rem; }
-    .pw-kpi-n { font-size: 1.6rem; }
+    .pw-mosaico { height: 300px; gap: .55rem; }
+    .pw-tesela span { font-size: .72rem; padding: .25rem .6rem; }
 }
 @media (prefers-reduced-motion: reduce) {
     .pw *, .pw *::before { animation: none !important; transition: none !important; }

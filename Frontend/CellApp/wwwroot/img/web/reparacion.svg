@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Reparación de móviles">
+  <defs>
+    <linearGradient id="f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0e7ff"/><stop offset="1" stop-color="#f3e8ff"/></linearGradient>
+    <linearGradient id="p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f46e5"/><stop offset="1" stop-color="#9333ea"/></linearGradient>
+    <linearGradient id="m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e1b4b"/><stop offset="1" stop-color="#312e81"/></linearGradient>
+  </defs>
+  <rect width="400" height="300" fill="url(#f)"/>
+  <circle cx="330" cy="60" r="70" fill="#c7d2fe" opacity=".5"/>
+  <circle cx="60" cy="260" r="60" fill="#e9d5ff" opacity=".6"/>
+  <!-- tapete -->
+  <rect x="40" y="228" width="320" height="22" rx="11" fill="#a5b4fc" opacity=".45"/>
+  <!-- móvil abierto: carcasa trasera -->
+  <g transform="rotate(-8 150 150)">
+    <rect x="92" y="52" width="104" height="186" rx="18" fill="#cbd5e1"/>
+    <rect x="100" y="60" width="88" height="170" rx="12" fill="#e2e8f0"/>
+    <rect x="112" y="74" width="64" height="88" rx="6" fill="#94a3b8"/>
+    <rect x="118" y="80" width="52" height="76" rx="4" fill="#22c55e" opacity=".85"/>
+    <rect x="132" y="88" width="24" height="6" rx="3" fill="#fff" opacity=".8"/>
+    <rect x="112" y="172" width="64" height="40" rx="5" fill="#334155"/>
+    <circle cx="124" cy="182" r="3" fill="#fbbf24"/><circle cx="136" cy="182" r="3" fill="#fbbf24"/>
+    <rect x="146" y="178" width="24" height="10" rx="2" fill="#64748b"/>
+    <rect x="120" y="196" width="48" height="8" rx="2" fill="#475569"/>
+  </g>
+  <!-- pantalla nueva -->
+  <g transform="rotate(7 262 150)">
+    <rect x="212" y="58" width="104" height="186" rx="18" fill="url(#m)"/>
+    <rect x="220" y="68" width="88" height="166" rx="11" fill="url(#p)"/>
+    <rect x="252" y="62" width="24" height="5" rx="2.5" fill="#0f172a"/>
+    <path d="M236 92 h40 M236 104 h56 M236 116 h30" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+    <circle cx="264" cy="176" r="24" fill="#fff" opacity=".2"/>
+    <path d="M252 176 l9 9 l17 -19" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- destornillador -->
+  <g transform="rotate(38 200 230)">
+    <rect x="150" y="222" width="62" height="18" rx="9" fill="#f97316"/>
+    <rect x="158" y="222" width="4" height="18" fill="#ea580c"/><rect x="168" y="222" width="4" height="18" fill="#ea580c"/><rect x="178" y="222" width="4" height="18" fill="#ea580c"/>
+    <rect x="212" y="228" width="56" height="6" rx="2" fill="#94a3b8"/>
+    <rect x="266" y="229" width="10" height="4" rx="1" fill="#64748b"/>
+  </g>
+  <!-- tornillos -->
+  <circle cx="70" cy="214" r="5" fill="#64748b"/><circle cx="86" cy="220" r="4" fill="#64748b"/>
+  <!-- chispas -->
+  <path d="M340 150 l6 -14 l6 14 l14 6 l-14 6 l-6 14 l-6 -14 l-14 -6z" fill="#fbbf24"/>
+  <path d="M60 80 l4 -9 l4 9 l9 4 l-9 4 l-4 9 l-4 -9 l-9 -4z" fill="#a78bfa"/>
+</svg>
