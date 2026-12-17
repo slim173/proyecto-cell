@@ -1,0 +1,34 @@
+@* Carrusel de fotos de la página pública. Lo mueve window.cellCar (App.razor):
+   flechas, puntos, deslizar con el dedo y avance automático. *@
+
+<div class="pw-car" aria-roledescription="carousel">
+    <div class="pw-car-pista">
+        @for (var i = 0; i < Fotos.Count; i++)
+        {
+            var f = Fotos[i];
+            <figure class="pw-car-item" aria-label="@L.F("{0} de {1}", i + 1, Fotos.Count)">
+                <img src="@f.Src" srcset="@f.SrcSet" sizes="(max-width: 1180px) 100vw, 1100px"
+                     alt="@(f.Texto == "" ? Alt : L.T(f.Texto))" loading="@(i == 0 && Prioritario ? "eager" : "lazy")" />
+                @if (f.Texto != "") { <figcaption>@L.T(f.Texto)</figcaption> }
+            </figure>
+        }
+    </div>
+    <button class="pw-car-flecha ant" data-car="-" aria-label="@L["Anterior"]"><i class="fas fa-chevron-left"></i></button>
+    <button class="pw-car-flecha sig" data-car="+" aria-label="@L["Siguiente"]"><i class="fas fa-chevron-right"></i></button>
+    <div class="pw-car-puntos">
+        @for (var i = 0; i < Fotos.Count; i++)
+        {
+            <button class="@(i == 0 ? "activo" : "")" data-car="@i" aria-label="@L.F("{0} de {1}", i + 1, Fotos.Count)"></button>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>Texto vacío: foto sin pie (se usa Alt como descripción).</summary>
+    public record Foto(string Src, string? SrcSet, string Texto);
+
+    [Parameter, EditorRequired] public IReadOnlyList<Foto> Fotos { get; set; } = [];
+    [Parameter] public string Alt { get; set; } = "";
+    /// <summary>La primera foto se carga enseguida (carrusel visible al abrir la página).</summary>
+    [Parameter] public bool Prioritario { get; set; }
+}

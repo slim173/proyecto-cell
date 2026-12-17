@@ -1499,3 +1499,9 @@
 1553|Un servizio cordiale in negozio
 1554|I tuoi cellulari, pronti a funzionare di nuovo
 1555|Es.: {0}
+1556|Cover, cinturini e supporti per il tuo smartphone e il tuo orologio
+1557|Power bank, supporti e caricabatterie per l'auto
+1558|Auricolari wireless
+1559|Caricabatterie rapidi e cavi USB-C
+1560|Cover per il tuo modello in tutti i colori
+1561|Pellicole protettive in vetro temperato

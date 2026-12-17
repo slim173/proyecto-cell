@@ -1554,3 +1554,9 @@
 1553|Atención cercana en la tienda
 1554|Tus móviles, listos para volver a funcionar
 1555|Ej: {0}
+1556|Fundas, correas y soportes para tu móvil y tu reloj
+1557|Baterías externas, soportes y cargadores para el coche
+1558|Auriculares inalámbricos
+1559|Cargadores rápidos y cables USB-C
+1560|Fundas para tu modelo en todos los colores
+1561|Protectores de pantalla de cristal templado

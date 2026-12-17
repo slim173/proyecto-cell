@@ -141,6 +141,7 @@
 
 /* ── Secciones ── */
 .pw-sec-tienda { background: linear-gradient(180deg, #f5f3ff, #eef2f8); border-block: 1px solid var(--pw-borde); }
+.pw-car-tienda { margin-bottom: 2rem; }
 .pw-extras { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; }
 .pw-extra {
     background: var(--pw-card); border: 1px solid var(--pw-borde); border-radius: 20px; overflow: hidden;

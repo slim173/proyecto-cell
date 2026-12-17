@@ -1499,3 +1499,9 @@
 1553|Un accueil chaleureux en boutique
 1554|Vos téléphones, prêts à fonctionner à nouveau
 1555|Ex. : {0}
+1556|Coques, bracelets et supports pour votre mobile et votre montre
+1557|Batteries externes, supports et chargeurs pour la voiture
+1558|Écouteurs sans fil
+1559|Chargeurs rapides et câbles USB-C
+1560|Coques pour votre modèle dans toutes les couleurs
+1561|Protections d'écran en verre trempé

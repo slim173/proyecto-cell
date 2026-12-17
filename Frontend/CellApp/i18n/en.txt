@@ -1496,3 +1496,9 @@
 1553|Friendly service in the shop
 1554|Your phones, ready to work again
 1555|E.g.: {0}
+1556|Cases, straps and stands for your phone and watch
+1557|Power banks, stands and car chargers
+1558|Wireless earbuds
+1559|Fast chargers and USB-C cables
+1560|Cases for your model in every colour
+1561|Tempered glass screen protectors

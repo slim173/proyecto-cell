@@ -100,28 +100,7 @@
             <h2>@Titulo(L["Así trabajamos"])</h2>
             <p>@L["Nuestro taller y nuestra tienda: herramientas profesionales, piezas de calidad y trato cercano."]</p>
         </div>
-        @{ var diapos = Diapositivas(); }
-        <div class="pw-car" aria-roledescription="carousel">
-            <div class="pw-car-pista">
-                @for (var i = 0; i < diapos.Count; i++)
-                {
-                    var d = diapos[i];
-                    <figure class="pw-car-item" aria-label="@L.F("{0} de {1}", i + 1, diapos.Count)">
-                        <img src="@d.Src" srcset="@d.SrcSet" sizes="(max-width: 1180px) 100vw, 1100px"
-                             alt="@L.T(d.Texto == "" ? _empresa.Nombre : d.Texto)" loading="@(i == 0 ? "eager" : "lazy")" />
-                        @if (d.Texto != "") { <figcaption>@L.T(d.Texto)</figcaption> }
-                    </figure>
-                }
-            </div>
-            <button class="pw-car-flecha ant" data-car="-" aria-label="@L["Anterior"]"><i class="fas fa-chevron-left"></i></button>
-            <button class="pw-car-flecha sig" data-car="+" aria-label="@L["Siguiente"]"><i class="fas fa-chevron-right"></i></button>
-            <div class="pw-car-puntos">
-                @for (var i = 0; i < diapos.Count; i++)
-                {
-                    <button class="@(i == 0 ? "activo" : "")" data-car="@i" aria-label="@L.F("{0} de {1}", i + 1, diapos.Count)"></button>
-                }
-            </div>
-        </div>
+        <CarruselFotos Fotos="Diapositivas()" Alt="@_empresa.Nombre" Prioritario="true" />
     </div>
 </section>
 
@@ -220,6 +199,7 @@
             <h2>@Titulo(L["Mucho más que reparaciones"])</h2>
             <p>@L["En la tienda también encuentras todo lo que necesitas para tu móvil y tu conexión."]</p>
         </div>
+        <div class="pw-car-tienda"><CarruselFotos Fotos="FotosAccesorios" /></div>
         <div class="pw-extras">
             @foreach (var e in Extras)
             {
@@ -717,8 +697,7 @@
         await Ir("contacto");
     }
 
-    record Diapositiva(string Src, string? SrcSet, string Texto);
-    static readonly (int N, string Texto)[] FotosTaller =
+        static readonly (int N, string Texto)[] FotosTaller =
     {
         (1, "Diagnóstico y reparación en nuestro taller"),
         (2, "Cambio de pantalla con piezas de calidad"),
@@ -728,14 +707,27 @@
         (6, "Tus móviles, listos para volver a funcionar"),
     };
 
-    // Fotos del taller y, detrás, las que la tienda suba en Empresa → Página web
-    List<Diapositiva> Diapositivas()
+    static readonly CarruselFotos.Foto[] FotosAccesorios = new (int N, string Texto)[]
     {
-        var lista = FotosTaller.Select(f => new Diapositiva(
+        (1, "Fundas, correas y soportes para tu móvil y tu reloj"),
+        (2, "Baterías externas, soportes y cargadores para el coche"),
+        (3, "Auriculares inalámbricos"),
+        (4, "Cargadores rápidos y cables USB-C"),
+        (5, "Fundas para tu modelo en todos los colores"),
+        (6, "Protectores de pantalla de cristal templado"),
+    }.Select(f => new CarruselFotos.Foto(
+        $"img/web/accesorios/accesorio{f.N}.jpg",
+        $"img/web/accesorios/accesorio{f.N}-960.jpg 960w, img/web/accesorios/accesorio{f.N}.jpg 2048w",
+        f.Texto)).ToArray();
+
+    // Fotos del taller y, detrás, las que la tienda suba en Empresa → Página web
+    List<CarruselFotos.Foto> Diapositivas()
+    {
+        var lista = FotosTaller.Select(f => new CarruselFotos.Foto(
             $"img/web/taller/taller{f.N}.jpg",
             $"img/web/taller/taller{f.N}-960.jpg 960w, img/web/taller/taller{f.N}.jpg 2048w",
             f.Texto)).ToList();
-        lista.AddRange(_empresa.Portada.Select(u => new Diapositiva(_apiBase + u, null, "")));
+        lista.AddRange(_empresa.Portada.Select(u => new CarruselFotos.Foto(_apiBase + u, null, "")));
         return lista;
     }
 
