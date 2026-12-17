@@ -154,3 +154,6 @@
 0153|transferencia
 0154|bizum
 0155|mixto
+0156|Desbloqueo
+0157|PIN / contraseña
+0158|Patrón

@@ -1569,3 +1569,4 @@
 1568|Viene mojado
 1569|No viene mojado
 1570|¿Mojado? No se sabe
+1571|Sale en la etiqueta del aparato para el técnico; no en los documentos del cliente.

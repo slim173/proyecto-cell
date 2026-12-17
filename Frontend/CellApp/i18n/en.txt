@@ -1511,3 +1511,4 @@
 1568|Water damaged
 1569|Not water damaged
 1570|Wet? Unknown
+1571|Printed on the device label for the technician; not on customer documents.

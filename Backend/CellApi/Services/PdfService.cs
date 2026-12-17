@@ -341,10 +341,15 @@ public class PdfService : IPdfService
 
     // ════════════════════════════════════════════════════════════════
     // ETIQUETA REPARACIÓN (90×55 mm — sin QR)
+    // Va pegada al aparato en el taller: lleva el PIN y el patrón de desbloqueo
+    // para el técnico (en los documentos del cliente no aparecen).
     // ════════════════════════════════════════════════════════════════
 
     public async Task<byte[]> GenerarEtiquetaReparacionPdfAsync(ReparacionDto rep)
     {
+        var pin    = string.IsNullOrWhiteSpace(rep.CodigoDesbloqueo) ? null : rep.CodigoDesbloqueo.Trim();
+        var patron = SvgPatron(rep.PatronDesbloqueo);
+
         // Limitar falla a ~55 chars para evitar 3 líneas con la fuente más grande
         var falla = rep.DescripcionFalla.Length > 55
             ? rep.DescripcionFalla[..52] + "..."
@@ -359,33 +364,83 @@ public class PdfService : IPdfService
                 page.Margin(2.5f, Unit.Millimetre);   // 2.5 mm → área útil 85×50 mm
                 page.DefaultTextStyle(x => Fuente(x).Bold());
 
-                page.Content().Column(col =>
+                // Si no cabe todo, se reduce en vez de saltar a otra página
+                page.Content().ScaleToFit().Row(row =>
                 {
-                    col.Item().Text(rep.NumeroOrden)
-                        .Bold().FontSize(24).FontColor(Colors.Black);
+                    row.RelativeItem().Column(col =>
+                    {
+                        col.Item().Text(rep.NumeroOrden)
+                            .Bold().FontSize(24).FontColor(Colors.Black);
 
-                    col.Item().PaddingTop(1).Text(rep.ClienteNombreCompleto ?? "")
-                        .Bold().FontSize(16).FontColor(Colors.Blue.Darken4);
+                        col.Item().PaddingTop(1).Text(rep.ClienteNombreCompleto ?? "")
+                            .Bold().FontSize(16).FontColor(Colors.Blue.Darken4);
 
-                    if (!string.IsNullOrEmpty(rep.ClienteTelefono))
-                        col.Item().PaddingTop(1).Text(rep.ClienteTelefono)
-                            .Bold().FontSize(20).FontColor(Colors.Black);
+                        if (!string.IsNullOrEmpty(rep.ClienteTelefono))
+                            col.Item().PaddingTop(1).Text(rep.ClienteTelefono)
+                                .Bold().FontSize(20).FontColor(Colors.Black);
 
-                    col.Item().PaddingTop(1)
-                        .Text(rep.FechaRecepcion.ToString("dd/MM/yyyy"))
-                        .Bold().FontSize(11).FontColor(Colors.Grey.Darken4);
-
-                    var precio = rep.PrecioFinal ?? rep.PrecioEstimado;
-                    if (precio.HasValue)
                         col.Item().PaddingTop(1)
-                            .Text($"{precio.Value:N2} €")
-                            .Bold().FontSize(16).FontColor(Colors.Green.Darken4);
+                            .Text(rep.FechaRecepcion.ToString("dd/MM/yyyy"))
+                            .Bold().FontSize(11).FontColor(Colors.Grey.Darken4);
 
-                    col.Item().PaddingTop(1).Text(falla)
-                        .Bold().FontSize(13).FontColor(Colors.Black);
+                        var precio = rep.PrecioFinal ?? rep.PrecioEstimado;
+                        if (precio.HasValue)
+                            col.Item().PaddingTop(1)
+                                .Text($"{precio.Value:N2} €")
+                                .Bold().FontSize(16).FontColor(Colors.Green.Darken4);
+
+                        col.Item().PaddingTop(1).Text(falla)
+                            .Bold().FontSize(13).FontColor(Colors.Black);
+                    });
+
+                    if (pin != null || patron != null)
+                    {
+                        row.ConstantItem(25, Unit.Millimetre).PaddingLeft(2, Unit.Millimetre)
+                            .BorderLeft(0.8f).BorderColor(Colors.Grey.Lighten1).PaddingLeft(2, Unit.Millimetre)
+                            .Column(c =>
+                        {
+                            c.Item().Text(T("Desbloqueo")).FontSize(8).FontColor(Colors.Grey.Darken2);
+                            if (pin != null)
+                            {
+                                c.Item().PaddingTop(1).Text(T("PIN / contraseña")).FontSize(7).FontColor(Colors.Grey.Darken2);
+                                c.Item().Text(pin).FontSize(pin.Length > 8 ? 10 : 15).FontColor(Colors.Black);
+                            }
+                            if (patron != null)
+                            {
+                                c.Item().PaddingTop(2).Text(T("Patrón")).FontSize(7).FontColor(Colors.Grey.Darken2);
+                                c.Item().PaddingTop(1).Width(19, Unit.Millimetre).Height(19, Unit.Millimetre).Svg(patron);
+                            }
+                        });
+                    }
                 });
             });
         }).GeneratePdf();
+    }
+
+    /// <summary>Dibujo del patrón Android ("14789": puntos 1-9 fila a fila) para la etiqueta, o null si no hay.</summary>
+    private static string? SvgPatron(string? patron)
+    {
+        var puntos = (patron ?? "").Where(ch => ch is >= '1' and <= '9').Select(ch => ch - '0').ToList();
+        if (puntos.Count == 0) return null;
+        static (int X, int Y) C(int p) => (20 + (p - 1) % 3 * 40, 20 + (p - 1) / 3 * 40);
+        var sb = new System.Text.StringBuilder("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\">");
+        sb.Append("<rect x=\"1\" y=\"1\" width=\"118\" height=\"118\" rx=\"10\" fill=\"#fff\" stroke=\"#999\" stroke-width=\"2\"/>");
+        for (var i = 1; i < puntos.Count; i++)
+        {
+            var (x1, y1) = C(puntos[i - 1]); var (x2, y2) = C(puntos[i]);
+            sb.Append($"<line x1=\"{x1}\" y1=\"{y1}\" x2=\"{x2}\" y2=\"{y2}\" stroke=\"#000\" stroke-width=\"6\" stroke-linecap=\"round\"/>");
+        }
+        for (var p = 1; p <= 9; p++)
+        {
+            var (x, y) = C(p);
+            var orden = puntos.IndexOf(p);
+            if (orden < 0) { sb.Append($"<circle cx=\"{x}\" cy=\"{y}\" r=\"5\" fill=\"#999\"/>"); continue; }
+            // Punto de inicio: anillo grueso para saber por dónde empezar
+            sb.Append($"<circle cx=\"{x}\" cy=\"{y}\" r=\"13\" fill=\"#000\"/>");
+            if (orden == 0) sb.Append($"<circle cx=\"{x}\" cy=\"{y}\" r=\"17\" fill=\"none\" stroke=\"#000\" stroke-width=\"3\"/>");
+            sb.Append($"<text x=\"{x}\" y=\"{y + 5}\" text-anchor=\"middle\" font-family=\"Arial\" font-size=\"15\" font-weight=\"bold\" fill=\"#fff\">{orden + 1}</text>");
+        }
+        return sb.Append("</svg>").ToString();
     }
 
     // ════════════════════════════════════════════════════════════════

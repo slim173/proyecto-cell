@@ -1514,3 +1514,4 @@
 1568|Bagnato
 1569|Non bagnato
 1570|Bagnato? Non si sa
+1571|Compare sull'etichetta del dispositivo per il tecnico; non nei documenti del cliente.

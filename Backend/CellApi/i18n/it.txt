@@ -154,3 +154,6 @@
 0153|bonifico
 0154|bizum
 0155|misto
+0156|Sblocco
+0157|PIN / password
+0158|Sequenza

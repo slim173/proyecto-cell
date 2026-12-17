@@ -1514,3 +1514,4 @@
 1568|Mouillé
 1569|Pas mouillé
 1570|Mouillé ? Inconnu
+1571|Figure sur l'étiquette de l'appareil pour le technicien ; pas sur les documents du client.

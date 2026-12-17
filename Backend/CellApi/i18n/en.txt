@@ -154,3 +154,6 @@
 0153|bank transfer
 0154|bizum
 0155|mixed
+0156|Unlock
+0157|PIN / password
+0158|Pattern

@@ -154,3 +154,6 @@
 0153|virement
 0154|bizum
 0155|mixte
+0156|Déverrouillage
+0157|PIN / mot de passe
+0158|Schéma
