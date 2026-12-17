@@ -1503,3 +1503,4 @@
 1560|Cases for your model in every colour
 1561|Tempered glass screen protectors
 1562|With warranty
+1563|SIM and fibre

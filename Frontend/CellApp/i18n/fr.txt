@@ -1506,3 +1506,4 @@
 1560|Coques pour votre modèle dans toutes les couleurs
 1561|Protections d'écran en verre trempé
 1562|Avec garantie
+1563|SIM et fibre

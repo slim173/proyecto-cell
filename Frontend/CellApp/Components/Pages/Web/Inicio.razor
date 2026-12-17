@@ -31,13 +31,10 @@
         <button class="pw-menu-btn" @onclick="() => _menu = !_menu" aria-label="@L["Menú"]"><i class="fas fa-bars"></i></button>
         <div class="pw-links @(_menu ? "abierto" : "")">
             <button @onclick='() => Ir("seguimiento")'>@L["Mi reparación"]</button>
-            <button @onclick='() => Ir("taller")'>@L["Taller"]</button>
-            <button @onclick='() => Ir("servicios")'>@L["Servicios"]</button>
-            <button @onclick='() => Ir("tienda")'>@L["Tienda"]</button>
-            @if (_inicio?.Trabajos.Count > 0) { <button @onclick='() => Ir("trabajos")'>@L["Trabajos"]</button> }
-            @if (_inicio?.Equipo.Count > 0) { <button @onclick='() => Ir("equipo")'>@L["Equipo"]</button> }
-            <button @onclick='() => Ir("cita")'>@L["Pedir cita"]</button>
+            <button @onclick='() => IrPestana("reparaciones")'>@L["Servicios"]</button>
+            <button @onclick='() => IrPestana("accesorios")'>@L["Tienda"]</button>
             <button @onclick='() => Ir("contacto")'>@L["Contacto"]</button>
+            <button class="pw-nav-cita" @onclick='() => Ir("cita")'><i class="fas fa-calendar-plus"></i>@L["Pedir cita"]</button>
             <SelectorIdioma Compacto="true" />
             @if (AuthState.IsAuthenticated)
             {
@@ -60,109 +57,73 @@
             <p class="pw-sub">@L["Reparamos móviles, tablets y portátiles con piezas de calidad y garantía. Además: accesorios, tarjetas SIM y contratación de fibra y móvil."]</p>
             <div class="pw-ctas">
                 <button class="pw-btn pw-btn-1" @onclick='() => Ir("cita")'><i class="fas fa-calendar-plus"></i>@L["Pedir cita"]</button>
-                <button class="pw-btn pw-btn-2" @onclick='() => Ir("seguimiento")'><i class="fas fa-search"></i>@L["¿Cómo va mi reparación?"]</button>
-            </div>
-        </div>
-
-        <div class="pw-mosaico pw-entra" style="animation-delay:.15s">
-            <button class="pw-tesela grande" @onclick='() => Ir(_inicio?.Trabajos.Count > 0 ? "trabajos" : "servicios")'>
-                @if (_empresa.Portada.Count > 0)
+                @if (WhatsApp is { } waHero)
                 {
-                    <span class="pw-pases">
-                        @foreach (var foto in _empresa.Portada)
-                        {
-                            <img src="@(_apiBase + foto)" alt="@L["Reparaciones"]" />
-                        }
-                    </span>
+                    <a class="pw-btn pw-btn-wa" href="@waHero" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i>@L["WhatsApp"]</a>
                 }
-                else
+                else if (!string.IsNullOrWhiteSpace(_empresa.Telefono))
                 {
-                    <img class="pw-foto-taller" src="img/web/taller/taller2-960.jpg" alt="@L["Reparaciones"]" />
+                    <a class="pw-btn pw-btn-2" href="tel:@_empresa.Telefono"><i class="fas fa-phone"></i>@L["Llamar"]</a>
                 }
-                <span><i class="fas fa-tools"></i>@L["Reparaciones"]</span>
-            </button>
-            @foreach (var e in Extras)
-            {
-                var extra = e;
-                <button class="pw-tesela" @onclick="() => Ir(extra.Id)">
-                    <img src="@extra.Imagen" alt="@L.T(extra.Titulo)" />
-                    <span><i class="@extra.Icono"></i>@L.T(extra.Titulo)</span>
-                </button>
-            }
-        </div>
-    </div>
-</section>
-
-<!-- ══════════ CARRUSEL: ASÍ TRABAJAMOS ══════════ -->
-<section class="pw-sec pw-sec-car" id="taller">
-    <div class="pw-wrap">
-        <div class="pw-sh">
-            <h2>@Titulo(L["Así trabajamos"])</h2>
-            <p>@L["Nuestro taller y nuestra tienda: herramientas profesionales, piezas de calidad y trato cercano."]</p>
-        </div>
-        <CarruselFotos Fotos="Diapositivas()" Alt="@_empresa.Nombre" Prioritario="true" />
-    </div>
-</section>
-
-<!-- ══════════ SEGUIMIENTO ══════════ -->
-<section class="pw-sec pw-sec-alt" id="seguimiento">
-    <div class="pw-wrap">
-        <div class="pw-sh">
-            <h2>@Titulo(L["¿Cómo va tu reparación?"])</h2>
-            <p>@L["Escribe el número de orden que aparece en tu resguardo."]</p>
-        </div>
-        <div class="pw-track">
-            <div class="pw-track-row">
-                <input class="pw-input pw-mono" placeholder="@L["Ej: REP/2024/001"]" @bind="_numero" @bind:event="oninput"
-                       @onkeydown="TeclaBuscar" autocomplete="off" spellcheck="false" aria-label="@L["número de orden"]" />
-                <button class="pw-btn pw-btn-1" @onclick="Buscar" disabled="@_buscando">
-                    @if (_buscando) { <span class="spinner-border spinner-border-sm"></span> } else { <i class="fas fa-search"></i> }
-                    @L["Consultar"]
-                </button>
             </div>
-            @if (_errorBuscar != null)
-            {
-                <div class="pw-aviso pw-aviso-error"><i class="fas fa-exclamation-circle mt-1"></i>@L.T(_errorBuscar)</div>
-            }
-            @if (_resultado is { } r)
-            {
-                <div class="pw-res pw-entra">
-                    <div class="pw-res-head">
-                        <div>
-                            <div class="pw-orden">@L.T(r.NumeroOrden)</div>
-                            <div class="small text-muted"><i class="fas fa-mobile-alt me-1"></i>@L.T(r.Dispositivo)</div>
-                        </div>
-                        <span class="pw-estado e-@r.Estado">@L.T(r.EstadoLabel)</span>
-                    </div>
-                    @if (r.Estado != "no_reparable")
-                    {
-                        <div class="pw-pasos">
-                            @for (var i = 0; i < Pasos.Length; i++)
-                            {
-                                <div class="pw-paso @(i < r.PasoActual ? "hecho" : i == r.PasoActual ? "ahora" : "")">
-                                    <div class="pw-paso-barra"></div>@L.T(Pasos[i])
-                                </div>
-                            }
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="pw-aviso pw-aviso-error"><i class="fas fa-times-circle mt-1"></i>
-                            <span><strong>@L["Equipo no reparable."]</strong> @L["Pásate por la tienda para más información."]</span></div>
-                    }
-                    <dl class="pw-datos">
-                        @if (r.FechaRecepcion is { } fr) { <div><dt>@L["Fecha de entrada"]</dt><dd>@L.T(fr.ToString("dd/MM/yyyy"))</dd></div> }
-                        @if (r.FechaEntrega is { } fe) { <div><dt>@L["Entrega estimada"]</dt><dd>@L.T(fe.ToString("dd/MM/yyyy"))</dd></div> }
-                        @if (r.FechaEntregaReal is { } fer) { <div><dt>@L["Entregado el"]</dt><dd>@L.T(fer.ToString("dd/MM/yyyy"))</dd></div> }
-                        @if (r.Presupuesto is { } p) { <div><dt>@L["Presupuesto"]</dt><dd>@L.T(p.ToString("N2", L.Cultura)) €</dd></div> }
-                        @if (r.Total is { } t) { <div><dt>@L["Total reparación"]</dt><dd class="text-success">@L.T(t.ToString("N2", L.Cultura)) €</dd></div> }
-                    </dl>
-                    @if (!string.IsNullOrWhiteSpace(r.Solucion))
-                    {
-                        <div class="small"><strong>@L["Solución aplicada"]:</strong> @L.T(r.Solucion)</div>
-                    }
+            <div class="pw-track pw-track-hero" id="seguimiento">
+                <label class="pw-track-tit" for="pw-num"><i class="fas fa-search"></i>@L["¿Cómo va tu reparación?"]</label>
+                <div class="pw-track-row">
+                    <input id="pw-num" class="pw-input pw-mono" placeholder="@L["Ej: REP/2024/001"]" @bind="_numero" @bind:event="oninput"
+                           @onkeydown="TeclaBuscar" autocomplete="off" spellcheck="false" aria-label="@L["número de orden"]" />
+                    <button class="pw-btn pw-btn-1" @onclick="Buscar" disabled="@_buscando">
+                        @if (_buscando) { <span class="spinner-border spinner-border-sm"></span> } else { <i class="fas fa-search"></i> }
+                        @L["Consultar"]
+                    </button>
                 </div>
-            }
+                @if (_errorBuscar != null)
+                {
+                    <div class="pw-aviso pw-aviso-error"><i class="fas fa-exclamation-circle mt-1"></i>@L.T(_errorBuscar)</div>
+                }
+                @if (_resultado is { } r)
+                {
+                    <div class="pw-res pw-entra">
+                        <div class="pw-res-head">
+                            <div>
+                                <div class="pw-orden">@L.T(r.NumeroOrden)</div>
+                                <div class="small text-muted"><i class="fas fa-mobile-alt me-1"></i>@L.T(r.Dispositivo)</div>
+                            </div>
+                            <span class="pw-estado e-@r.Estado">@L.T(r.EstadoLabel)</span>
+                        </div>
+                        @if (r.Estado != "no_reparable")
+                        {
+                            <div class="pw-pasos">
+                                @for (var i = 0; i < Pasos.Length; i++)
+                                {
+                                    <div class="pw-paso @(i < r.PasoActual ? "hecho" : i == r.PasoActual ? "ahora" : "")">
+                                        <div class="pw-paso-barra"></div>@L.T(Pasos[i])
+                                    </div>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="pw-aviso pw-aviso-error"><i class="fas fa-times-circle mt-1"></i>
+                                <span><strong>@L["Equipo no reparable."]</strong> @L["Pásate por la tienda para más información."]</span></div>
+                        }
+                        <dl class="pw-datos">
+                            @if (r.FechaRecepcion is { } fr) { <div><dt>@L["Fecha de entrada"]</dt><dd>@L.T(fr.ToString("dd/MM/yyyy"))</dd></div> }
+                            @if (r.FechaEntrega is { } fe) { <div><dt>@L["Entrega estimada"]</dt><dd>@L.T(fe.ToString("dd/MM/yyyy"))</dd></div> }
+                            @if (r.FechaEntregaReal is { } fer) { <div><dt>@L["Entregado el"]</dt><dd>@L.T(fer.ToString("dd/MM/yyyy"))</dd></div> }
+                            @if (r.Presupuesto is { } p) { <div><dt>@L["Presupuesto"]</dt><dd>@L.T(p.ToString("N2", L.Cultura)) €</dd></div> }
+                            @if (r.Total is { } t) { <div><dt>@L["Total reparación"]</dt><dd class="text-success">@L.T(t.ToString("N2", L.Cultura)) €</dd></div> }
+                        </dl>
+                        @if (!string.IsNullOrWhiteSpace(r.Solucion))
+                        {
+                            <div class="small"><strong>@L["Solución aplicada"]:</strong> @L.T(r.Solucion)</div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="pw-hero-fotos pw-entra" style="animation-delay:.15s">
+            <CarruselFotos Fotos="Diapositivas()" Alt="@_empresa.Nombre" Prioritario="true" />
         </div>
     </div>
 </section>
@@ -174,64 +135,78 @@
             <h2>@Titulo(L["Nuestros servicios"])</h2>
             <p>@L["Todo lo que necesita tu dispositivo, con piezas de calidad y garantía incluida"]</p>
         </div>
-        <div class="pw-car pw-car-svc" aria-roledescription="carousel">
-            <div class="pw-car-pista">
-                @for (var i = 0; i < ServiciosWeb.Length; i++)
-                {
-                    var svc = ServiciosWeb[i];
-                    <article class="pw-car-item pw-svc2 tono@(i % 6)" aria-label="@L.F("{0} de {1}", i + 1, ServiciosWeb.Length)">
-                        <i class="@svc.Icono pw-svc2-fondo" aria-hidden="true"></i>
-                        <div class="pw-svc2-top">
-                            <span class="pw-svc2-i"><i class="@svc.Icono"></i></span>
-                            <span class="pw-svc2-n">@((i + 1).ToString("00"))</span>
-                        </div>
-                        <h3>@L.T(svc.Titulo)</h3>
-                        <p>@L.T(svc.Texto)</p>
-                        <div class="pw-svc2-pie">
-                            <span class="pw-svc2-chip"><i class="fas fa-shield-alt"></i>@L["Con garantía"]</span>
-                            @if (_inicio?.Agenda.Activa != false)
-                            {
-                                <button class="pw-svc2-btn" @onclick="() => CitaPara(svc.Servicio)">@L["Pedir cita"] <i class="fas fa-arrow-right"></i></button>
-                            }
-                        </div>
-                    </article>
-                }
-            </div>
-            <button class="pw-car-flecha ant" data-car="-" aria-label="@L["Anterior"]"><i class="fas fa-chevron-left"></i></button>
-            <button class="pw-car-flecha sig" data-car="+" aria-label="@L["Siguiente"]"><i class="fas fa-chevron-right"></i></button>
-            <div class="pw-car-puntos">
-                @for (var i = 0; i < ServiciosWeb.Length; i++)
-                {
-                    <button class="@(i == 0 ? "activo" : "")" data-car="@i" aria-label="@L.F("{0} de {1}", i + 1, ServiciosWeb.Length)"></button>
-                }
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- ══════════ TIENDA: ACCESORIOS, SIM, FIBRA ══════════ -->
-<section class="pw-sec pw-sec-tienda" id="tienda">
-    <div class="pw-wrap">
-        <div class="pw-sh">
-            <h2>@Titulo(L["Mucho más que reparaciones"])</h2>
-            <p>@L["En la tienda también encuentras todo lo que necesitas para tu móvil y tu conexión."]</p>
-        </div>
-        <div class="pw-car-tienda"><CarruselFotos Fotos="FotosAccesorios" /></div>
-        <div class="pw-extras">
-            @foreach (var e in Extras)
+        <div class="pw-pestanas" role="tablist">
+            @foreach (var pe in Pestanas)
             {
-                var extra = e;
-                <article class="pw-extra" id="@extra.Id">
-                    <img src="@extra.Imagen" alt="" loading="lazy" />
-                    <div class="pw-extra-cuerpo">
-                        <h3><i class="@extra.Icono"></i>@L.T(extra.Titulo)</h3>
-                        <p>@L.T(extra.Texto)</p>
-                        <ul>
-                            @foreach (var punto in extra.Puntos) { <li><i class="fas fa-check"></i>@L.T(punto)</li> }
-                        </ul>
-                        <button class="pw-btn pw-btn-2" @onclick="() => PedirInfo(extra.Titulo)"><i class="fas fa-comment-dots"></i>@L["Pedir información"]</button>
+                var pest = pe;
+                <button role="tab" aria-selected="@(_pestana == pest.Id ? "true" : "false")" class="@(_pestana == pest.Id ? "activa" : "")"
+                        @onclick="() => _pestana = pest.Id"><i class="@pest.Icono"></i>@L.T(pest.Texto)</button>
+            }
+        </div>
+        <div class="pw-pestana pw-entra" @key="_pestana" role="tabpanel">
+            @if (_pestana == "accesorios")
+            {
+                var acc = Extras[0];
+                <div class="pw-pest-intro">
+                    <p>@L.T(acc.Texto)</p>
+                    <button class="pw-btn pw-btn-2" @onclick="() => PedirInfo(acc.Titulo)"><i class="fas fa-comment-dots"></i>@L["Pedir información"]</button>
+                </div>
+                <CarruselFotos Fotos="FotosAccesorios" />
+            }
+            else if (_pestana == "sim")
+            {
+                <div class="pw-extras">
+                    @foreach (var e in Extras.Skip(1))
+                    {
+                        var extra = e;
+                        <article class="pw-extra" id="@extra.Id">
+                            <img src="@extra.Imagen" alt="" loading="lazy" />
+                            <div class="pw-extra-cuerpo">
+                                <h3><i class="@extra.Icono"></i>@L.T(extra.Titulo)</h3>
+                                <p>@L.T(extra.Texto)</p>
+                                <ul>
+                                    @foreach (var punto in extra.Puntos) { <li><i class="fas fa-check"></i>@L.T(punto)</li> }
+                                </ul>
+                                <button class="pw-btn pw-btn-2" @onclick="() => PedirInfo(extra.Titulo)"><i class="fas fa-comment-dots"></i>@L["Pedir información"]</button>
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="pw-car pw-car-svc" aria-roledescription="carousel">
+                    <div class="pw-car-pista">
+                        @for (var i = 0; i < ServiciosWeb.Length; i++)
+                        {
+                            var svc = ServiciosWeb[i];
+                            <article class="pw-car-item pw-svc2 tono@(i % 6)" aria-label="@L.F("{0} de {1}", i + 1, ServiciosWeb.Length)">
+                                <i class="@svc.Icono pw-svc2-fondo" aria-hidden="true"></i>
+                                <div class="pw-svc2-top">
+                                    <span class="pw-svc2-i"><i class="@svc.Icono"></i></span>
+                                    <span class="pw-svc2-n">@((i + 1).ToString("00"))</span>
+                                </div>
+                                <h3>@L.T(svc.Titulo)</h3>
+                                <p>@L.T(svc.Texto)</p>
+                                <div class="pw-svc2-pie">
+                                    <span class="pw-svc2-chip"><i class="fas fa-shield-alt"></i>@L["Con garantía"]</span>
+                                    @if (_inicio?.Agenda.Activa != false)
+                                    {
+                                        <button class="pw-svc2-btn" @onclick="() => CitaPara(svc.Servicio)">@L["Pedir cita"] <i class="fas fa-arrow-right"></i></button>
+                                    }
+                                </div>
+                            </article>
+                        }
                     </div>
-                </article>
+                    <button class="pw-car-flecha ant" data-car="-" aria-label="@L["Anterior"]"><i class="fas fa-chevron-left"></i></button>
+                    <button class="pw-car-flecha sig" data-car="+" aria-label="@L["Siguiente"]"><i class="fas fa-chevron-right"></i></button>
+                    <div class="pw-car-puntos">
+                        @for (var i = 0; i < ServiciosWeb.Length; i++)
+                        {
+                            <button class="@(i == 0 ? "activo" : "")" data-car="@i" aria-label="@L.F("{0} de {1}", i + 1, ServiciosWeb.Length)"></button>
+                        }
+                    </div>
+                </div>
             }
         </div>
     </div>
@@ -775,6 +750,21 @@
                 if (string.IsNullOrEmpty(elegido)) L.Cambiar(_empresa.Idioma);
             }
         }
+    }
+
+    record PestanaWeb(string Id, string Icono, string Texto);
+    static readonly PestanaWeb[] Pestanas =
+    {
+        new("reparaciones", "fas fa-tools",     "Reparaciones"),
+        new("accesorios",   "fas fa-headphones", "Accesorios"),
+        new("sim",          "fas fa-sim-card",  "SIM y fibra"),
+    };
+    string _pestana = "reparaciones";
+
+    async Task IrPestana(string pestana)
+    {
+        _pestana = pestana;
+        await Ir("servicios");
     }
 
     async Task Ir(string seccion)

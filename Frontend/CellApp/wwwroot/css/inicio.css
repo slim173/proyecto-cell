@@ -46,10 +46,16 @@
 .pw-links button:hover { background: rgba(79,70,229,.08); color: var(--pw-1); }
 .pw-acceso {
     display: inline-flex; align-items: center; gap: .45rem; white-space: nowrap;
-    background: var(--pw-txt); color: #fff !important; border-radius: 10px;
-    padding: .5rem .9rem; font-weight: 700; font-size: .88rem; text-decoration: none;
+    background: none; color: var(--pw-txt2) !important; border: 1.5px solid var(--pw-borde); border-radius: 10px;
+    padding: .42rem .8rem; font-weight: 700; font-size: .85rem; text-decoration: none;
 }
-.pw-acceso:hover { background: #1e293b; }
+.pw-acceso:hover { border-color: var(--pw-txt2); color: var(--pw-txt) !important; }
+.pw-links button.pw-nav-cita {
+    display: inline-flex; align-items: center; gap: .45rem; color: #fff; font-weight: 800;
+    background: linear-gradient(135deg, var(--pw-1), var(--pw-2)); padding: .5rem 1rem; border-radius: 10px;
+    box-shadow: 0 6px 16px rgba(79,70,229,.3); margin-inline: .25rem;
+}
+.pw-links button.pw-nav-cita:hover { color: #fff; background: linear-gradient(135deg, var(--pw-1), var(--pw-2)); filter: brightness(1.08); }
 .pw-menu-btn { display: none; margin-inline-start: auto; background: none; border: 1px solid var(--pw-borde); border-radius: 9px; padding: .35rem .6rem; }
 
 /* ── Portada ── */
@@ -59,7 +65,7 @@
         radial-gradient(ellipse 70% 60% at 15% 0%, rgba(79,70,229,.16), transparent 60%),
         radial-gradient(ellipse 60% 50% at 90% 30%, rgba(147,51,234,.13), transparent 60%);
 }
-.pw-hero-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 2.5rem; align-items: center; }
+.pw-hero-grid { display: grid; grid-template-columns: 1fr 1.05fr; gap: 2.75rem; align-items: center; }
 .pw-tag {
     display: inline-flex; align-items: center; gap: .45rem; font-size: .78rem; font-weight: 700;
     text-transform: uppercase; letter-spacing: .06em; color: #3730a3;
@@ -81,34 +87,7 @@
 .pw-btn-wa { background: #25d366; color: #fff; }
 .pw-btn-wa:hover { color: #fff; filter: brightness(.95); }
 
-/* Mosaico de imágenes de la portada */
-.pw-mosaico { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr 1fr; gap: .8rem; height: 430px; }
-.pw-tesela {
-    position: relative; overflow: hidden; border: 0; padding: 0; cursor: pointer;
-    border-radius: 18px; background: #fff; box-shadow: 0 14px 36px rgba(15,23,42,.12);
-    transition: transform .2s, box-shadow .2s;
-}
-.pw-tesela.grande { grid-row: span 3; }
-.pw-tesela img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s; }
-/* Varias fotos de portada: van pasando con un fundido (lo mueve cellPases en App.razor) */
-.pw-tesela .pw-pases { position: absolute; inset: 0; display: block; padding: 0; background: none; border-radius: 0; backdrop-filter: none; }
-.pw-pases img { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease, transform .4s; }
-.pw-pases img.activa, .pw-pases:not(.iniciado) img:first-child { opacity: 1; }
-.pw-tesela:hover { transform: translateY(-3px); box-shadow: 0 20px 44px rgba(79,70,229,.22); }
-.pw-tesela:hover img { transform: scale(1.05); }
-.pw-tesela span {
-    position: absolute; inset-inline-start: .7rem; bottom: .7rem;
-    display: inline-flex; align-items: center; gap: .4rem;
-    background: rgba(255,255,255,.92); backdrop-filter: blur(6px); color: var(--pw-txt);
-    font-weight: 800; font-size: .82rem; padding: .35rem .75rem; border-radius: 99px;
-}
-.pw-tesela span i { color: var(--pw-1); }
-
-/* La foto del taller en la imagen grande: se encuadra a la derecha para no cortar el logo a medias */
-.pw-tesela img.pw-foto-taller { object-position: 72% 50%; }
-
-/* ── Carrusel "Así trabajamos" ── */
-.pw-sec-car { padding-top: 3rem; }
+/* ── Carruseles de fotos (portada y accesorios) ── */
 .pw-car { position: relative; border-radius: 22px; overflow: hidden; box-shadow: 0 24px 60px rgba(15,23,42,.16); background: #0f172a; }
 .pw-car-pista {
     display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth;
@@ -141,7 +120,6 @@
 
 /* ── Secciones ── */
 .pw-sec-tienda { background: linear-gradient(180deg, #f5f3ff, #eef2f8); border-block: 1px solid var(--pw-borde); }
-.pw-car-tienda { margin-bottom: 2rem; }
 .pw-extras { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; }
 .pw-extra {
     background: var(--pw-card); border: 1px solid var(--pw-borde); border-radius: 20px; overflow: hidden;
@@ -406,6 +384,34 @@
 .pw-entra { animation: pw-entra .6s cubic-bezier(.22,1,.36,1) both; }
 @keyframes pw-entra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
+
+/* ── Portada: buscador de reparación y fotos del taller ── */
+.pw-track.pw-track-hero { margin: 1.6rem 0 0; max-width: 34rem; padding: 1.1rem 1.2rem; border-radius: 18px; }
+.pw-track-tit { display: flex; align-items: center; gap: .5rem; font-weight: 800; font-size: .95rem; margin-bottom: .6rem; }
+.pw-track-tit i { color: var(--pw-1); }
+.pw-hero-fotos .pw-car-item { aspect-ratio: 4 / 3.2; }
+.pw-hero-fotos .pw-car-item figcaption { font-size: .88rem; bottom: 2.8rem; }
+
+/* ── Pestañas de servicios: Reparaciones / Accesorios / SIM y fibra ── */
+.pw-pestanas {
+    display: flex; width: fit-content; max-width: 100%; margin: 0 auto 1.75rem; gap: .3rem; padding: .35rem;
+    background: #fff; border: 1px solid var(--pw-borde); border-radius: 99px; box-shadow: 0 8px 22px rgba(15,23,42,.06);
+    overflow-x: auto; scrollbar-width: none;
+}
+.pw-pestanas::-webkit-scrollbar { display: none; }
+.pw-pestanas button {
+    display: inline-flex; align-items: center; gap: .5rem; white-space: nowrap; border: 0; cursor: pointer;
+    background: none; color: var(--pw-txt2); font-weight: 800; font-size: .95rem; padding: .65rem 1.3rem; border-radius: 99px;
+    transition: background .2s, color .2s;
+}
+.pw-pestanas button:hover { color: var(--pw-1); }
+.pw-pestanas button.activa { background: linear-gradient(135deg, var(--pw-1), var(--pw-2)); color: #fff; box-shadow: 0 6px 16px rgba(79,70,229,.3); }
+.pw-pest-intro { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .75rem 1.25rem; margin-bottom: 1.25rem; text-align: center; }
+.pw-pest-intro p { margin: 0; color: var(--pw-txt2); font-weight: 600; }
+.pw-pestana .pw-extras { max-width: 860px; margin: 0 auto; }
+.pw-pestana .pw-extra img { aspect-ratio: 16 / 7; }
+.pw-pestana > .pw-car { max-width: 900px; margin: 0 auto; }
+
 /* ── Móvil ── */
 @media (max-width: 900px) {
     .pw-hero-grid, .pw-contacto { grid-template-columns: 1fr; }
@@ -420,19 +426,19 @@
 }
 @media (max-width: 600px) {
     .pw-hero { padding: 2.5rem 0 2rem; }
+    .pw-pestanas button { font-size: .85rem; padding: .55rem .9rem; }
+    .pw-hero-fotos .pw-car-item { aspect-ratio: 16 / 10; }
     .pw-sec { padding: 3rem 0; }
     .pw-form, .pw-datos { grid-template-columns: 1fr; }
     .pw-track-row { flex-direction: column; }
     .pw-pc span { display: none; }
     .pw-cita-cuerpo { padding: 1.25rem; }
-    .pw-mosaico { height: 300px; gap: .55rem; }
     .pw-car { border-radius: 16px; }
     .pw-car-item figcaption { font-size: .8rem; inset-inline-start: .7rem; bottom: 2.4rem; padding: .35rem .7rem; }
     .pw-car-flecha { width: 36px; height: 36px; }
     .pw-car-flecha.ant { inset-inline-start: .5rem; }
     .pw-car-flecha.sig { inset-inline-end: .5rem; }
     .pw-car-puntos { bottom: .7rem; }
-    .pw-tesela span { font-size: .72rem; padding: .25rem .6rem; }
 }
 @media (prefers-reduced-motion: reduce) {
     .pw *, .pw *::before { animation: none !important; transition: none !important; }
