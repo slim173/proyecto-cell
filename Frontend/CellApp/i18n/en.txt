@@ -1495,3 +1495,4 @@
 1552|Safe battery replacement
 1553|Friendly service in the shop
 1554|Your phones, ready to work again
+1555|E.g.: {0}

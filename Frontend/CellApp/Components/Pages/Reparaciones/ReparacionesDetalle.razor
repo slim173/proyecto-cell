@@ -80,14 +80,7 @@
                         <option value="Otro">@L["Otro"]</option>
                     </select>
                 </div>
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold">@L["Marca"]</label>
-                    <input class="form-control" @bind="_editDto.Marca" placeholder="@L["Samsung, Apple..."]" />
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold">@L["Modelo"]</label>
-                    <input class="form-control" @bind="_editDto.Modelo" placeholder="@L["Galaxy S24..."]" />
-                </div>
+                <MarcaModelo Tipo="@_editDto.Dispositivo" @bind-Marca="_editDto.Marca" @bind-Modelo="_editDto.Modelo" />
                 <div class="col-md-6">
                     <label class="form-label fw-semibold">@L["IMEI / Número de serie"]</label>
                     <input class="form-control" @bind="_editDto.Imei" placeholder="@L["IMEI o S/N"]" />

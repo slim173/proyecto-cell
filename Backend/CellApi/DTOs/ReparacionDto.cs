@@ -200,3 +200,11 @@ public class AddReparacionDetalleDto
     [Range(0, double.MaxValue)]
     public decimal PrecioUnitario { get; set; }
 }
+
+/// <summary>Marca y modelo ya usados en reparaciones de la tienda, para sugerirlos al escribir.</summary>
+public class MarcaModeloUsadoDto
+{
+    public string  Marca  { get; set; } = "";
+    public string? Modelo { get; set; }
+    public int     Veces  { get; set; }
+}

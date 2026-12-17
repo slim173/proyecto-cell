@@ -1498,3 +1498,4 @@
 1552|Sostituzione della batteria in totale sicurezza
 1553|Un servizio cordiale in negozio
 1554|I tuoi cellulari, pronti a funzionare di nuovo
+1555|Es.: {0}

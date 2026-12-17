@@ -1,3 +1,4 @@
+using CellApi.DTOs;
 using CellApi.Data;
 using CellApi.Models;
 using Dapper;
@@ -215,6 +216,22 @@ public class ReparacionRepository : IReparacionRepository
         return await conn.ExecuteScalarAsync<int>(
             "SELECT COUNT(*) FROM reparacion_imagenes WHERE reparacion_id = @Id",
             new { Id = reparacionId });
+    }
+
+    public async Task<List<MarcaModeloUsadoDto>> GetMarcasModelosAsync(int max)
+    {
+        using var conn = _db.CreateConnection();
+        // Se agrupa sin distinguir mayúsculas y se devuelve la forma más usada de cada nombre
+        var filas = await conn.QueryAsync<MarcaModeloUsadoDto>(@"
+            SELECT MODE() WITHIN GROUP (ORDER BY TRIM(marca))              AS Marca,
+                   MODE() WITHIN GROUP (ORDER BY NULLIF(TRIM(modelo), '')) AS Modelo,
+                   COUNT(*)::int                                            AS Veces
+            FROM reparaciones
+            WHERE TRIM(COALESCE(marca, '')) <> ''
+            GROUP BY LOWER(TRIM(marca)), LOWER(NULLIF(TRIM(modelo), ''))
+            ORDER BY Veces DESC, Marca, Modelo
+            LIMIT @Max", new { Max = max });
+        return filas.ToList();
     }
 
     public async Task<bool> SetImagenWebAsync(int reparacionId, int imagenId, bool publica, string? etiqueta)

@@ -1553,3 +1553,4 @@
 1552|Cambio de baterías con total seguridad
 1553|Atención cercana en la tienda
 1554|Tus móviles, listos para volver a funcionar
+1555|Ej: {0}

@@ -1038,3 +1038,10 @@ public class AvisosWebDto
     public int Citas    { get; set; }
     public int Total    => Mensajes + Citas;
 }
+
+public class MarcaModeloUsadoDto
+{
+    public string  Marca  { get; set; } = "";
+    public string? Modelo { get; set; }
+    public int     Veces  { get; set; }
+}

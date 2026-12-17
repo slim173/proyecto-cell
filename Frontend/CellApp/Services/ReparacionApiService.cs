@@ -18,6 +18,17 @@ public class ReparacionApiService
         catch { return new(); }
     }
 
+    /// <summary>Marcas y modelos que ya se han reparado en la tienda (los más frecuentes primero).</summary>
+    public async Task<List<MarcaModeloUsadoDto>> GetMarcasModelosAsync()
+    {
+        try
+        {
+            var r = await _http.GetFromJsonAsync<ApiResponse<List<MarcaModeloUsadoDto>>>("api/reparaciones/marcas-modelos");
+            return r?.Data ?? new();
+        }
+        catch { return new(); }
+    }
+
     public async Task<ReparacionDto?> GetByIdAsync(int id)
     {
         try

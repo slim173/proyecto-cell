@@ -1498,3 +1498,4 @@
 1552|Remplacement de batterie en toute sécurité
 1553|Un accueil chaleureux en boutique
 1554|Vos téléphones, prêts à fonctionner à nouveau
+1555|Ex. : {0}

@@ -1,3 +1,4 @@
+using CellApi.DTOs;
 using CellApi.Models;
 
 namespace CellApi.Repositories;
@@ -17,6 +18,7 @@ public interface IReparacionRepository
     Task<IEnumerable<ReparacionImagen>> GetImagenesAsync(int reparacionId);
     Task<int> AddImagenAsync(ReparacionImagen imagen);
     Task<int> CountImagenesAsync(int reparacionId);
+    Task<List<MarcaModeloUsadoDto>> GetMarcasModelosAsync(int max);
     Task<bool> SetImagenWebAsync(int reparacionId, int imagenId, bool publica, string? etiqueta);
     Task DeleteImagenAsync(int imagenId);
     Task<Reparacion?> GetByNumeroOrdenAsync(string numeroOrden);

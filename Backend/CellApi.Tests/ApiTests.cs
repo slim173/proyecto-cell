@@ -330,6 +330,21 @@ public class ApiTests(ApiFixture f) : IClassFixture<ApiFixture>
     }
 
     [Fact]
+    public async Task Las_marcas_y_modelos_usados_se_sugieren_agrupados()
+    {
+        var cliente = await f.CrearClienteAsync(f.Raiz, "Marcas");
+        foreach (var (marca, modelo) in new[] { ("Fairphone", "Fairphone 5"), ("fairphone ", "fairphone 5"), ("Fairphone", "Fairphone 4") })
+            await f.Raiz.PostAsJsonAsync("api/reparaciones",
+                new { ClienteId = cliente, Dispositivo = "Smartphone", Marca = marca, Modelo = modelo, DescripcionFalla = "Pantalla" }).DatosAsync();
+
+        var lista = (await f.Raiz.DatosAsync("api/reparaciones/marcas-modelos")).EnumerateArray()
+            .Where(x => x.GetProperty("marca").GetString()!.Trim().Equals("Fairphone", StringComparison.OrdinalIgnoreCase)).ToList();
+        Assert.Equal(2, lista.Count);                                   // mayúsculas y espacios no duplican
+        Assert.Equal(2, lista.Single(x => x.GetProperty("modelo").GetString()!.EndsWith("5")).GetProperty("veces").GetInt32());
+        Assert.Equal(HttpStatusCode.Unauthorized, (await f.Anonimo.GetAsync("api/reparaciones/marcas-modelos")).StatusCode);
+    }
+
+    [Fact]
     public async Task Desde_la_web_se_pide_cita_en_un_hueco_libre_y_se_avisa_a_la_tienda()
     {
         // Todos los días abiertos de 10 a 12, citas de 30 minutos

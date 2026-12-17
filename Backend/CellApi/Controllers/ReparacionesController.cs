@@ -303,6 +303,11 @@ public class ReparacionesController : ControllerBase
             guardadas, $"{guardadas.Count} imagen(es) guardada(s) correctamente."));
     }
 
+    /// <summary>Marcas y modelos que ya se han reparado en la tienda (los más frecuentes primero).</summary>
+    [HttpGet("marcas-modelos")]
+    public async Task<ActionResult<ApiResponse<List<MarcaModeloUsadoDto>>>> GetMarcasModelos()
+        => Ok(ApiResponse<List<MarcaModeloUsadoDto>>.Ok(await _repo.GetMarcasModelosAsync(1000)));
+
     [HttpGet("{id:int}/imagenes")]
     public async Task<ActionResult<ApiResponse<IEnumerable<ReparacionImagenDto>>>> GetImagenes(int id)
     {

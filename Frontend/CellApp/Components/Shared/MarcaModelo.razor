@@ -1,0 +1,83 @@
+@* Marca y modelo del aparato con sugerencias: marcas del mercado según el tipo, sus modelos
+   recientes y los que ya se han reparado en la tienda. Se puede escribir cualquier otro. *@
+@inject ReparacionApiService RepSvc
+
+<div class="@ColClass">
+    <label class="form-label fw-semibold" for="@($"{_id}-marca")">@L["Marca"]</label>
+    <input id="@($"{_id}-marca")" class="form-control" list="@($"{_id}-marcas")" autocomplete="off"
+           placeholder="@L["Samsung, Apple, Xiaomi..."]" value="@Marca" @onchange="CambiarMarca" />
+    <datalist id="@($"{_id}-marcas")">
+        @foreach (var m in MarcasSugeridas) { <option value="@m"></option> }
+    </datalist>
+    @if (string.IsNullOrWhiteSpace(Marca))
+    {
+        <div class="d-flex flex-wrap gap-1 mt-1">
+            @foreach (var m in MarcasSugeridas.Take(6))
+            {
+                var marca = m;
+                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:.78rem"
+                        @onclick="() => ElegirMarca(marca)">@marca</button>
+            }
+        </div>
+    }
+</div>
+<div class="@ColClass">
+    <label class="form-label fw-semibold" for="@($"{_id}-modelo")">@L["Modelo"]</label>
+    <input id="@($"{_id}-modelo")" class="form-control" list="@($"{_id}-modelos")" autocomplete="off"
+           placeholder="@(ModelosSugeridos.FirstOrDefault() is { } ej ? L.F("Ej: {0}", ej) : L["Galaxy S24, iPhone 15..."])"
+           value="@Modelo" @onchange="CambiarModelo" />
+    <datalist id="@($"{_id}-modelos")">
+        @foreach (var m in ModelosSugeridos) { <option value="@m"></option> }
+    </datalist>
+</div>
+
+@code {
+    [Parameter] public string? Tipo { get; set; }
+    [Parameter] public string? Marca { get; set; }
+    [Parameter] public EventCallback<string?> MarcaChanged { get; set; }
+    [Parameter] public string? Modelo { get; set; }
+    [Parameter] public EventCallback<string?> ModeloChanged { get; set; }
+    [Parameter] public string ColClass { get; set; } = "col-md-4";
+
+    readonly string _id = "mm" + Guid.NewGuid().ToString("N")[..8];
+    List<MarcaModeloUsadoDto> _usados = new();
+
+    protected override async Task OnInitializedAsync() => _usados = await RepSvc.GetMarcasModelosAsync();
+
+    // Primero las marcas que más repara la tienda, luego las del mercado para ese tipo de aparato
+    IEnumerable<string> MarcasSugeridas =>
+        _usados.GroupBy(u => CatalogoMoviles.Normalizar(u.Marca), StringComparer.OrdinalIgnoreCase)
+               .OrderByDescending(g => g.Sum(u => u.Veces))
+               .Select(g => g.Key)
+               .Where(m => CatalogoMoviles.Marcas(Tipo).Contains(m, StringComparer.OrdinalIgnoreCase)
+                           || !CatalogoMoviles.Marcas(null).Contains(m, StringComparer.OrdinalIgnoreCase))
+               .Concat(CatalogoMoviles.Marcas(Tipo))
+               .Distinct(StringComparer.OrdinalIgnoreCase);
+
+    // Modelos ya reparados de esa marca y, después, los del catálogo
+    IEnumerable<string> ModelosSugeridos =>
+        string.IsNullOrWhiteSpace(Marca)
+            ? Enumerable.Empty<string>()
+            : _usados.Where(u => u.Modelo != null && CatalogoMoviles.Normalizar(u.Marca).Equals(CatalogoMoviles.Normalizar(Marca), StringComparison.OrdinalIgnoreCase))
+                     .Select(u => u.Modelo!)
+                     .Concat(CatalogoMoviles.Modelos(CatalogoMoviles.Normalizar(Marca)))
+                     .Distinct(StringComparer.OrdinalIgnoreCase);
+
+    Task ElegirMarca(string marca) => MarcaChanged.InvokeAsync(marca);
+
+    Task CambiarMarca(ChangeEventArgs e)
+    {
+        var texto = e.Value?.ToString() ?? "";
+        return MarcaChanged.InvokeAsync(string.IsNullOrWhiteSpace(texto) ? null : CatalogoMoviles.Normalizar(texto));
+    }
+
+    async Task CambiarModelo(ChangeEventArgs e)
+    {
+        var texto = (e.Value?.ToString() ?? "").Trim();
+        var sinMarca = string.IsNullOrWhiteSpace(Marca);
+        await ModeloChanged.InvokeAsync(texto == "" ? null : texto);
+        // Si aún no hay marca, se deduce del modelo (iPhone 15 → Apple)
+        if (sinMarca && CatalogoMoviles.MarcaPorModelo(texto) is { } marca)
+            await MarcaChanged.InvokeAsync(marca);
+    }
+}
