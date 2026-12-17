@@ -174,20 +174,37 @@
             <h2>@Titulo(L["Nuestros servicios"])</h2>
             <p>@L["Todo lo que necesita tu dispositivo, con piezas de calidad y garantía incluida"]</p>
         </div>
-        <div class="pw-svcs">
-            @foreach (var s in ServiciosWeb)
-            {
-                var svc = s;
-                <div class="pw-svc">
-                    <div class="pw-svc-i"><i class="@svc.Icono"></i></div>
-                    <h3>@L.T(svc.Titulo)</h3>
-                    <p>@L.T(svc.Texto)</p>
-                    @if (_inicio?.Agenda.Activa != false)
-                    {
-                        <button class="pw-link" @onclick="() => CitaPara(svc.Servicio)">@L["Pedir cita"] <i class="fas fa-arrow-right ms-1"></i></button>
-                    }
-                </div>
-            }
+        <div class="pw-car pw-car-svc" aria-roledescription="carousel">
+            <div class="pw-car-pista">
+                @for (var i = 0; i < ServiciosWeb.Length; i++)
+                {
+                    var svc = ServiciosWeb[i];
+                    <article class="pw-car-item pw-svc2 tono@(i % 6)" aria-label="@L.F("{0} de {1}", i + 1, ServiciosWeb.Length)">
+                        <i class="@svc.Icono pw-svc2-fondo" aria-hidden="true"></i>
+                        <div class="pw-svc2-top">
+                            <span class="pw-svc2-i"><i class="@svc.Icono"></i></span>
+                            <span class="pw-svc2-n">@((i + 1).ToString("00"))</span>
+                        </div>
+                        <h3>@L.T(svc.Titulo)</h3>
+                        <p>@L.T(svc.Texto)</p>
+                        <div class="pw-svc2-pie">
+                            <span class="pw-svc2-chip"><i class="fas fa-shield-alt"></i>@L["Con garantía"]</span>
+                            @if (_inicio?.Agenda.Activa != false)
+                            {
+                                <button class="pw-svc2-btn" @onclick="() => CitaPara(svc.Servicio)">@L["Pedir cita"] <i class="fas fa-arrow-right"></i></button>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+            <button class="pw-car-flecha ant" data-car="-" aria-label="@L["Anterior"]"><i class="fas fa-chevron-left"></i></button>
+            <button class="pw-car-flecha sig" data-car="+" aria-label="@L["Siguiente"]"><i class="fas fa-chevron-right"></i></button>
+            <div class="pw-car-puntos">
+                @for (var i = 0; i < ServiciosWeb.Length; i++)
+                {
+                    <button class="@(i == 0 ? "activo" : "")" data-car="@i" aria-label="@L.F("{0} de {1}", i + 1, ServiciosWeb.Length)"></button>
+                }
+            </div>
         </div>
     </div>
 </section>
