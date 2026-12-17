@@ -1563,3 +1563,9 @@
 1562|Con garantía
 1563|SIM y fibra
 1564|Todos los estados ({0})
+1565|No enciende
+1566|Pulsa cada ficha para cambiarla:
+1567|Sin comprobar
+1568|Viene mojado
+1569|No viene mojado
+1570|¿Mojado? No se sabe

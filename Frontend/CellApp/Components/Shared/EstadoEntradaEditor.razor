@@ -1,67 +1,88 @@
-@* Checklist de entrada, daños previos y accesorios entregados de una reparación.
+@* Estado del equipo a la entrada: comprobaciones, daños previos y accesorios entregados.
+   Cada comprobación es una ficha que cambia al pulsarla: sin marcar → funciona → no funciona → no comprobable.
    Edita el objeto que recibe (sin copiarlo): pasa una copia si hay que poder cancelar. *@
 
-<div class="row g-3">
-    <!-- Comprobaciones -->
-    <div class="col-lg-7">
-        <label class="form-label fw-semibold mb-1">@L["Comprobaciones a la entrada"]</label>
-        <div class="d-flex gap-1 mb-2">
-            <button type="button" class="btn btn-outline-success btn-sm" @onclick='() => MarcarTodas("ok")'>@L["Todo funciona"]</button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" @onclick='() => MarcarTodas("nc")'>@L["No se puede comprobar (no enciende)"]</button>
-            <button type="button" class="btn btn-link btn-sm text-muted" @onclick="LimpiarChecklist">@L["Limpiar"]</button>
-        </div>
-        <table class="table table-sm align-middle mb-0 small">
-            <tbody>
-                @foreach (var (clave, texto, icono) in EstadoEntrada.Pruebas)
-                {
-                    <tr>
-                        <td><i class="fas @icono fa-fw text-muted me-1"></i>@L.T(texto)</td>
-                        <td class="text-end">
-                            <div class="btn-group btn-group-sm">
-                                @L.T(Opcion(clave, "ok", "Funciona", "success"))
-                                @L.T(Opcion(clave, "ko", "No funciona", "danger"))
-                                @L.T(Opcion(clave, "nc", "No comprobable", "secondary"))
-                            </div>
-                        </td>
-                    </tr>
-                }
-                <tr>
-                    <td><i class="fas fa-tint fa-fw text-muted me-1"></i>@L["¿Viene mojado?"]</td>
-                    <td class="text-end">
-                        <div class="btn-group btn-group-sm">
-                            @L.T(Opcion(EstadoEntrada.ClaveMojado, "si", "Sí", "danger"))
-                            @L.T(Opcion(EstadoEntrada.ClaveMojado, "no", "No", "success"))
-                            @L.T(Opcion(EstadoEntrada.ClaveMojado, "nc", "No se sabe", "secondary"))
-                        </div>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
+<style>
+    .eqe-fichas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .4rem; }
+    .eqe-ficha {
+        display: flex; align-items: center; gap: .45rem; width: 100%; text-align: start;
+        padding: .4rem .6rem; border-radius: 10px; font-size: .84rem; font-weight: 600; line-height: 1.2;
+        border: 1.5px dashed var(--bs-border-color, #cbd5e1); background: transparent; color: var(--bs-secondary-color, #64748b);
+        transition: background .15s, border-color .15s, color .15s;
+    }
+    .eqe-ficha:hover { border-style: solid; }
+    .eqe-ficha .eqe-ico { width: 1.1rem; text-align: center; opacity: .75; }
+    .eqe-ficha .eqe-marca { margin-inline-start: auto; font-size: .8rem; }
+    .eqe-ficha.ok { border: 1.5px solid #16a34a; background: rgba(22,163,74,.1); color: #15803d; }
+    .eqe-ficha.ko { border: 1.5px solid #dc2626; background: rgba(220,38,38,.1); color: #b91c1c; }
+    .eqe-ficha.nc { border: 1.5px solid #94a3b8; background: rgba(148,163,184,.15); color: #475569; }
+    .eqe-ficha.ok .eqe-ico, .eqe-ficha.ko .eqe-ico, .eqe-ficha.nc .eqe-ico { opacity: 1; }
+    .eqe-leyenda { font-size: .75rem; color: var(--bs-secondary-color, #64748b); }
+    .eqe-leyenda span { white-space: nowrap; margin-inline-end: .6rem; }
+    .eqe-chip { border-radius: 99px; font-size: .8rem; padding: .2rem .7rem; }
+</style>
 
-    <!-- Daños y accesorios -->
-    <div class="col-lg-5">
-        <label class="form-label fw-semibold mb-1">@L["Daños que ya trae"]</label>
-        <div class="d-flex flex-wrap gap-2 mb-2">
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+    <span class="fw-semibold small">@L["Comprobaciones a la entrada"]</span>
+    <span class="text-muted small">@L.F("{0} de {1}", Marcadas, EstadoEntrada.Pruebas.Length)</span>
+    <div class="ms-auto d-flex gap-1">
+        <button type="button" class="btn btn-outline-success btn-sm py-0" @onclick='() => MarcarTodas("ok")'><i class="fas fa-check me-1"></i>@L["Todo funciona"]</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm py-0" @onclick='() => MarcarTodas("nc")'><i class="fas fa-power-off me-1"></i>@L["No enciende"]</button>
+        @if (Valor.Checklist.Count > 0)
+        {
+            <button type="button" class="btn btn-link btn-sm text-muted py-0" @onclick="LimpiarChecklist">@L["Limpiar"]</button>
+        }
+    </div>
+</div>
+
+<div class="eqe-fichas">
+    @foreach (var (clave, texto, icono) in EstadoEntrada.Pruebas)
+    {
+        var c = clave;
+        var v = Estado(c);
+        <button type="button" class="eqe-ficha @v" @onclick="() => Siguiente(c, OrdenPrueba)" title="@L.T(TextoEstado(v))">
+            <i class="fas @icono eqe-ico"></i>@L.T(texto)<i class="eqe-marca @IconoEstado(v)"></i>
+        </button>
+    }
+    @{ var m = Estado(EstadoEntrada.ClaveMojado); }
+    <button type="button" class="eqe-ficha @ClaseMojado(m)" @onclick="() => Siguiente(EstadoEntrada.ClaveMojado, OrdenMojado)"
+            title="@L.T(m switch { "si" => "Sí", "no" => "No", "nc" => "No se sabe", _ => "¿Viene mojado?" })">
+        <i class="fas fa-tint eqe-ico"></i>@L.T(m switch { "si" => "Viene mojado", "no" => "No viene mojado", "nc" => "¿Mojado? No se sabe", _ => "¿Viene mojado?" })
+        <i class="eqe-marca @IconoEstado(ClaseMojado(m))"></i>
+    </button>
+</div>
+<div class="eqe-leyenda mt-1 mb-3">
+    @L["Pulsa cada ficha para cambiarla:"]
+    <span><i class="fas fa-check text-success"></i> @L["Funciona"]</span>
+    <span><i class="fas fa-times text-danger"></i> @L["No funciona"]</span>
+    <span><i class="fas fa-question text-secondary"></i> @L["No comprobable"]</span>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="fw-semibold small mb-1">@L["Daños que ya trae"]</div>
+        <div class="d-flex flex-wrap gap-1 mb-2">
             @foreach (var (clave, texto) in EstadoEntrada.TiposDano)
             {
-                <button type="button" class="btn btn-sm @(Valor.Danos.Contains(clave) ? "btn-warning" : "btn-outline-secondary")"
-                        @onclick="() => Alternar(Valor.Danos, clave)">
-                    @if (Valor.Danos.Contains(clave)) { <i class="fas fa-check me-1"></i> }@L.T(texto)
+                var c = clave;
+                var activo = Valor.Danos.Contains(c);
+                <button type="button" class="btn eqe-chip @(activo ? "btn-warning" : "btn-outline-secondary")" @onclick="() => Alternar(Valor.Danos, c)">
+                    @if (activo) { <i class="fas fa-check me-1"></i> }@L.T(texto)
                 </button>
             }
         </div>
-        <textarea class="form-control form-control-sm mb-1" rows="2" maxlength="500"
-                  placeholder="@L["Detalle de los daños (dónde, cuánto…)"]" @bind="Valor.DanosNota"></textarea>
-        <small class="text-muted d-block mb-3"><i class="fas fa-camera me-1"></i>@L["Añade fotos de los daños desde la ficha de la orden."]</small>
-
-        <label class="form-label fw-semibold mb-1">@L["Accesorios entregados"]</label>
-        <div class="d-flex flex-wrap gap-2 mb-2">
+        <input class="form-control form-control-sm" maxlength="500"
+               placeholder="@L["Detalle de los daños (dónde, cuánto…)"]" @bind="Valor.DanosNota" />
+    </div>
+    <div class="col-md-6">
+        <div class="fw-semibold small mb-1">@L["Accesorios entregados"]</div>
+        <div class="d-flex flex-wrap gap-1 mb-2">
             @foreach (var (clave, texto) in EstadoEntrada.TiposAccesorio)
             {
-                <button type="button" class="btn btn-sm @(Valor.Accesorios.Contains(clave) ? "btn-primary" : "btn-outline-secondary")"
-                        @onclick="() => Alternar(Valor.Accesorios, clave)">
-                    @if (Valor.Accesorios.Contains(clave)) { <i class="fas fa-check me-1"></i> }@L.T(texto)
+                var c = clave;
+                var activo = Valor.Accesorios.Contains(c);
+                <button type="button" class="btn eqe-chip @(activo ? "btn-primary" : "btn-outline-secondary")" @onclick="() => Alternar(Valor.Accesorios, c)">
+                    @if (activo) { <i class="fas fa-check me-1"></i> }@L.T(texto)
                 </button>
             }
         </div>
@@ -73,20 +94,32 @@
 @code {
     [Parameter, EditorRequired] public EstadoEntrada Valor { get; set; } = new();
 
-    RenderFragment Opcion(string clave, string valor, string texto, string color) => __builder =>
+    static readonly string[] OrdenPrueba = ["ok", "ko", "nc"];
+    static readonly string[] OrdenMojado = ["no", "si", "nc"];
+
+    int Marcadas => EstadoEntrada.Pruebas.Count(p => Valor.Checklist.ContainsKey(p.Clave));
+
+    string Estado(string clave) => Valor.Checklist.TryGetValue(clave, out var v) ? v : "";
+
+    // Mojado: sí es malo (rojo) y no es bueno (verde)
+    static string ClaseMojado(string v) => v switch { "si" => "ko", "no" => "ok", "nc" => "nc", _ => "" };
+
+    static string IconoEstado(string v) => v switch
     {
-        var activo = Valor.Checklist.TryGetValue(clave, out var v) && v == valor;
-        <button type="button" class="btn @(activo ? $"btn-{color}" : $"btn-outline-{color}")"
-                style="min-width:70px" @onclick="() => Marcar(clave, valor)">@texto</button>
+        "ok" => "fas fa-check", "ko" => "fas fa-times", "nc" => "fas fa-question", _ => ""
     };
 
-    void Marcar(string clave, string valor)
+    static string TextoEstado(string v) => v switch
     {
-        // Pulsar otra vez la opción marcada la desmarca
-        if (Valor.Checklist.TryGetValue(clave, out var actual) && actual == valor)
-            Valor.Checklist.Remove(clave);
-        else
-            Valor.Checklist[clave] = valor;
+        "ok" => "Funciona", "ko" => "No funciona", "nc" => "No comprobable", _ => "Sin comprobar"
+    };
+
+    // Sin marcar → primera opción → segunda → tercera → sin marcar
+    void Siguiente(string clave, string[] orden)
+    {
+        var i = Array.IndexOf(orden, Estado(clave));
+        if (i == orden.Length - 1) Valor.Checklist.Remove(clave);
+        else Valor.Checklist[clave] = orden[i + 1];
     }
 
     void MarcarTodas(string valor)

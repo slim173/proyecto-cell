@@ -1508,3 +1508,9 @@
 1562|Avec garantie
 1563|SIM et fibre
 1564|Tous les statuts ({0})
+1565|Ne s'allume pas
+1566|Touchez chaque case pour la changer :
+1567|Non vérifié
+1568|Mouillé
+1569|Pas mouillé
+1570|Mouillé ? Inconnu

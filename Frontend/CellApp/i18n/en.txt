@@ -1505,3 +1505,9 @@
 1562|With warranty
 1563|SIM and fibre
 1564|All statuses ({0})
+1565|Won't turn on
+1566|Tap each tile to change it:
+1567|Not checked
+1568|Water damaged
+1569|Not water damaged
+1570|Wet? Unknown

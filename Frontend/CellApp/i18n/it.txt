@@ -1508,3 +1508,9 @@
 1562|Con garanzia
 1563|SIM e fibra
 1564|Tutti gli stati ({0})
+1565|Non si accende
+1566|Tocca ogni riquadro per cambiarlo:
+1567|Non verificato
+1568|Bagnato
+1569|Non bagnato
+1570|Bagnato? Non si sa
