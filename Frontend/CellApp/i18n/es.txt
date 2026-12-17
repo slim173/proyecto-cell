@@ -1562,3 +1562,4 @@
 1561|Protectores de pantalla de cristal templado
 1562|Con garantía
 1563|SIM y fibra
+1564|Todos los estados ({0})

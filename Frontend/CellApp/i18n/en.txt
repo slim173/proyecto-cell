@@ -1504,3 +1504,4 @@
 1561|Tempered glass screen protectors
 1562|With warranty
 1563|SIM and fibre
+1564|All statuses ({0})

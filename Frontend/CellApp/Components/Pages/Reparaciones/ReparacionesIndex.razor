@@ -24,20 +24,20 @@
 <div class="card shadow-sm mb-3">
     <div class="card-body py-2">
         <div class="row g-2 align-items-center">
-            <div class="col-md-4">
+            <div class="col-md-5">
                 <input class="form-control form-control-sm" placeholder="@L["Buscar por cliente, dispositivo, orden..."]"
                        @bind="_busqueda" @bind:event="oninput" />
             </div>
-            <div class="col-auto">
-                @foreach (var e in _estados)
-                {
-                    <button class="btn btn-sm me-1 @((_filtroEstado == e) ? "btn-primary" : "btn-outline-secondary")"
-                            @onclick="() => { _filtroEstado = _filtroEstado == e ? null : e; }">
-                        @L.T(EstadoLabel(e))
-                    </button>
-                }
-            </div>
             <div class="col-auto ms-auto">
+                <select class="form-select form-select-sm" @bind="_filtroEstadoSel" aria-label="@L["Estado"]">
+                    <option value="">@L.F("Todos los estados ({0})", _reparaciones.Count)</option>
+                    @foreach (var e in _estados)
+                    {
+                        <option value="@e">@L.T(EstadoLabel(e)) (@_reparaciones.Count(r => r.Estado == e))</option>
+                    }
+                </select>
+            </div>
+            <div class="col-auto">
                 <select class="form-select form-select-sm" @bind="_filtroPrioridad">
                     <option value="">@L["Todas las prioridades"]</option>
                     <option value="urgente">@L["Urgente"]</option>
@@ -149,6 +149,11 @@
     bool _exportando;
     string _busqueda = string.Empty;
     string? _filtroEstado;
+    string _filtroEstadoSel
+    {
+        get => _filtroEstado ?? "";
+        set => _filtroEstado = string.IsNullOrEmpty(value) ? null : value;
+    }
     string _filtroPrioridad = string.Empty;
 
     static readonly string[] _estados = { "recibido", "diagnosticado", "en_reparacion", "reparado", "entregado", "no_reparable" };
