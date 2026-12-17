@@ -1488,3 +1488,13 @@
 1539|Nessuna foto è stata caricata. Usa immagini JPG, PNG o WebP fino a 10 MB.
 1540|Quella foto non è della copertina.
 1542|Foto caricate.
+1543|Laboratorio
+1544|Come lavoriamo
+1545|Il nostro laboratorio e il nostro negozio: strumenti professionali, ricambi di qualità e un servizio cordiale.
+1546|{0} di {1}
+1549|Diagnosi e riparazione nel nostro laboratorio
+1550|Sostituzione dello schermo con ricambi di qualità
+1551|Microsaldatura e riparazione di schede
+1552|Sostituzione della batteria in totale sicurezza
+1553|Un servizio cordiale in negozio
+1554|I tuoi cellulari, pronti a funzionare di nuovo

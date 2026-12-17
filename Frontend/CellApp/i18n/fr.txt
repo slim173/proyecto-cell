@@ -1488,3 +1488,13 @@
 1539|Aucune photo n'a pu être envoyée. Utilisez des images JPG, PNG ou WebP de 10 Mo maximum.
 1540|Cette photo ne fait pas partie de la couverture.
 1542|Photos envoyées.
+1543|Atelier
+1544|Notre façon de travailler
+1545|Notre atelier et notre boutique : outils professionnels, pièces de qualité et accueil chaleureux.
+1546|{0} sur {1}
+1549|Diagnostic et réparation dans notre atelier
+1550|Remplacement d'écran avec des pièces de qualité
+1551|Microsoudure et réparation de cartes mères
+1552|Remplacement de batterie en toute sécurité
+1553|Un accueil chaleureux en boutique
+1554|Vos téléphones, prêts à fonctionner à nouveau

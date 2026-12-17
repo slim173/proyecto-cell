@@ -22,7 +22,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
     <!-- App CSS -->
     <link rel="stylesheet" href="css/app.css?v=medio1" />
-    <link rel="stylesheet" href="css/inicio.css?v=3" />
+    <link rel="stylesheet" href="css/inicio.css?v=4" />
     <HeadOutlet />
 </head>
 
@@ -52,6 +52,43 @@
                 c.classList.add('iniciado');
             });
         }, 5000);
+        // Carrusel de la página pública: flechas, puntos, deslizar con el dedo y avance solo cada 6 s
+        window.cellCar = window.cellCar || (function () {
+            function pista(c) { return c.querySelector('.pw-car-pista'); }
+            function actual(c) { var p = pista(c); return Math.round(Math.abs(p.scrollLeft) / p.clientWidth); }
+            function ir(c, n) {
+                var p = pista(c), k = p.children.length;
+                if (!k) return;
+                n = ((n % k) + k) % k;
+                var rtl = getComputedStyle(p).direction === 'rtl';
+                p.scrollTo({ left: (rtl ? -1 : 1) * n * p.clientWidth, behavior: 'smooth' });
+            }
+            document.addEventListener('click', function (e) {
+                var b = e.target.closest && e.target.closest('[data-car]');
+                if (!b) return;
+                var c = b.closest('.pw-car'), v = b.getAttribute('data-car');
+                c.dataset.tocado = Date.now();
+                ir(c, v === '+' ? actual(c) + 1 : v === '-' ? actual(c) - 1 : +v);
+            });
+            document.addEventListener('scroll', function (e) {
+                var p = e.target;
+                if (!p.classList || !p.classList.contains('pw-car-pista')) return;
+                var c = p.closest('.pw-car'), i = actual(c);
+                c.querySelectorAll('.pw-car-puntos button').forEach(function (d, j) { d.classList.toggle('activo', j === i); });
+            }, true);
+            document.addEventListener('touchstart', function (e) {
+                var c = e.target.closest && e.target.closest('.pw-car');
+                if (c) c.dataset.tocado = Date.now();
+            }, { passive: true });
+            setInterval(function () {
+                if (document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+                document.querySelectorAll('.pw-car').forEach(function (c) {
+                    if (c.matches(':hover') || Date.now() - (+c.dataset.tocado || 0) < 15000) return;
+                    ir(c, actual(c) + 1);
+                });
+            }, 6000);
+            return true;
+        })();
         window.cellIrA = function (id) {
             const el = document.getElementById(id);
             if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });

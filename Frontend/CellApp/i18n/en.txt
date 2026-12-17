@@ -1485,3 +1485,13 @@
 1539|No photo could be uploaded. Use JPG, PNG or WebP images up to 10 MB.
 1540|That photo is not one of the cover photos.
 1542|Photos uploaded.
+1543|Workshop
+1544|How we work
+1545|Our workshop and our shop: professional tools, quality parts and a friendly service.
+1546|{0} of {1}
+1549|Diagnosis and repair in our workshop
+1550|Screen replacement with quality parts
+1551|Micro-soldering and motherboard repair
+1552|Safe battery replacement
+1553|Friendly service in the shop
+1554|Your phones, ready to work again

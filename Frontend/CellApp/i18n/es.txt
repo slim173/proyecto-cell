@@ -1541,3 +1541,15 @@
 1540|Esa foto no es de la portada.
 1541|{carpeta}/{nombre}
 1542|Fotos subidas.
+1543|Taller
+1544|Así trabajamos
+1545|Nuestro taller y nuestra tienda: herramientas profesionales, piezas de calidad y trato cercano.
+1546|{0} de {1}
+1547|img/web/taller/taller{0}.jpg
+1548|img/web/taller/taller{0}-960.jpg 960w, img/web/taller/taller{1}.jpg 2048w
+1549|Diagnóstico y reparación en nuestro taller
+1550|Cambio de pantalla con piezas de calidad
+1551|Microsoldadura y reparación de placas
+1552|Cambio de baterías con total seguridad
+1553|Atención cercana en la tienda
+1554|Tus móviles, listos para volver a funcionar

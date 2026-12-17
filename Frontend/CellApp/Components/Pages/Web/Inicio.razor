@@ -31,6 +31,7 @@
         <button class="pw-menu-btn" @onclick="() => _menu = !_menu" aria-label="@L["Menú"]"><i class="fas fa-bars"></i></button>
         <div class="pw-links @(_menu ? "abierto" : "")">
             <button @onclick='() => Ir("seguimiento")'>@L["Mi reparación"]</button>
+            <button @onclick='() => Ir("taller")'>@L["Taller"]</button>
             <button @onclick='() => Ir("servicios")'>@L["Servicios"]</button>
             <button @onclick='() => Ir("tienda")'>@L["Tienda"]</button>
             @if (_inicio?.Trabajos.Count > 0) { <button @onclick='() => Ir("trabajos")'>@L["Trabajos"]</button> }
@@ -76,7 +77,7 @@
                 }
                 else
                 {
-                    <img src="@(FotoPortada is { } fp ? _apiBase + fp.Url : "img/web/reparacion.svg")" alt="@L["Reparaciones"]" />
+                    <img class="pw-foto-taller" src="img/web/taller/taller2-960.jpg" alt="@L["Reparaciones"]" />
                 }
                 <span><i class="fas fa-tools"></i>@L["Reparaciones"]</span>
             </button>
@@ -88,6 +89,38 @@
                     <span><i class="@extra.Icono"></i>@L.T(extra.Titulo)</span>
                 </button>
             }
+        </div>
+    </div>
+</section>
+
+<!-- ══════════ CARRUSEL: ASÍ TRABAJAMOS ══════════ -->
+<section class="pw-sec pw-sec-car" id="taller">
+    <div class="pw-wrap">
+        <div class="pw-sh">
+            <h2>@Titulo(L["Así trabajamos"])</h2>
+            <p>@L["Nuestro taller y nuestra tienda: herramientas profesionales, piezas de calidad y trato cercano."]</p>
+        </div>
+        @{ var diapos = Diapositivas(); }
+        <div class="pw-car" aria-roledescription="carousel">
+            <div class="pw-car-pista">
+                @for (var i = 0; i < diapos.Count; i++)
+                {
+                    var d = diapos[i];
+                    <figure class="pw-car-item" aria-label="@L.F("{0} de {1}", i + 1, diapos.Count)">
+                        <img src="@d.Src" srcset="@d.SrcSet" sizes="(max-width: 1180px) 100vw, 1100px"
+                             alt="@L.T(d.Texto == "" ? _empresa.Nombre : d.Texto)" loading="@(i == 0 ? "eager" : "lazy")" />
+                        @if (d.Texto != "") { <figcaption>@L.T(d.Texto)</figcaption> }
+                    </figure>
+                }
+            </div>
+            <button class="pw-car-flecha ant" data-car="-" aria-label="@L["Anterior"]"><i class="fas fa-chevron-left"></i></button>
+            <button class="pw-car-flecha sig" data-car="+" aria-label="@L["Siguiente"]"><i class="fas fa-chevron-right"></i></button>
+            <div class="pw-car-puntos">
+                @for (var i = 0; i < diapos.Count; i++)
+                {
+                    <button class="@(i == 0 ? "activo" : "")" data-car="@i" aria-label="@L.F("{0} de {1}", i + 1, diapos.Count)"></button>
+                }
+            </div>
         </div>
     </div>
 </section>
@@ -675,9 +708,6 @@
             new[] { "Fibra para casa y negocio", "Tarifas móviles y packs", "Te lo gestionamos en la tienda" }),
     };
 
-    // Sin fotos de portada: la primera foto publicada de un trabajo (mejor el «después»)
-    FotoWebDto? FotoPortada => _inicio?.Trabajos.Select(t => t.Despues ?? t.Fotos.FirstOrDefault()).FirstOrDefault(f => f != null);
-
     async Task PedirInfo(string titulo)
     {
         _mensajeEnviado = false;
@@ -685,6 +715,28 @@
         if (string.IsNullOrWhiteSpace(_mensaje.Mensaje))
             _mensaje.Mensaje = L.F("Hola, me gustaría información sobre: {0}.", L.T(titulo));
         await Ir("contacto");
+    }
+
+    record Diapositiva(string Src, string? SrcSet, string Texto);
+    static readonly (int N, string Texto)[] FotosTaller =
+    {
+        (1, "Diagnóstico y reparación en nuestro taller"),
+        (2, "Cambio de pantalla con piezas de calidad"),
+        (3, "Microsoldadura y reparación de placas"),
+        (4, "Cambio de baterías con total seguridad"),
+        (5, "Atención cercana en la tienda"),
+        (6, "Tus móviles, listos para volver a funcionar"),
+    };
+
+    // Fotos del taller y, detrás, las que la tienda suba en Empresa → Página web
+    List<Diapositiva> Diapositivas()
+    {
+        var lista = FotosTaller.Select(f => new Diapositiva(
+            $"img/web/taller/taller{f.N}.jpg",
+            $"img/web/taller/taller{f.N}-960.jpg 960w, img/web/taller/taller{f.N}.jpg 2048w",
+            f.Texto)).ToList();
+        lista.AddRange(_empresa.Portada.Select(u => new Diapositiva(_apiBase + u, null, "")));
+        return lista;
     }
 
     record ServicioCita(string Valor, string Emoji, string Texto);
