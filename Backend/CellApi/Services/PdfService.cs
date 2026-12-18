@@ -497,9 +497,7 @@ public class PdfService : IPdfService
         var totalDetalles = rep.Total ?? (conDetalles ? rep.Detalles.Sum(d => d.Subtotal) : (decimal?)null);
 
         // Web de la tienda (Empresa → Web): sale en el pie, junto al teléfono
-        var web = config.GetValueOrDefault("empresa_web", "").Trim();
-        if (web.Length > 0 && !web.Contains("://")) web = "https://" + web;
-        var webCorta = web.Length == 0 ? "" : web[(web.IndexOf("://") + 3)..].TrimEnd('/');
+        var (web, webCorta) = WebTienda(config);
 
         IContainer Tarjeta(IContainer c) => c.Border(1).BorderColor(borde).Padding(10);
         void Titulo(ColumnDescriptor c, string texto) =>
@@ -964,43 +962,109 @@ public class PdfService : IPdfService
         };
     }
 
+    /// <summary>Web de la tienda (Empresa → Web) con https:// delante y una versión corta para imprimir.</summary>
+    private static (string Web, string Corta) WebTienda(Dictionary<string, string> config)
+    {
+        var web = config.GetValueOrDefault("empresa_web", "").Trim();
+        if (web.Length > 0 && !web.Contains("://")) web = "https://" + web;
+        var corta = web.Length == 0 ? "" : web[(web.IndexOf("://") + 3)..].TrimEnd('/');
+        return (web, corta);
+    }
+
     private byte[] GenerarTicketVentaA4(
         Dictionary<string, string> config, VentaDto venta, string pie, byte[]? logo)
     {
+        // Mismo estilo que el resguardo de reparación: número y total se ven de un vistazo,
+        // y un QR lleva a la web de la tienda.
+        var marca = Colors.Blue.Darken2;
+        var suave = Colors.Blue.Lighten5;
+        var borde = Colors.Grey.Lighten2;
+        var gris  = Colors.Grey.Darken1;
+
+        var nombre = config.GetValueOrDefault("empresa_nombre",    "CellShop");
+        var cif    = config.GetValueOrDefault("empresa_cif",       "");
+        var direc  = config.GetValueOrDefault("empresa_direccion", "");
+        var cp     = config.GetValueOrDefault("empresa_cp",        "");
+        var ciudad = config.GetValueOrDefault("empresa_ciudad",    "");
+        var tel    = config.GetValueOrDefault("empresa_telefono",  "");
+        var email  = config.GetValueOrDefault("empresa_email",     "");
+        var lineaDireccion = string.Join(" · ", new[] { direc, $"{cp} {ciudad}".Trim() }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        var lineaTel       = string.IsNullOrEmpty(tel) ? "" : T($"Tel: {tel}");
+        var lineaContacto  = string.Join(" · ", new[] { email, string.IsNullOrEmpty(cif) ? "" : T($"CIF: {cif}") }
+                                .Where(x => !string.IsNullOrWhiteSpace(x)));
+
+        var (web, webCorta) = WebTienda(config);
+        var mostrarQr = config.GetValueOrDefault("ticket_mostrar_qr", "true").Equals("true", StringComparison.OrdinalIgnoreCase);
+        var conQrWeb  = mostrarQr && web.Length > 0;
+        var urlPublica = config.GetValueOrDefault("empresa_url_publica", "").TrimEnd('/');
+        var urlDigital = string.IsNullOrEmpty(urlPublica) ? null
+            : $"{urlPublica}/api/ventas/{venta.Id}/pdf?t={_enlaces.Crear(EnlacesPublicos.Venta, venta.Id)}";
+
+        IContainer Tarjeta(IContainer c) => c.Border(1).BorderColor(borde).Padding(10);
+        void Titulo(ColumnDescriptor c, string texto) =>
+            c.Item().PaddingBottom(4).Text(texto).Bold().FontSize(10).FontColor(marca).LetterSpacing(0.04f);
+
         return Document.Create(container =>
         {
             container.Page(page =>
             {
                 if (Textos.Rtl) page.ContentFromRightToLeft();
                 page.Size(PageSizes.A4);
-                page.Margin(1.5f, Unit.Centimetre);
-                page.DefaultTextStyle(x => Fuente(x).FontSize(10));
+                page.Margin(1.2f, Unit.Centimetre);
+                page.DefaultTextStyle(x => Fuente(x).FontSize(11).FontColor(Colors.Grey.Darken4));
+
+                // ── Cabecera: tienda a un lado, número de ticket destacado al otro ──
+                page.Header().Column(h =>
+                {
+                    h.Item().Row(row =>
+                    {
+                        if (logo != null)
+                        {
+                            row.ConstantItem(38, Unit.Millimetre).Height(25, Unit.Millimetre).AlignMiddle().Image(logo).FitArea();
+                            row.ConstantItem(10);
+                        }
+                        row.RelativeItem().AlignMiddle().Column(c =>
+                        {
+                            c.Item().Text(nombre).Bold().FontSize(22).FontColor(marca);
+                            if (lineaDireccion.Length > 0) c.Item().Text(lineaDireccion).FontSize(9.5f).FontColor(gris);
+                            if (lineaTel.Length > 0)       c.Item().Text(lineaTel).FontSize(10.5f).Bold().FontColor(Colors.Grey.Darken3);
+                            if (lineaContacto.Length > 0)  c.Item().Text(lineaContacto).FontSize(9.5f).FontColor(gris);
+                        });
+                        row.ConstantItem(72, Unit.Millimetre).Background(marca).PaddingVertical(10).PaddingHorizontal(12).Column(c =>
+                        {
+                            c.Item().Text(T("TICKET DE VENTA")).Bold().FontSize(10).FontColor(Colors.White).LetterSpacing(0.05f);
+                            c.Item().Text(venta.NumeroVenta).Bold().FontSize(24).FontColor(Colors.White);
+                            c.Item().Text(T($"Fecha: {venta.Fecha:dd/MM/yyyy HH:mm}")).FontSize(10.5f).FontColor(Colors.Blue.Lighten4);
+                        });
+                    });
+                    h.Item().PaddingTop(10).PaddingBottom(10).LineHorizontal(1.5f).LineColor(marca);
+                });
 
                 page.Content().Column(col =>
                 {
-                    CabeceraPagina(col, config, T("TICKET DE VENTA"),
-                        venta.NumeroVenta,
-                        venta.Fecha.ToString("dd/MM/yyyy HH:mm"),
-                        logo);
+                    col.Spacing(11);
 
-                    col.Item().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(8).Column(c =>
+                    // ── Cliente y pago ──
+                    col.Item().Row(r =>
                     {
-                        c.Item().Text(T("CLIENTE")).Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
-                        c.Item().Text(venta.ClienteNombreCompleto ?? "").Bold();
-                        if (!string.IsNullOrEmpty(venta.ClienteNif))
-                            c.Item().Text(T($"NIF: {venta.ClienteNif}")).FontSize(9);
-                        if (!string.IsNullOrEmpty(venta.ClienteEmail))
-                            c.Item().Text(venta.ClienteEmail).FontSize(9);
+                        r.RelativeItem().Element(Tarjeta).Column(c =>
+                        {
+                            Titulo(c, T("CLIENTE"));
+                            c.Item().Text(string.IsNullOrWhiteSpace(venta.ClienteNombreCompleto) ? "—" : venta.ClienteNombreCompleto).Bold().FontSize(13.5f);
+                            if (!string.IsNullOrEmpty(venta.ClienteNif))   c.Item().Text(T($"NIF: {venta.ClienteNif}"));
+                            if (!string.IsNullOrEmpty(venta.ClienteEmail)) c.Item().Text(venta.ClienteEmail).FontColor(gris);
+                        });
+                        r.ConstantItem(14);
+                        r.RelativeItem().Element(Tarjeta).Column(c =>
+                        {
+                            Titulo(c, T("Método de pago:").TrimEnd(':').ToUpperInvariant());
+                            var pago = T(string.IsNullOrWhiteSpace(venta.MetodoPago) ? "—" : venta.MetodoPago);
+                            c.Item().Text(char.ToUpper(pago[0]) + pago[1..]).Bold().FontSize(13.5f);
+                            if (!string.IsNullOrEmpty(venta.NumeroFactura)) c.Item().Text(T($"Factura: {venta.NumeroFactura}"));
+                        });
                     });
 
-                    col.Item().PaddingTop(4).Row(r =>
-                    {
-                        r.RelativeItem().Text(T($"Método de pago: {venta.MetodoPago ?? "—"}")).FontSize(9);
-                        if (!string.IsNullOrEmpty(venta.NumeroFactura))
-                            r.RelativeItem().AlignRight().Text(T($"Factura: {venta.NumeroFactura}")).FontSize(9);
-                    });
-
-                    col.Item().PaddingTop(10);
+                    // ── Artículos ──
                     col.Item().Table(table =>
                     {
                         table.ColumnsDefinition(cols =>
@@ -1010,73 +1074,95 @@ public class PdfService : IPdfService
                         });
                         table.Header(header =>
                         {
-                            static IContainer H(IContainer c) =>
-                                c.Background(Colors.Blue.Darken2).Padding(5)
-                                 .DefaultTextStyle(t => t.FontColor(Colors.White).Bold().FontSize(9));
+                            IContainer H(IContainer x) => x.Background(marca).PaddingVertical(7).PaddingHorizontal(8)
+                                .DefaultTextStyle(st => st.FontColor(Colors.White).Bold().FontSize(10.5f));
                             header.Cell().Element(H).Text(T("Descripción"));
                             header.Cell().Element(H).AlignCenter().Text(T("Cant."));
                             header.Cell().Element(H).AlignRight().Text(T("Precio unit."));
                             header.Cell().Element(H).AlignRight().Text(T("Subtotal"));
                         });
-                        bool par = false;
+                        var par = false;
                         foreach (var d in venta.Detalles)
                         {
                             var bg = par ? Colors.Grey.Lighten4 : Colors.White;
                             par = !par;
-                            static IContainer R(IContainer c, string bg) => c.Background(bg).Padding(5);
-                            table.Cell().Element(c => R(c, bg)).Text(d.Descripcion);
-                            table.Cell().Element(c => R(c, bg)).AlignCenter().Text(d.Cantidad.ToString());
-                            table.Cell().Element(c => R(c, bg)).AlignRight().Text($"{d.PrecioUnitario:F2} €");
-                            table.Cell().Element(c => R(c, bg)).AlignRight().Text($"{d.Subtotal:F2} €");
+                            IContainer R(IContainer x) => x.Background(bg).BorderBottom(0.5f).BorderColor(borde).PaddingVertical(6).PaddingHorizontal(8);
+                            table.Cell().Element(R).Text(d.Descripcion);
+                            table.Cell().Element(R).AlignCenter().Text(d.Cantidad.ToString());
+                            table.Cell().Element(R).AlignRight().Text($"{d.PrecioUnitario:N2} €");
+                            table.Cell().Element(R).AlignRight().Text($"{d.Subtotal:N2} €").Bold();
                         }
                     });
 
-                    col.Item().PaddingTop(8).AlignRight().Width(220).Table(t =>
+                    // ── Totales: desglose y total grande ──
+                    col.Item().Row(r =>
                     {
-                        t.ColumnsDefinition(c => { c.RelativeColumn(3); c.RelativeColumn(2); });
-                        if (venta.Descuento > 0)
+                        r.RelativeItem().AlignBottom().Column(c =>
                         {
-                            t.Cell().Padding(3).Text(T("Descuento:"));
-                            t.Cell().Padding(3).AlignRight().Text($"-{venta.Descuento:F2} €");
-                        }
-                        t.Cell().Padding(3).Text(T("Base imponible:"));
-                        t.Cell().Padding(3).AlignRight().Text($"{venta.BaseImponible:F2} €");
-                        t.Cell().Padding(3).Text(T($"IVA ({venta.PorcentajeIva:0}%):"));
-                        t.Cell().Padding(3).AlignRight().Text($"{venta.ImporteIva:F2} €");
-                        t.Cell().ColumnSpan(2).LineHorizontal(1).LineColor(Colors.Blue.Darken2);
-                        t.Cell().Padding(3).Text(T("TOTAL:")).Bold();
-                        t.Cell().Padding(3).AlignRight().Text($"{venta.Total:F2} €").Bold();
-                    });
-
-                    if (!string.IsNullOrEmpty(venta.Observaciones))
-                    {
-                        col.Item().PaddingTop(10).Text(T($"Observaciones: {venta.Observaciones}"))
-                            .FontSize(9).FontColor(Colors.Grey.Darken1).Italic();
-                    }
-
-                    // QR digital (si hay URL pública configurada)
-                    var urlPublicaV = config.GetValueOrDefault("empresa_url_publica", "").TrimEnd('/');
-                    if (!string.IsNullOrEmpty(urlPublicaV))
-                    {
-                        var qrUrlV = $"{urlPublicaV}/api/ventas/{venta.Id}/pdf?t={_enlaces.Crear(EnlacesPublicos.Venta, venta.Id)}";
-                        var qrPngV = GenerarQrPng(qrUrlV, 150);
-                        col.Item().PaddingTop(12).Row(r =>
-                        {
-                            r.RelativeItem().Column(c =>
-                            {
-                                c.Item().Text(T("Ver ticket digital")).FontSize(9).FontColor(Colors.Grey.Darken2);
-                                c.Item().Text(qrUrlV).FontSize(7).FontColor(Colors.Grey.Darken1);
-                            });
-                            r.ConstantItem(28, Unit.Millimetre).Image(qrPngV);
+                            if (!string.IsNullOrEmpty(venta.Observaciones))
+                                c.Item().Text(T($"Observaciones: {venta.Observaciones}")).FontSize(10).FontColor(gris).Italic();
                         });
-                    }
+                        r.ConstantItem(14);
+                        r.ConstantItem(82, Unit.Millimetre).Column(c =>
+                        {
+                            void Linea(string etiqueta, string valor) => c.Item().PaddingVertical(2).PaddingHorizontal(10).Row(l =>
+                            {
+                                l.RelativeItem().Text(etiqueta).FontColor(gris);
+                                l.AutoItem().Text(valor);
+                            });
+                            if (venta.Descuento > 0) Linea(T("Descuento:"), $"-{venta.Descuento:N2} €");
+                            Linea(T("Base imponible:"), $"{venta.BaseImponible:N2} €");
+                            Linea(T($"IVA ({venta.PorcentajeIva:0}%):"), $"{venta.ImporteIva:N2} €");
+                            c.Item().PaddingTop(4).Background(suave).PaddingVertical(8).PaddingHorizontal(10).Row(l =>
+                            {
+                                l.RelativeItem().AlignMiddle().Text(T("TOTAL (IVA incl.):").TrimEnd(':')).Bold().FontSize(12);
+                                l.AutoItem().Text($"{venta.Total:N2} €").Bold().FontSize(20).FontColor(marca);
+                            });
+                        });
+                    });
 
-                    if (!string.IsNullOrEmpty(pie))
+                    // ── Despedida y QR a la web de la tienda (y, si existe, al ticket digital) ──
+                    col.Item().PaddingTop(10).ShowEntire().Row(r =>
                     {
-                        col.Item().PaddingTop(16).LineHorizontal(0.5f).LineColor(Colors.Grey.Lighten2);
-                        col.Item().PaddingTop(4).Text(pie).FontSize(8).FontColor(Colors.Grey.Darken1).Italic();
-                    }
+                        r.RelativeItem().AlignMiddle().Column(c =>
+                        {
+                            c.Item().Text(T("Gracias por su compra.")).Bold().FontSize(15).FontColor(marca);
+                            if (urlDigital != null)
+                            {
+                                c.Item().PaddingTop(8).Row(d =>
+                                {
+                                    d.ConstantItem(20, Unit.Millimetre).Image(GenerarQrPng(urlDigital, 140));
+                                    d.ConstantItem(8);
+                                    d.RelativeItem().AlignMiddle().Text(T("Ver ticket digital")).FontSize(10).FontColor(gris);
+                                });
+                            }
+                        });
+                        if (conQrWeb)
+                        {
+                            r.ConstantItem(14);
+                            r.ConstantItem(92, Unit.Millimetre).Border(1).BorderColor(borde).Padding(10).Row(q =>
+                            {
+                                q.ConstantItem(30, Unit.Millimetre).Image(GenerarQrPng(web, 180));
+                                q.ConstantItem(10);
+                                q.RelativeItem().AlignMiddle().Column(c =>
+                                {
+                                    c.Item().Text(T("Visita nuestra web")).Bold().FontSize(12).FontColor(marca);
+                                    c.Item().PaddingTop(2).Text(T("Escanea el código para ver nuestros servicios y pedir cita.")).FontSize(9.5f);
+                                    c.Item().PaddingTop(4).Hyperlink(web).Text(webCorta).FontSize(10).Bold();
+                                });
+                            });
+                        }
+                    });
                 });
+
+                // ── Pie: mensaje de la tienda (con su teléfono) y, al lado, la web ──
+                if (!string.IsNullOrEmpty(pie) || webCorta.Length > 0)
+                    page.Footer().PaddingTop(8).BorderTop(0.5f).BorderColor(borde).PaddingTop(4).AlignCenter().Text(tx =>
+                    {
+                        if (!string.IsNullOrEmpty(pie)) tx.Span(pie).FontSize(10.5f).FontColor(gris).Italic();
+                        if (!string.IsNullOrEmpty(pie) && webCorta.Length > 0) tx.Span("   ·   ").FontSize(10.5f).FontColor(gris);
+                        if (webCorta.Length > 0) tx.Hyperlink(webCorta, web).FontSize(10.5f).Bold().FontColor(marca);
+                    });
             });
         }).GeneratePdf();
     }
@@ -1094,6 +1180,8 @@ public class PdfService : IPdfService
         float fsTiny= Math.Max(6f, fs - 1);
 
         var urlPubVenta = config.GetValueOrDefault("empresa_url_publica", "").TrimEnd('/');
+        var (webV, webVCorta) = WebTienda(config);
+        var qrWebV = webV.Length > 0 && config.GetValueOrDefault("ticket_mostrar_qr", "true").Equals("true", StringComparison.OrdinalIgnoreCase);
         float altoVentaMm = 42f
             + (venta.Descuento > 0 ? 4f : 0f)
             + (logo != null ? 14f : 0f)
@@ -1106,6 +1194,7 @@ public class PdfService : IPdfService
             + (!string.IsNullOrEmpty(venta.NumeroFactura) ? 4f : 0f)
             + (!string.IsNullOrEmpty(venta.Observaciones) ? 8f : 0f)
             + (!string.IsNullOrEmpty(urlPubVenta) ? 28f : 0f)
+            + (qrWebV ? 36f : 0f)
             + (!string.IsNullOrEmpty(pie) ? 12f : 0f)
             + 10f;
 
@@ -1202,6 +1291,15 @@ public class PdfService : IPdfService
                         var qrPngVT = GenerarQrPng(qrUrlVT, 120);
                         col.Item().PaddingTop(4).AlignCenter().Width(22, Unit.Millimetre).Image(qrPngVT);
                         col.Item().AlignCenter().Text(T("Ver ticket digital")).FontSize(fsTiny);
+                    }
+
+                    // QR a la web de la tienda
+                    if (qrWebV)
+                    {
+                        col.Item().PaddingTop(4).LineHorizontal(0.5f).LineColor(Colors.Black);
+                        col.Item().PaddingTop(3).AlignCenter().Text(T("Visita nuestra web")).Bold().FontSize(fs);
+                        col.Item().PaddingTop(2).AlignCenter().Width(22, Unit.Millimetre).Image(GenerarQrPng(webV, 120));
+                        col.Item().AlignCenter().Text(webVCorta).FontSize(fsTiny);
                     }
 
                     if (!string.IsNullOrEmpty(pie))
