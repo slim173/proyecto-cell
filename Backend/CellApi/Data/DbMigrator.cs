@@ -748,6 +748,12 @@ public static class DbMigrator
             ("garantia_meses_defecto","12",   "Meses garantía por defecto"),
         });
 
+        // La web antigua (doctormovilsj.com) ya no existe: se cambia por la nueva donde siga guardada
+        var webCambiadas = await conn.ExecuteAsync(
+            "UPDATE configuracion SET valor = 'https://www.doctormovil.es/inicio' " +
+            "WHERE clave = 'empresa_web' AND valor ILIKE '%doctormovilsj%'");
+        if (webCambiadas > 0) logger?.LogInformation("[DbMigrator] Web antigua sustituida por https://www.doctormovil.es/inicio");
+
         logger?.LogInformation("[DbMigrator] Seed configuracion DOCTOR MOVIL OK");
     }
 
