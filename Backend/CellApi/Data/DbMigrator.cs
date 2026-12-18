@@ -720,8 +720,8 @@ public static class DbMigrator
             ("empresa_ciudad",    "SAN JAVIER",                            "Ciudad"),
             ("empresa_cp",        "30730",                                  "Código postal"),
             ("empresa_email",     "doctormovil20@gmail.com",               "Email de empresa"),
-            ("empresa_web",       "https://www.doctormovil.es/inicio",     "Sitio web"),
-            ("empresa_logo",      "logos/logo.jpeg",                       "Logo (ruta relativa a wwwroot)"),
+            ("empresa_web",       "https://www.doctormovil.es/i",          "Sitio web"),
+            ("empresa_logo",      "logos/logo.png",                        "Logo (ruta relativa a wwwroot)"),
             ("factura_pie_texto", "Gracias por confiar en doctor movil Reparaciones 624568022", "Pie de factura"),
             ("iva_porcentaje",    "21",                                     "IVA por defecto (%)"),
             ("ticket_formato",    "a4",                                     "Formato de impresión"),
@@ -748,11 +748,32 @@ public static class DbMigrator
             ("garantia_meses_defecto","12",   "Meses garantía por defecto"),
         });
 
-        // La web antigua (doctormovilsj.com) ya no existe: se cambia por la nueva donde siga guardada
-        var webCambiadas = await conn.ExecuteAsync(
-            "UPDATE configuracion SET valor = 'https://www.doctormovil.es/inicio' " +
-            "WHERE clave = 'empresa_web' AND valor ILIKE '%doctormovilsj%'");
-        if (webCambiadas > 0) logger?.LogInformation("[DbMigrator] Web antigua sustituida por https://www.doctormovil.es/inicio");
+        // Web de la tienda: la antigua (doctormovilsj.com) ya no existe y /inicio pasa a la dirección corta /i.
+        // Se hace una sola vez (marca migracion_web_corta) para que luego se pueda cambiar a mano en Empresa → Web.
+        var webCambiadas = await conn.ExecuteAsync(@"
+            UPDATE configuracion SET valor = 'https://www.doctormovil.es/i'
+            WHERE clave = 'empresa_web'
+              AND NOT EXISTS (SELECT 1 FROM configuracion WHERE clave = 'migracion_web_corta')
+              AND (valor ILIKE '%doctormovilsj%' OR valor ILIKE '%doctormovil.es/inicio%')");
+        await conn.ExecuteAsync(@"
+            INSERT INTO configuracion (clave, valor, descripcion)
+            VALUES ('migracion_web_corta', 'hecha', 'Interna: web de la tienda pasada a /i')
+            ON CONFLICT (clave) DO NOTHING");
+        if (webCambiadas > 0) logger?.LogInformation("[DbMigrator] Web de la tienda cambiada a https://www.doctormovil.es/i");
+
+        // Logo: si el archivo configurado ya no está (p. ej. se subió en un servidor que no guarda archivos
+        // entre versiones), se usa el logo que viene con el programa.
+        var logoCfg = await conn.ExecuteScalarAsync<string?>("SELECT valor FROM configuracion WHERE clave = 'empresa_logo'");
+        var webRoot = Path.Combine(AppContext.BaseDirectory, "wwwroot");
+        if (!string.IsNullOrWhiteSpace(logoCfg) && Directory.Exists(webRoot) && !File.Exists(Path.Combine(webRoot, logoCfg)))
+        {
+            var disponible = new[] { "logos/logo.png", "logos/logo.jpeg" }.FirstOrDefault(l => File.Exists(Path.Combine(webRoot, l)));
+            if (disponible != null && disponible != logoCfg)
+            {
+                await conn.ExecuteAsync("UPDATE configuracion SET valor = @V WHERE clave = 'empresa_logo'", new { V = disponible });
+                logger?.LogInformation("[DbMigrator] Logo {Logo} no encontrado: se usa {Disponible}", logoCfg, disponible);
+            }
+        }
 
         logger?.LogInformation("[DbMigrator] Seed configuracion DOCTOR MOVIL OK");
     }
