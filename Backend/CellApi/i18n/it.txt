@@ -157,3 +157,12 @@
 0156|Sblocco
 0157|PIN / password
 0158|Sequenza
+0159|Data di ingresso
+0160|Consegna stimata
+0161|Da confermare
+0162|In attesa di diagnosi
+0163|Segui la tua riparazione
+0164|Il tuo numero d'ordine
+0165|Scansiona il codice per vedere a che punto è la tua riparazione.
+0166|Mostra questo codice al ritiro del dispositivo.
+0167|Conserva questa ricevuta: ti servirà per ritirare il dispositivo.

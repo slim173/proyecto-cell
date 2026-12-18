@@ -157,3 +157,12 @@
 0156|Déverrouillage
 0157|PIN / mot de passe
 0158|Schéma
+0159|Date d'entrée
+0160|Livraison estimée
+0161|À confirmer
+0162|En attente de diagnostic
+0163|Suivez votre réparation
+0164|Votre numéro de commande
+0165|Scannez le code pour voir où en est votre réparation.
+0166|Présentez ce code lors du retrait de votre appareil.
+0167|Conservez ce reçu : vous en aurez besoin pour récupérer votre appareil.

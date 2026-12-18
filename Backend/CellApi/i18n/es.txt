@@ -157,3 +157,12 @@
 0156|Desbloqueo
 0157|PIN / contraseña
 0158|Patrón
+0159|Fecha de entrada
+0160|Entrega estimada
+0161|Por confirmar
+0162|Pendiente de diagnóstico
+0163|Sigue tu reparación
+0164|Tu número de orden
+0165|Escanea el código para ver en qué punto está tu reparación.
+0166|Presenta este código al recoger tu equipo.
+0167|Conserva este resguardo: lo necesitarás para recoger tu equipo.

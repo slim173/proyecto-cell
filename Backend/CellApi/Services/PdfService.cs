@@ -471,220 +471,299 @@ public class PdfService : IPdfService
         Dictionary<string, string> config, ReparacionDto rep,
         string clausRep, string clausRec, bool mostrarQr, string pie, byte[]? logo)
     {
+        // Resguardo que se lleva el cliente: lo importante (número, equipo, fechas y precio) se ve de un vistazo.
+        // Prioridad, técnico, PIN y patrón son internos y no salen aquí.
+        var marca  = Colors.Blue.Darken2;
+        var suave  = Colors.Blue.Lighten5;
+        var borde  = Colors.Grey.Lighten2;
+        var gris   = Colors.Grey.Darken1;
+
+        var nombre = config.GetValueOrDefault("empresa_nombre",    "CellShop");
+        var cif    = config.GetValueOrDefault("empresa_cif",       "");
+        var direc  = config.GetValueOrDefault("empresa_direccion", "");
+        var cp     = config.GetValueOrDefault("empresa_cp",        "");
+        var ciudad = config.GetValueOrDefault("empresa_ciudad",    "");
+        var tel    = config.GetValueOrDefault("empresa_telefono",  "");
+        var email  = config.GetValueOrDefault("empresa_email",     "");
+        var lineaDireccion = string.Join(" · ", new[] { direc, $"{cp} {ciudad}".Trim() }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        var lineaContacto  = string.Join(" · ", new[]
+        {
+            string.IsNullOrEmpty(tel) ? "" : T($"Tel: {tel}"), email, string.IsNullOrEmpty(cif) ? "" : T($"CIF: {cif}")
+        }.Where(x => !string.IsNullOrWhiteSpace(x)));
+
+        var equipo = $"{rep.Marca} {rep.Modelo}".Trim();
+        var conDetalles = rep.Detalles.Any();
+        // Mientras la orden no se cierra no hay total guardado: se suman los repuestos y servicios
+        var totalDetalles = rep.Total ?? (conDetalles ? rep.Detalles.Sum(d => d.Subtotal) : (decimal?)null);
+
+        string? urlSeguimiento = null;
+        if (mostrarQr)
+        {
+            var urlPublica = config.GetValueOrDefault("empresa_url_publica", "").TrimEnd('/');
+            if (!string.IsNullOrEmpty(urlPublica))
+                urlSeguimiento = $"{urlPublica}/portal/reparacion/{rep.Id}?t={_enlaces.Crear(EnlacesPublicos.Reparacion, rep.Id)}";
+        }
+
+        IContainer Tarjeta(IContainer c) => c.Border(1).BorderColor(borde).Padding(9);
+        void Titulo(ColumnDescriptor c, string texto) =>
+            c.Item().PaddingBottom(3).Text(texto).Bold().FontSize(8).FontColor(marca).LetterSpacing(0.04f);
+
         return Document.Create(container =>
         {
             container.Page(page =>
             {
                 if (Textos.Rtl) page.ContentFromRightToLeft();
                 page.Size(PageSizes.A4);
-                page.Margin(1.5f, Unit.Centimetre);
-                page.DefaultTextStyle(x => Fuente(x).FontSize(10));
+                page.Margin(1.3f, Unit.Centimetre);
+                page.DefaultTextStyle(x => Fuente(x).FontSize(9.5f).FontColor(Colors.Grey.Darken4));
+
+                // ── Cabecera: tienda a un lado, número de orden destacado al otro ──
+                page.Header().Column(h =>
+                {
+                    h.Item().Row(row =>
+                    {
+                        if (logo != null)
+                        {
+                            row.ConstantItem(30, Unit.Millimetre).Height(20, Unit.Millimetre).AlignMiddle().Image(logo).FitArea();
+                            row.ConstantItem(8);
+                        }
+                        row.RelativeItem().AlignMiddle().Column(c =>
+                        {
+                            c.Item().Text(nombre).Bold().FontSize(17).FontColor(marca);
+                            if (lineaDireccion.Length > 0) c.Item().Text(lineaDireccion).FontSize(8.5f).FontColor(gris);
+                            if (lineaContacto.Length > 0)  c.Item().Text(lineaContacto).FontSize(8.5f).FontColor(gris);
+                        });
+                        row.ConstantItem(62, Unit.Millimetre).Background(marca).PaddingVertical(8).PaddingHorizontal(10).Column(c =>
+                        {
+                            c.Item().Text(T("ORDEN DE REPARACIÓN")).Bold().FontSize(8.5f).FontColor(Colors.White).LetterSpacing(0.05f);
+                            c.Item().Text(rep.NumeroOrden).Bold().FontSize(20).FontColor(Colors.White);
+                            c.Item().Text(T($"Fecha: {rep.FechaRecepcion:dd/MM/yyyy}")).FontSize(8.5f).FontColor(Colors.Blue.Lighten4);
+                        });
+                    });
+                    h.Item().PaddingTop(10).PaddingBottom(10).LineHorizontal(1.2f).LineColor(marca);
+                });
 
                 page.Content().Column(col =>
                 {
-                    CabeceraPagina(col, config, T("ORDEN DE REPARACIÓN"),
-                        rep.NumeroOrden,
-                        rep.FechaRecepcion.ToString("dd/MM/yyyy"),
-                        logo);
+                    col.Spacing(10);
 
-                    // Cliente
-                    col.Item().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(8).Column(c =>
+                    // ── Cliente y equipo, uno al lado del otro ──
+                    col.Item().Row(r =>
                     {
-                        c.Item().Text(T("CLIENTE")).Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
-                        c.Item().Text(rep.ClienteNombreCompleto ?? "").Bold();
-                        if (!string.IsNullOrEmpty(rep.ClienteTelefono))
-                            c.Item().Text(T($"Tel: {rep.ClienteTelefono}")).FontSize(9);
-                        if (!string.IsNullOrEmpty(rep.ClienteEmail))
-                            c.Item().Text(rep.ClienteEmail).FontSize(9);
-                    });
-
-                    col.Item().PaddingTop(10);
-
-                    // Dispositivo
-                    col.Item().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(8).Column(c =>
-                    {
-                        c.Item().Text(T("DISPOSITIVO")).Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
-                        c.Item().Row(r =>
+                        r.RelativeItem().Element(Tarjeta).Column(c =>
                         {
-                            r.RelativeItem().Column(ci =>
-                            {
-                                ci.Item().Text(T($"Tipo: {rep.Dispositivo}"));
-                                if (!string.IsNullOrEmpty(rep.Marca) || !string.IsNullOrEmpty(rep.Modelo))
-                                    ci.Item().Text(T($"Marca/Modelo: {rep.Marca} {rep.Modelo}").Trim());
-                                if (!string.IsNullOrEmpty(rep.Imei))
-                                    ci.Item().Text(T($"IMEI/S/N: {rep.Imei}"));
-                            });
-                            r.RelativeItem().Column(ci =>
-                            {
-                                ci.Item().AlignRight().Text(T($"Estado: {EstadoLabel(rep.Estado)}")).Bold();
-                                ci.Item().AlignRight().Text(T($"Prioridad: {PrioridadLabel(rep.Prioridad)}"));
-                                if (!string.IsNullOrEmpty(rep.TecnicoAsignado))
-                                    ci.Item().AlignRight().Text(T($"Técnico: {rep.TecnicoAsignado}"));
-                                if (rep.FechaEstimadaEntrega.HasValue)
-                                    ci.Item().AlignRight().Text(T($"Entrega est.: {rep.FechaEstimadaEntrega:dd/MM/yyyy}"));
-                            });
+                            Titulo(c, T("CLIENTE"));
+                            c.Item().Text(rep.ClienteNombreCompleto ?? "").Bold().FontSize(11.5f);
+                            if (!string.IsNullOrEmpty(rep.ClienteTelefono)) c.Item().Text(T($"Tel: {rep.ClienteTelefono}"));
+                            if (!string.IsNullOrEmpty(rep.ClienteEmail))    c.Item().Text(rep.ClienteEmail).FontColor(gris);
+                        });
+                        r.ConstantItem(10);
+                        r.RelativeItem().Element(Tarjeta).Column(c =>
+                        {
+                            Titulo(c, T("DISPOSITIVO"));
+                            c.Item().Text(equipo.Length > 0 ? equipo : T(rep.Dispositivo)).Bold().FontSize(11.5f);
+                            if (equipo.Length > 0) c.Item().Text(T(rep.Dispositivo));
+                            if (!string.IsNullOrEmpty(rep.Imei)) c.Item().Text(T($"IMEI/S/N: {rep.Imei}")).FontColor(gris);
                         });
                     });
 
-                    // Estado del equipo a la entrada: pruebas, daños previos y accesorios
-                    if (!rep.EstadoEntrada.EstaVacio)
+                    // ── Lo que más le importa al cliente: fechas y precio ──
+                    col.Item().Background(suave).Padding(10).Row(r =>
                     {
-                        var ee = rep.EstadoEntrada;
-                        col.Item().PaddingTop(10);
-                        col.Item().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(8).Column(c =>
-                        {
-                            c.Item().Text(T("ESTADO DEL EQUIPO A LA ENTRADA")).Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
-                            c.Item().PaddingTop(3).Row(r =>
+                        void Dato(RowDescriptor row, string etiqueta, string valor, bool destacado = false) =>
+                            row.RelativeItem().Column(c =>
                             {
-                                r.RelativeItem(3).Column(ci =>
-                                {
-                                    ci.Item().Text(T("Comprobaciones")).Bold().FontSize(8);
-                                    foreach (var linea in LineasChecklist(ee))
-                                        ci.Item().Text(linea).FontSize(8);
-                                    if (ee.Checklist.Count == 0)
-                                        ci.Item().Text(T("No realizadas")).FontSize(8).FontColor(Colors.Grey.Darken1);
-                                });
-                                r.RelativeItem(2).PaddingLeft(6).Column(ci =>
-                                {
-                                    ci.Item().Text(T("Daños previos")).Bold().FontSize(8);
-                                    ci.Item().Text(TextoDanos(ee)).FontSize(8);
-                                });
-                                r.RelativeItem(2).PaddingLeft(6).Column(ci =>
-                                {
-                                    ci.Item().Text(T("Accesorios entregados")).Bold().FontSize(8);
-                                    ci.Item().Text(TextoAccesorios(ee)).FontSize(8);
-                                });
+                                c.Item().Text(etiqueta).FontSize(8).FontColor(gris);
+                                c.Item().Text(valor).Bold().FontSize(destacado ? 15 : 12.5f).FontColor(destacado ? marca : Colors.Grey.Darken4);
                             });
-                        });
-                    }
 
-                    col.Item().PaddingTop(10);
+                        Dato(r, T("Fecha de entrada"), rep.FechaRecepcion.ToString("dd/MM/yyyy"));
+                        Dato(r, T("Entrega estimada"), rep.FechaEstimadaEntrega?.ToString("dd/MM/yyyy") ?? T("Por confirmar"));
+                        if (conDetalles && totalDetalles.HasValue)
+                            Dato(r, T("TOTAL (IVA incl.):").TrimEnd(':'), $"{totalDetalles:N2} €", true);
+                        else if (rep.PrecioEstimado.HasValue)
+                            Dato(r, T("Presupuesto estimado:").TrimEnd(':'), $"{rep.PrecioEstimado:N2} €", true);
+                        else
+                            Dato(r, T("Presupuesto estimado:").TrimEnd(':'), T("Pendiente de diagnóstico"));
+                    });
 
-                    // Descripción falla
-                    col.Item().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(8).Column(c =>
+                    // ── Avería indicada por el cliente ──
+                    col.Item().Element(Tarjeta).Column(c =>
                     {
-                        c.Item().Text(T("DESCRIPCIÓN DE LA FALLA")).Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
-                        c.Item().Text(rep.DescripcionFalla);
+                        Titulo(c, T("DESCRIPCIÓN DE LA FALLA"));
+                        c.Item().Text(rep.DescripcionFalla).FontSize(10.5f);
                         if (!string.IsNullOrEmpty(rep.ObservacionesTecnico))
                         {
-                            c.Item().PaddingTop(4).Text(T("OBSERVACIONES DEL TÉCNICO"))
-                             .Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
+                            c.Item().PaddingTop(6);
+                            Titulo(c, T("OBSERVACIONES DEL TÉCNICO"));
                             c.Item().Text(rep.ObservacionesTecnico);
                         }
                     });
 
-                    // Repuestos
-                    if (rep.Detalles.Any())
+                    // ── Cómo llega el equipo: comprobaciones en fichas, daños y accesorios ──
+                    if (!rep.EstadoEntrada.EstaVacio)
                     {
-                        col.Item().PaddingTop(10);
-                        col.Item().Table(table =>
+                        var ee = rep.EstadoEntrada;
+                        col.Item().Element(Tarjeta).Column(c =>
                         {
-                            table.ColumnsDefinition(cols =>
-                            {
-                                cols.RelativeColumn(5); cols.RelativeColumn(1);
-                                cols.RelativeColumn(2); cols.RelativeColumn(2);
-                            });
-                            table.Header(header =>
-                            {
-                                static IContainer H(IContainer c) =>
-                                    c.Background(Colors.Blue.Darken2).Padding(5)
-                                     .DefaultTextStyle(t => t.FontColor(Colors.White).Bold().FontSize(9));
-                                header.Cell().Element(H).Text(T("Repuesto / Servicio"));
-                                header.Cell().Element(H).AlignCenter().Text(T("Cant."));
-                                header.Cell().Element(H).AlignRight().Text(T("Precio unit."));
-                                header.Cell().Element(H).AlignRight().Text(T("Subtotal"));
-                            });
-                            bool par = false;
-                            foreach (var d in rep.Detalles)
-                            {
-                                var bg = par ? Colors.Grey.Lighten4 : Colors.White;
-                                par = !par;
-                                static IContainer R(IContainer c, string bg) => c.Background(bg).Padding(5);
-                                table.Cell().Element(c => R(c, bg)).Text(d.Descripcion);
-                                table.Cell().Element(c => R(c, bg)).AlignCenter().Text(d.Cantidad.ToString());
-                                table.Cell().Element(c => R(c, bg)).AlignRight().Text($"{d.PrecioUnitario:F2} €");
-                                table.Cell().Element(c => R(c, bg)).AlignRight().Text($"{d.Subtotal:F2} €");
-                            }
-                        });
+                            Titulo(c, T("ESTADO DEL EQUIPO A LA ENTRADA"));
+                            var fichas = EstadoEntrada.Pruebas
+                                .Where(pr => ee.Checklist.ContainsKey(pr.Clave))
+                                .Select(pr => (Texto: T(pr.Texto), Clave: pr.Clave, Valor: ee.Checklist[pr.Clave]))
+                                .ToList();
+                            if (ee.Checklist.TryGetValue(EstadoEntrada.ClaveMojado, out var moj))
+                                fichas.Add((T("¿Mojado?"), EstadoEntrada.ClaveMojado, moj));
 
-                        col.Item().PaddingTop(8).AlignRight().Width(220).Table(t =>
+                            if (fichas.Count > 0)
+                            {
+                                c.Item().Table(t =>
+                                {
+                                    t.ColumnsDefinition(cd => { cd.RelativeColumn(); cd.RelativeColumn(); cd.RelativeColumn(); });
+                                    foreach (var f in fichas)
+                                    {
+                                        // Mojado: "sí" es lo malo
+                                        var malo  = f.Clave == EstadoEntrada.ClaveMojado ? f.Valor == "si" : f.Valor == "ko";
+                                        var bueno = f.Clave == EstadoEntrada.ClaveMojado ? f.Valor == "no" : f.Valor == "ok";
+                                        var (fondo, color) = malo ? (Colors.Red.Lighten5, Colors.Red.Darken3)
+                                                           : bueno ? (Colors.Green.Lighten5, Colors.Green.Darken3)
+                                                           : (Colors.Grey.Lighten4, Colors.Grey.Darken2);
+                                        t.Cell().Padding(2).Background(fondo).PaddingVertical(3).PaddingHorizontal(6).Row(fr =>
+                                        {
+                                            fr.RelativeItem().Text(f.Texto).FontSize(8.5f);
+                                            fr.AutoItem().Text(T(EstadoEntrada.TextoResultado(f.Clave, f.Valor))).Bold().FontSize(8.5f).FontColor(color);
+                                        });
+                                    }
+                                });
+                            }
+                            else
+                                c.Item().Text(T("No realizadas")).FontSize(8.5f).FontColor(gris);
+
+                            c.Item().PaddingTop(6).Row(rr =>
+                            {
+                                rr.RelativeItem().Text(tx =>
+                                {
+                                    tx.Span(T("Daños previos") + ": ").Bold().FontSize(8.5f);
+                                    tx.Span(TextoDanos(ee)).FontSize(8.5f);
+                                });
+                                rr.ConstantItem(10);
+                                rr.RelativeItem().Text(tx =>
+                                {
+                                    tx.Span(T("Accesorios entregados") + ": ").Bold().FontSize(8.5f);
+                                    tx.Span(TextoAccesorios(ee)).FontSize(8.5f);
+                                });
+                            });
+                        });
+                    }
+
+                    // ── Repuestos y servicios con importes ──
+                    if (conDetalles)
+                    {
+                        col.Item().Column(c =>
                         {
-                            t.ColumnsDefinition(c => { c.RelativeColumn(3); c.RelativeColumn(2); });
+                            c.Item().Table(table =>
+                            {
+                                table.ColumnsDefinition(cols =>
+                                {
+                                    cols.RelativeColumn(5); cols.RelativeColumn(1);
+                                    cols.RelativeColumn(2); cols.RelativeColumn(2);
+                                });
+                                table.Header(header =>
+                                {
+                                    IContainer H(IContainer x) => x.Background(marca).PaddingVertical(5).PaddingHorizontal(6)
+                                        .DefaultTextStyle(st => st.FontColor(Colors.White).Bold().FontSize(8.5f));
+                                    header.Cell().Element(H).Text(T("Repuesto / Servicio"));
+                                    header.Cell().Element(H).AlignCenter().Text(T("Cant."));
+                                    header.Cell().Element(H).AlignRight().Text(T("Precio unit."));
+                                    header.Cell().Element(H).AlignRight().Text(T("Subtotal"));
+                                });
+                                var par = false;
+                                foreach (var d in rep.Detalles)
+                                {
+                                    var bg = par ? Colors.Grey.Lighten4 : Colors.White;
+                                    par = !par;
+                                    IContainer R(IContainer x) => x.Background(bg).PaddingVertical(4).PaddingHorizontal(6);
+                                    table.Cell().Element(R).Text(d.Descripcion);
+                                    table.Cell().Element(R).AlignCenter().Text(d.Cantidad.ToString());
+                                    table.Cell().Element(R).AlignRight().Text($"{d.PrecioUnitario:N2} €");
+                                    table.Cell().Element(R).AlignRight().Text($"{d.Subtotal:N2} €");
+                                }
+                            });
                             if (rep.BaseImponible.HasValue)
+                                c.Item().PaddingTop(4).AlignRight().Text(tx =>
+                                {
+                                    tx.Span(T("Base imponible:") + $" {rep.BaseImponible:N2} €   ").FontSize(8.5f).FontColor(gris);
+                                    tx.Span(T($"IVA ({rep.PorcentajeIva:0}%):") + $" {rep.ImporteIva:N2} €").FontSize(8.5f).FontColor(gris);
+                                });
+                            c.Item().PaddingTop(3).AlignRight().Text(tx =>
                             {
-                                t.Cell().Padding(3).Text(T("Base imponible:"));
-                                t.Cell().Padding(3).AlignRight().Text($"{rep.BaseImponible:F2} €");
-                                t.Cell().Padding(3).Text(T($"IVA ({rep.PorcentajeIva:0}%):"));
-                                t.Cell().Padding(3).AlignRight().Text($"{rep.ImporteIva:F2} €");
-                                t.Cell().ColumnSpan(2).LineHorizontal(1).LineColor(Colors.Blue.Darken2);
-                            }
-                            t.Cell().Padding(3).Text(T("TOTAL:")).Bold();
-                            t.Cell().Padding(3).AlignRight().Text($"{rep.Total:F2} €").Bold();
+                                tx.Span(T("TOTAL (IVA incl.):") + " ").Bold().FontSize(11);
+                                tx.Span($"{totalDetalles:N2} €").Bold().FontSize(11).FontColor(marca);
+                            });
                         });
                     }
 
-                    // Precio estimado siempre visible aunque no haya detalles
-                    if (rep.PrecioEstimado.HasValue && !rep.BaseImponible.HasValue && !rep.Detalles.Any())
+                    // ── Seguimiento (QR) y firmas: siempre juntos en la misma página ──
+                    col.Item().PaddingTop(4).ShowEntire().Row(r =>
                     {
-                        col.Item().PaddingTop(10).AlignRight().Width(220).Table(t =>
+                        if (mostrarQr)
                         {
-                            t.ColumnsDefinition(c => { c.RelativeColumn(3); c.RelativeColumn(2); });
-                            t.Cell().Padding(3).Text(T("Precio estimado:")).Bold();
-                            t.Cell().Padding(3).AlignRight().Text($"{rep.PrecioEstimado:F2} €").Bold();
-                        });
-                    }
-
-                    // Firmas
-                    col.Item().PaddingTop(30).Row(r =>
-                    {
-                        r.RelativeItem().Column(c =>
+                            r.ConstantItem(70, Unit.Millimetre).Element(Tarjeta).Row(q =>
+                            {
+                                q.ConstantItem(24, Unit.Millimetre).Image(GenerarQrPng(urlSeguimiento ?? rep.NumeroOrden, 160));
+                                q.ConstantItem(6);
+                                q.RelativeItem().AlignMiddle().Column(c =>
+                                {
+                                    c.Item().Text(T(urlSeguimiento != null ? "Sigue tu reparación" : "Tu número de orden")).Bold().FontSize(9).FontColor(marca);
+                                    c.Item().Text(T(urlSeguimiento != null
+                                        ? "Escanea el código para ver en qué punto está tu reparación."
+                                        : "Presenta este código al recoger tu equipo.")).FontSize(8);
+                                });
+                            });
+                            r.ConstantItem(14);
+                        }
+                        r.RelativeItem().AlignBottom().Column(c =>
                         {
-                            c.Item().LineHorizontal(0.5f).LineColor(Colors.Grey.Lighten1);
-                            c.Item().AlignCenter().Text(T("Firma del cliente")).FontSize(9).FontColor(Colors.Grey.Darken1);
-                        });
-                        r.ConstantItem(60);
-                        r.RelativeItem().Column(c =>
-                        {
-                            c.Item().LineHorizontal(0.5f).LineColor(Colors.Grey.Lighten1);
-                            c.Item().AlignCenter().Text(T("Firma del técnico")).FontSize(9).FontColor(Colors.Grey.Darken1);
+                            c.Item().Text(T("Conserva este resguardo: lo necesitarás para recoger tu equipo.")).FontSize(8.5f).FontColor(gris);
+                            c.Item().PaddingTop(30).Row(f =>
+                            {
+                                f.RelativeItem().Column(x =>
+                                {
+                                    x.Item().LineHorizontal(0.6f).LineColor(Colors.Grey.Medium);
+                                    x.Item().AlignCenter().Text(T("Firma del cliente")).FontSize(8).FontColor(gris);
+                                });
+                                f.ConstantItem(16);
+                                f.RelativeItem().Column(x =>
+                                {
+                                    x.Item().LineHorizontal(0.6f).LineColor(Colors.Grey.Medium);
+                                    x.Item().AlignCenter().Text(T("Firma del técnico")).FontSize(8).FontColor(gris);
+                                });
+                            });
                         });
                     });
 
-                    // Cláusulas
-                    if (!string.IsNullOrEmpty(clausRep))
+                    // ── Condiciones en letra pequeña ──
+                    if (!string.IsNullOrEmpty(clausRep) || !string.IsNullOrEmpty(clausRec))
                     {
-                        col.Item().PaddingTop(12).Column(c =>
+                        col.Item().Background(Colors.Grey.Lighten4).Padding(8).Column(c =>
                         {
-                            c.Item().Text(T("CLÁUSULA DE REPARACIÓN")).Bold().FontSize(8).FontColor(Colors.Grey.Darken2);
-                            c.Item().PaddingTop(2).Text(clausRep).FontSize(8).FontColor(Colors.Grey.Darken1).Italic();
+                            if (!string.IsNullOrEmpty(clausRep))
+                            {
+                                c.Item().Text(T("CLÁUSULA DE REPARACIÓN")).Bold().FontSize(7.5f).FontColor(Colors.Grey.Darken2);
+                                c.Item().PaddingTop(1).Text(clausRep).FontSize(7.5f).FontColor(Colors.Grey.Darken2);
+                            }
+                            if (!string.IsNullOrEmpty(clausRec))
+                            {
+                                c.Item().PaddingTop(4).Text(T("CONDICIONES DE RECOGIDA")).Bold().FontSize(7.5f).FontColor(Colors.Grey.Darken2);
+                                c.Item().PaddingTop(1).Text(clausRec).FontSize(7.5f).FontColor(Colors.Grey.Darken2);
+                            }
                         });
-                    }
-                    if (!string.IsNullOrEmpty(clausRec))
-                    {
-                        col.Item().PaddingTop(8).Column(c =>
-                        {
-                            c.Item().Text(T("CONDICIONES DE RECOGIDA")).Bold().FontSize(8).FontColor(Colors.Grey.Darken2);
-                            c.Item().PaddingTop(2).Text(clausRec).FontSize(8).FontColor(Colors.Grey.Darken1).Italic();
-                        });
-                    }
-
-                    // QR (URL digital si está configurada, o número de orden)
-                    if (mostrarQr)
-                    {
-                        var urlPublicaR = config.GetValueOrDefault("empresa_url_publica", "").TrimEnd('/');
-                        var qrContentR  = string.IsNullOrEmpty(urlPublicaR)
-                            ? rep.NumeroOrden
-                            : $"{urlPublicaR}/portal/reparacion/{rep.Id}?t={_enlaces.Crear(EnlacesPublicos.Reparacion, rep.Id)}";
-                        var qr = GenerarQrPng(qrContentR, 120);
-                        col.Item().PaddingTop(8).AlignRight().Width(28, Unit.Millimetre).Image(qr);
-                    }
-
-                    if (!string.IsNullOrEmpty(pie))
-                    {
-                        col.Item().PaddingTop(8).LineHorizontal(0.5f).LineColor(Colors.Grey.Lighten2);
-                        col.Item().PaddingTop(4).Text(pie).FontSize(8).FontColor(Colors.Grey.Darken1).Italic();
                     }
                 });
+
+                // ── Pie: mensaje de la tienda ──
+                if (!string.IsNullOrEmpty(pie))
+                    page.Footer().PaddingTop(6).BorderTop(0.5f).BorderColor(borde).PaddingTop(4)
+                        .AlignCenter().Text(pie).FontSize(8.5f).FontColor(gris).Italic();
             });
         }).GeneratePdf();
     }
