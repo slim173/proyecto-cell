@@ -185,6 +185,24 @@ public class PdfService : IPdfService
                         });
                     }
 
+                    // QR a la web de la tienda
+                    var (webF, webFCorta) = WebTienda(config);
+                    if (webF.Length > 0 && config.GetValueOrDefault("ticket_mostrar_qr", "true").Equals("true", StringComparison.OrdinalIgnoreCase))
+                    {
+                        col.Item().PaddingTop(14).ShowEntire().AlignRight().Width(92, Unit.Millimetre)
+                           .Border(1).BorderColor(Colors.Grey.Lighten2).Padding(9).Row(q =>
+                        {
+                            q.ConstantItem(26, Unit.Millimetre).Image(GenerarQrPng(webF, 170));
+                            q.ConstantItem(9);
+                            q.RelativeItem().AlignMiddle().Column(c =>
+                            {
+                                c.Item().Text(T("Visita nuestra web")).Bold().FontSize(11).FontColor(Colors.Blue.Darken2);
+                                c.Item().PaddingTop(1).Text(T("Escanea el código para ver nuestros servicios y pedir cita.")).FontSize(8.5f);
+                                c.Item().PaddingTop(3).Hyperlink(webF).Text(webFCorta).FontSize(9.5f).Bold();
+                            });
+                        });
+                    }
+
                     if (!string.IsNullOrEmpty(pie))
                     {
                         col.Item().PaddingTop(20).LineHorizontal(0.5f).LineColor(Colors.Grey.Lighten2);
@@ -211,6 +229,8 @@ public class PdfService : IPdfService
         float fsTiny= Math.Max(6f, fs - 1);
 
         var urlPubFact = config.GetValueOrDefault("empresa_url_publica", "").TrimEnd('/');
+        var (webFT, webFTCorta) = WebTienda(config);
+        var qrWebF = webFT.Length > 0 && config.GetValueOrDefault("ticket_mostrar_qr", "true").Equals("true", StringComparison.OrdinalIgnoreCase);
         float altoFacturaMm = 45f
             + (logo != null ? 14f : 0f)
             + (!string.IsNullOrEmpty(empresaTel) ? 4f : 0f)
@@ -219,6 +239,7 @@ public class PdfService : IPdfService
             + factura.Lineas.Count * 7f
             + 22f
             + (!string.IsNullOrEmpty(urlPubFact) ? 28f : 0f)
+            + (qrWebF ? 36f : 0f)
             + (!string.IsNullOrEmpty(pie) ? 12f : 0f)
             + (factura.VerifactuNif != null ? 44f : 0f)
             + (string.IsNullOrWhiteSpace(factura.Observaciones) ? 0f : 8f + factura.Observaciones.Length / 35f * 3.5f)
@@ -327,6 +348,15 @@ public class PdfService : IPdfService
                         var qrPngFT = GenerarQrPng(qrUrlFT, 120);
                         col.Item().PaddingTop(4).AlignCenter().Width(22, Unit.Millimetre).Image(qrPngFT);
                         col.Item().AlignCenter().Text(T("Ver factura digital")).FontSize(fsTiny);
+                    }
+
+                    // QR a la web de la tienda
+                    if (qrWebF)
+                    {
+                        col.Item().PaddingTop(4).LineHorizontal(0.5f).LineColor(Colors.Black);
+                        col.Item().PaddingTop(3).AlignCenter().Text(T("Visita nuestra web")).Bold().FontSize(fs);
+                        col.Item().PaddingTop(2).AlignCenter().Width(22, Unit.Millimetre).Image(GenerarQrPng(webFT, 120));
+                        col.Item().AlignCenter().Text(webFTCorta).FontSize(fsTiny);
                     }
 
                     if (!string.IsNullOrEmpty(pie))
@@ -457,21 +487,22 @@ public class PdfService : IPdfService
         var pie       = config.GetValueOrDefault("factura_pie_texto", "");
         var logo      = await GetLogoAsync(config);
 
-        // El resguardo del cliente va sin código QR (ticket_mostrar_qr sigue valiendo para las ventas)
+        // El QR del resguardo lleva a la web de la tienda (Empresa → Web)
+        var mostrarQr = config.GetValueOrDefault("ticket_mostrar_qr", "true").Equals("true", StringComparison.OrdinalIgnoreCase);
         return formato switch
         {
-            "ticket_80mm" => GenerarOrdenReparacionTermica(config, rep, 80f, clausRep, clausRec, false, pie, logo),
-            "ticket_58mm" => GenerarOrdenReparacionTermica(config, rep, 58f, clausRep, clausRec, false, pie, logo),
-            _             => GenerarOrdenReparacionA4(config, rep, clausRep, clausRec, pie, logo)
+            "ticket_80mm" => GenerarOrdenReparacionTermica(config, rep, 80f, clausRep, clausRec, mostrarQr, pie, logo),
+            "ticket_58mm" => GenerarOrdenReparacionTermica(config, rep, 58f, clausRep, clausRec, mostrarQr, pie, logo),
+            _             => GenerarOrdenReparacionA4(config, rep, clausRep, clausRec, mostrarQr, pie, logo)
         };
     }
 
     private byte[] GenerarOrdenReparacionA4(
         Dictionary<string, string> config, ReparacionDto rep,
-        string clausRep, string clausRec, string pie, byte[]? logo)
+        string clausRep, string clausRec, bool mostrarQr, string pie, byte[]? logo)
     {
         // Resguardo que se lleva el cliente: lo importante (número, equipo, fechas y precio) se ve de un vistazo.
-        // Prioridad, técnico, PIN y patrón son internos y no salen aquí. Sin QR: letra grande y que llene la hoja.
+        // Prioridad, técnico, PIN y patrón son internos y no salen aquí. El QR lleva a la web de la tienda.
         var marca  = Colors.Blue.Darken2;
         var suave  = Colors.Blue.Lighten5;
         var borde  = Colors.Grey.Lighten2;
@@ -509,7 +540,7 @@ public class PdfService : IPdfService
             {
                 if (Textos.Rtl) page.ContentFromRightToLeft();
                 page.Size(PageSizes.A4);
-                page.Margin(1.2f, Unit.Centimetre);
+                page.Margin(1.1f, Unit.Centimetre);
                 page.DefaultTextStyle(x => Fuente(x).FontSize(11).FontColor(Colors.Grey.Darken4));
 
                 // ── Cabecera: tienda a un lado, número de orden destacado al otro ──
@@ -541,7 +572,7 @@ public class PdfService : IPdfService
 
                 page.Content().Column(col =>
                 {
-                    col.Spacing(9);
+                    col.Spacing(8);
 
                     // ── Cliente y equipo, uno al lado del otro ──
                     col.Item().Row(r =>
@@ -693,9 +724,24 @@ public class PdfService : IPdfService
                         });
                     }
 
-                    // ── Firmas: siempre en la misma página ──
-                    col.Item().PaddingTop(4).ShowEntire().Row(r =>
+                    // ── QR a la web y firmas: siempre juntos en la misma página ──
+                    col.Item().PaddingTop(2).ShowEntire().Row(r =>
                     {
+                        if (mostrarQr && web.Length > 0)
+                        {
+                            r.ConstantItem(84, Unit.Millimetre).Border(1).BorderColor(borde).Padding(5).Row(q =>
+                            {
+                                q.ConstantItem(20, Unit.Millimetre).Image(GenerarQrPng(web, 170));
+                                q.ConstantItem(8);
+                                q.RelativeItem().AlignMiddle().Column(c =>
+                                {
+                                    c.Item().Text(T("Visita nuestra web")).Bold().FontSize(11).FontColor(marca);
+                                    c.Item().PaddingTop(1).Text(T("Escanea el código para ver nuestros servicios y pedir cita.")).FontSize(9);
+                                    c.Item().PaddingTop(3).Hyperlink(web).Text(webCorta).FontSize(9.5f).Bold();
+                                });
+                            });
+                            r.ConstantItem(14);
+                        }
                         r.RelativeItem().AlignBottom().Column(c =>
                         {
                             c.Item().Text(T("Conserva este resguardo: lo necesitarás para recoger tu equipo.")).FontSize(10.5f).FontColor(gris);
@@ -759,9 +805,12 @@ public class PdfService : IPdfService
         float fsMed = fs + 1;
         float fsTiny= Math.Max(6f, fs - 1);
         var urlPublicaRT = config.GetValueOrDefault("empresa_url_publica", "").TrimEnd('/');
-        var qrContentRT  = !string.IsNullOrEmpty(urlPublicaRT)
-            ? $"{urlPublicaRT}/portal/reparacion/{rep.Id}?t={_enlaces.Crear(EnlacesPublicos.Reparacion, rep.Id)}"
-            : rep.NumeroOrden;
+        var (webRT, webRTCorta) = WebTienda(config);
+        // El QR lleva a la web de la tienda; sin web, al seguimiento o al número de orden
+        var qrContentRT  = webRT.Length > 0 ? webRT
+            : !string.IsNullOrEmpty(urlPublicaRT)
+                ? $"{urlPublicaRT}/portal/reparacion/{rep.Id}?t={_enlaces.Crear(EnlacesPublicos.Reparacion, rep.Id)}"
+                : rep.NumeroOrden;
         byte[]? qrPng = mostrarQr ? GenerarQrPng(qrContentRT, 160) : null;
 
         float altoRepMm = 95f
@@ -777,7 +826,7 @@ public class PdfService : IPdfService
                   + (TextoDanos(rep.EstadoEntrada).Length + TextoAccesorios(rep.EstadoEntrada).Length) / 40f * 3.5f)
             + rep.Detalles.Count * 7f
             + 22f
-            + (mostrarQr ? 30f : 0f)
+            + (mostrarQr ? 35f : 0f)
             + (!string.IsNullOrEmpty(clausRep) ? Math.Min(clausRep.Length / 45f * 4f, 60f) : 0f)
             + (!string.IsNullOrEmpty(clausRec) ? Math.Min(clausRec.Length / 45f * 4f, 60f) : 0f)
             + (!string.IsNullOrEmpty(pie) ? 12f : 0f)
@@ -883,7 +932,7 @@ public class PdfService : IPdfService
                         col.Item().Row(r =>
                         {
                             r.RelativeItem().Text(T("TOTAL:")).Bold().FontSize(fsMed);
-                            r.AutoItem().AlignRight().Text($"{rep.Total:F2} €").Bold().FontSize(fsMed);
+                            r.AutoItem().AlignRight().Text($"{(rep.Total ?? rep.Detalles.Sum(d => d.Subtotal)):F2} €").Bold().FontSize(fsMed);
                         });
                     }
 
@@ -917,8 +966,9 @@ public class PdfService : IPdfService
                     // QR
                     if (qrPng != null)
                     {
-                        col.Item().PaddingTop(5).AlignCenter().Width(22, Unit.Millimetre).Image(qrPng);
-                        col.Item().AlignCenter().Text(rep.NumeroOrden).FontSize(fsTiny);
+                        if (webRT.Length > 0) col.Item().PaddingTop(4).AlignCenter().Text(T("Visita nuestra web")).Bold().FontSize(fs);
+                        col.Item().PaddingTop(webRT.Length > 0 ? 2 : 5).AlignCenter().Width(22, Unit.Millimetre).Image(qrPng);
+                        col.Item().AlignCenter().Text(webRT.Length > 0 ? webRTCorta : rep.NumeroOrden).FontSize(fsTiny);
                     }
 
                     // Cláusulas
