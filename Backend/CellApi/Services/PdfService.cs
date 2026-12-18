@@ -454,25 +454,24 @@ public class PdfService : IPdfService
         var formato   = formatoOverride ?? config.GetValueOrDefault("ticket_formato", "a4");
         var clausRep  = config.GetValueOrDefault("ticket_clausula_reparacion", "");
         var clausRec  = config.GetValueOrDefault("ticket_clausula_recogida",   "");
-        var mostrarQr = config.GetValueOrDefault("ticket_mostrar_qr", "true")
-                              .Equals("true", StringComparison.OrdinalIgnoreCase);
         var pie       = config.GetValueOrDefault("factura_pie_texto", "");
         var logo      = await GetLogoAsync(config);
 
+        // El resguardo del cliente va sin código QR (ticket_mostrar_qr sigue valiendo para las ventas)
         return formato switch
         {
-            "ticket_80mm" => GenerarOrdenReparacionTermica(config, rep, 80f, clausRep, clausRec, mostrarQr, pie, logo),
-            "ticket_58mm" => GenerarOrdenReparacionTermica(config, rep, 58f, clausRep, clausRec, mostrarQr, pie, logo),
-            _             => GenerarOrdenReparacionA4(config, rep, clausRep, clausRec, mostrarQr, pie, logo)
+            "ticket_80mm" => GenerarOrdenReparacionTermica(config, rep, 80f, clausRep, clausRec, false, pie, logo),
+            "ticket_58mm" => GenerarOrdenReparacionTermica(config, rep, 58f, clausRep, clausRec, false, pie, logo),
+            _             => GenerarOrdenReparacionA4(config, rep, clausRep, clausRec, pie, logo)
         };
     }
 
     private byte[] GenerarOrdenReparacionA4(
         Dictionary<string, string> config, ReparacionDto rep,
-        string clausRep, string clausRec, bool mostrarQr, string pie, byte[]? logo)
+        string clausRep, string clausRec, string pie, byte[]? logo)
     {
         // Resguardo que se lleva el cliente: lo importante (número, equipo, fechas y precio) se ve de un vistazo.
-        // Prioridad, técnico, PIN y patrón son internos y no salen aquí.
+        // Prioridad, técnico, PIN y patrón son internos y no salen aquí. Sin QR: letra grande y que llene la hoja.
         var marca  = Colors.Blue.Darken2;
         var suave  = Colors.Blue.Lighten5;
         var borde  = Colors.Grey.Lighten2;
@@ -486,9 +485,10 @@ public class PdfService : IPdfService
         var tel    = config.GetValueOrDefault("empresa_telefono",  "");
         var email  = config.GetValueOrDefault("empresa_email",     "");
         var lineaDireccion = string.Join(" · ", new[] { direc, $"{cp} {ciudad}".Trim() }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        var lineaTel       = string.IsNullOrEmpty(tel) ? "" : T($"Tel: {tel}");
         var lineaContacto  = string.Join(" · ", new[]
         {
-            string.IsNullOrEmpty(tel) ? "" : T($"Tel: {tel}"), email, string.IsNullOrEmpty(cif) ? "" : T($"CIF: {cif}")
+            email, string.IsNullOrEmpty(cif) ? "" : T($"CIF: {cif}")
         }.Where(x => !string.IsNullOrWhiteSpace(x)));
 
         var equipo = $"{rep.Marca} {rep.Modelo}".Trim();
@@ -496,22 +496,14 @@ public class PdfService : IPdfService
         // Mientras la orden no se cierra no hay total guardado: se suman los repuestos y servicios
         var totalDetalles = rep.Total ?? (conDetalles ? rep.Detalles.Sum(d => d.Subtotal) : (decimal?)null);
 
-        string? urlSeguimiento = null;
-        if (mostrarQr)
-        {
-            var urlPublica = config.GetValueOrDefault("empresa_url_publica", "").TrimEnd('/');
-            if (!string.IsNullOrEmpty(urlPublica))
-                urlSeguimiento = $"{urlPublica}/portal/reparacion/{rep.Id}?t={_enlaces.Crear(EnlacesPublicos.Reparacion, rep.Id)}";
-        }
-        // Web de la tienda (Empresa → Web): el QR lleva a ella si no hay seguimiento, y sale en el pie
+        // Web de la tienda (Empresa → Web): sale en el pie, junto al teléfono
         var web = config.GetValueOrDefault("empresa_web", "").Trim();
         if (web.Length > 0 && !web.Contains("://")) web = "https://" + web;
         var webCorta = web.Length == 0 ? "" : web[(web.IndexOf("://") + 3)..].TrimEnd('/');
-        var qrDestino = urlSeguimiento ?? (web.Length > 0 ? web : rep.NumeroOrden);
 
-        IContainer Tarjeta(IContainer c) => c.Border(1).BorderColor(borde).Padding(9);
+        IContainer Tarjeta(IContainer c) => c.Border(1).BorderColor(borde).Padding(10);
         void Titulo(ColumnDescriptor c, string texto) =>
-            c.Item().PaddingBottom(3).Text(texto).Bold().FontSize(8).FontColor(marca).LetterSpacing(0.04f);
+            c.Item().PaddingBottom(4).Text(texto).Bold().FontSize(10).FontColor(marca).LetterSpacing(0.04f);
 
         return Document.Create(container =>
         {
@@ -519,8 +511,8 @@ public class PdfService : IPdfService
             {
                 if (Textos.Rtl) page.ContentFromRightToLeft();
                 page.Size(PageSizes.A4);
-                page.Margin(1.3f, Unit.Centimetre);
-                page.DefaultTextStyle(x => Fuente(x).FontSize(9.5f).FontColor(Colors.Grey.Darken4));
+                page.Margin(1.2f, Unit.Centimetre);
+                page.DefaultTextStyle(x => Fuente(x).FontSize(11).FontColor(Colors.Grey.Darken4));
 
                 // ── Cabecera: tienda a un lado, número de orden destacado al otro ──
                 page.Header().Column(h =>
@@ -529,28 +521,29 @@ public class PdfService : IPdfService
                     {
                         if (logo != null)
                         {
-                            row.ConstantItem(30, Unit.Millimetre).Height(20, Unit.Millimetre).AlignMiddle().Image(logo).FitArea();
-                            row.ConstantItem(8);
+                            row.ConstantItem(38, Unit.Millimetre).Height(25, Unit.Millimetre).AlignMiddle().Image(logo).FitArea();
+                            row.ConstantItem(10);
                         }
                         row.RelativeItem().AlignMiddle().Column(c =>
                         {
-                            c.Item().Text(nombre).Bold().FontSize(17).FontColor(marca);
-                            if (lineaDireccion.Length > 0) c.Item().Text(lineaDireccion).FontSize(8.5f).FontColor(gris);
-                            if (lineaContacto.Length > 0)  c.Item().Text(lineaContacto).FontSize(8.5f).FontColor(gris);
+                            c.Item().Text(nombre).Bold().FontSize(22).FontColor(marca);
+                            if (lineaDireccion.Length > 0) c.Item().Text(lineaDireccion).FontSize(9.5f).FontColor(gris);
+                            if (lineaTel.Length > 0)       c.Item().Text(lineaTel).FontSize(10.5f).Bold().FontColor(Colors.Grey.Darken3);
+                            if (lineaContacto.Length > 0)  c.Item().Text(lineaContacto).FontSize(9.5f).FontColor(gris);
                         });
-                        row.ConstantItem(62, Unit.Millimetre).Background(marca).PaddingVertical(8).PaddingHorizontal(10).Column(c =>
+                        row.ConstantItem(72, Unit.Millimetre).Background(marca).PaddingVertical(10).PaddingHorizontal(12).Column(c =>
                         {
-                            c.Item().Text(T("ORDEN DE REPARACIÓN")).Bold().FontSize(8.5f).FontColor(Colors.White).LetterSpacing(0.05f);
-                            c.Item().Text(rep.NumeroOrden).Bold().FontSize(20).FontColor(Colors.White);
-                            c.Item().Text(T($"Fecha: {rep.FechaRecepcion:dd/MM/yyyy}")).FontSize(8.5f).FontColor(Colors.Blue.Lighten4);
+                            c.Item().Text(T("ORDEN DE REPARACIÓN")).Bold().FontSize(10).FontColor(Colors.White).LetterSpacing(0.05f);
+                            c.Item().Text(rep.NumeroOrden).Bold().FontSize(26).FontColor(Colors.White);
+                            c.Item().Text(T($"Fecha: {rep.FechaRecepcion:dd/MM/yyyy}")).FontSize(10.5f).FontColor(Colors.Blue.Lighten4);
                         });
                     });
-                    h.Item().PaddingTop(10).PaddingBottom(10).LineHorizontal(1.2f).LineColor(marca);
+                    h.Item().PaddingTop(10).PaddingBottom(10).LineHorizontal(1.5f).LineColor(marca);
                 });
 
                 page.Content().Column(col =>
                 {
-                    col.Spacing(10);
+                    col.Spacing(9);
 
                     // ── Cliente y equipo, uno al lado del otro ──
                     col.Item().Row(r =>
@@ -558,28 +551,28 @@ public class PdfService : IPdfService
                         r.RelativeItem().Element(Tarjeta).Column(c =>
                         {
                             Titulo(c, T("CLIENTE"));
-                            c.Item().Text(rep.ClienteNombreCompleto ?? "").Bold().FontSize(11.5f);
+                            c.Item().Text(rep.ClienteNombreCompleto ?? "").Bold().FontSize(14.5f);
                             if (!string.IsNullOrEmpty(rep.ClienteTelefono)) c.Item().Text(T($"Tel: {rep.ClienteTelefono}"));
                             if (!string.IsNullOrEmpty(rep.ClienteEmail))    c.Item().Text(rep.ClienteEmail).FontColor(gris);
                         });
-                        r.ConstantItem(10);
+                        r.ConstantItem(14);
                         r.RelativeItem().Element(Tarjeta).Column(c =>
                         {
                             Titulo(c, T("DISPOSITIVO"));
-                            c.Item().Text(equipo.Length > 0 ? equipo : T(rep.Dispositivo)).Bold().FontSize(11.5f);
+                            c.Item().Text(equipo.Length > 0 ? equipo : T(rep.Dispositivo)).Bold().FontSize(14.5f);
                             if (equipo.Length > 0) c.Item().Text(T(rep.Dispositivo));
                             if (!string.IsNullOrEmpty(rep.Imei)) c.Item().Text(T($"IMEI/S/N: {rep.Imei}")).FontColor(gris);
                         });
                     });
 
                     // ── Lo que más le importa al cliente: fechas y precio ──
-                    col.Item().Background(suave).Padding(10).Row(r =>
+                    col.Item().Background(suave).Padding(11).Row(r =>
                     {
                         void Dato(RowDescriptor row, string etiqueta, string valor, bool destacado = false) =>
                             row.RelativeItem().Column(c =>
                             {
-                                c.Item().Text(etiqueta).FontSize(8).FontColor(gris);
-                                c.Item().Text(valor).Bold().FontSize(destacado ? 15 : 12.5f).FontColor(destacado ? marca : Colors.Grey.Darken4);
+                                c.Item().Text(etiqueta).FontSize(10).FontColor(gris);
+                                c.Item().Text(valor).Bold().FontSize(destacado ? 20 : 15.5f).FontColor(destacado ? marca : Colors.Grey.Darken4);
                             });
 
                         Dato(r, T("Fecha de entrada"), rep.FechaRecepcion.ToString("dd/MM/yyyy"));
@@ -596,10 +589,10 @@ public class PdfService : IPdfService
                     col.Item().Element(Tarjeta).Column(c =>
                     {
                         Titulo(c, T("DESCRIPCIÓN DE LA FALLA"));
-                        c.Item().Text(rep.DescripcionFalla).FontSize(10.5f);
+                        c.Item().Text(rep.DescripcionFalla).FontSize(13);
                         if (!string.IsNullOrEmpty(rep.ObservacionesTecnico))
                         {
-                            c.Item().PaddingTop(6);
+                            c.Item().PaddingTop(8);
                             Titulo(c, T("OBSERVACIONES DEL TÉCNICO"));
                             c.Item().Text(rep.ObservacionesTecnico);
                         }
@@ -632,35 +625,35 @@ public class PdfService : IPdfService
                                         var (fondo, color) = malo ? (Colors.Red.Lighten5, Colors.Red.Darken3)
                                                            : bueno ? (Colors.Green.Lighten5, Colors.Green.Darken3)
                                                            : (Colors.Grey.Lighten4, Colors.Grey.Darken2);
-                                        t.Cell().Padding(2).Background(fondo).PaddingVertical(3).PaddingHorizontal(6).Row(fr =>
+                                        t.Cell().Padding(2).Background(fondo).PaddingVertical(3).PaddingHorizontal(7).Row(fr =>
                                         {
-                                            fr.RelativeItem().Text(f.Texto).FontSize(8.5f);
-                                            fr.AutoItem().Text(T(EstadoEntrada.TextoResultado(f.Clave, f.Valor))).Bold().FontSize(8.5f).FontColor(color);
+                                            fr.RelativeItem().Text(f.Texto).FontSize(10);
+                                            fr.AutoItem().Text(T(EstadoEntrada.TextoResultado(f.Clave, f.Valor))).Bold().FontSize(10).FontColor(color);
                                         });
                                     }
                                 });
                             }
                             else
-                                c.Item().Text(T("No realizadas")).FontSize(8.5f).FontColor(gris);
+                                c.Item().Text(T("No realizadas")).FontSize(10.5f).FontColor(gris);
 
-                            c.Item().PaddingTop(6).Row(rr =>
+                            c.Item().PaddingTop(8).Row(rr =>
                             {
                                 rr.RelativeItem().Text(tx =>
                                 {
-                                    tx.Span(T("Daños previos") + ": ").Bold().FontSize(8.5f);
-                                    tx.Span(TextoDanos(ee)).FontSize(8.5f);
+                                    tx.Span(T("Daños previos") + ": ").Bold().FontSize(10.5f);
+                                    tx.Span(TextoDanos(ee)).FontSize(10.5f);
                                 });
                                 rr.ConstantItem(10);
                                 rr.RelativeItem().Text(tx =>
                                 {
-                                    tx.Span(T("Accesorios entregados") + ": ").Bold().FontSize(8.5f);
-                                    tx.Span(TextoAccesorios(ee)).FontSize(8.5f);
+                                    tx.Span(T("Accesorios entregados") + ": ").Bold().FontSize(10.5f);
+                                    tx.Span(TextoAccesorios(ee)).FontSize(10.5f);
                                 });
                             });
                         });
                     }
 
-                    // ── Repuestos y servicios con importes ──
+                    // ── Repuestos y servicios con importes (el total sale grande en la banda de arriba) ──
                     if (conDetalles)
                     {
                         col.Item().Column(c =>
@@ -674,8 +667,8 @@ public class PdfService : IPdfService
                                 });
                                 table.Header(header =>
                                 {
-                                    IContainer H(IContainer x) => x.Background(marca).PaddingVertical(5).PaddingHorizontal(6)
-                                        .DefaultTextStyle(st => st.FontColor(Colors.White).Bold().FontSize(8.5f));
+                                    IContainer H(IContainer x) => x.Background(marca).PaddingVertical(7).PaddingHorizontal(8)
+                                        .DefaultTextStyle(st => st.FontColor(Colors.White).Bold().FontSize(10.5f));
                                     header.Cell().Element(H).Text(T("Repuesto / Servicio"));
                                     header.Cell().Element(H).AlignCenter().Text(T("Cant."));
                                     header.Cell().Element(H).AlignRight().Text(T("Precio unit."));
@@ -686,7 +679,7 @@ public class PdfService : IPdfService
                                 {
                                     var bg = par ? Colors.Grey.Lighten4 : Colors.White;
                                     par = !par;
-                                    IContainer R(IContainer x) => x.Background(bg).PaddingVertical(4).PaddingHorizontal(6);
+                                    IContainer R(IContainer x) => x.Background(bg).PaddingVertical(4).PaddingHorizontal(8);
                                     table.Cell().Element(R).Text(d.Descripcion);
                                     table.Cell().Element(R).AlignCenter().Text(d.Cantidad.ToString());
                                     table.Cell().Element(R).AlignRight().Text($"{d.PrecioUnitario:N2} €");
@@ -696,63 +689,30 @@ public class PdfService : IPdfService
                             if (rep.BaseImponible.HasValue)
                                 c.Item().PaddingTop(4).AlignRight().Text(tx =>
                                 {
-                                    tx.Span(T("Base imponible:") + $" {rep.BaseImponible:N2} €   ").FontSize(8.5f).FontColor(gris);
-                                    tx.Span(T($"IVA ({rep.PorcentajeIva:0}%):") + $" {rep.ImporteIva:N2} €").FontSize(8.5f).FontColor(gris);
+                                    tx.Span(T("Base imponible:") + $" {rep.BaseImponible:N2} €   ").FontSize(10.5f).FontColor(gris);
+                                    tx.Span(T($"IVA ({rep.PorcentajeIva:0}%):") + $" {rep.ImporteIva:N2} €").FontSize(10.5f).FontColor(gris);
                                 });
-                            c.Item().PaddingTop(3).AlignRight().Text(tx =>
-                            {
-                                tx.Span(T("TOTAL (IVA incl.):") + " ").Bold().FontSize(11);
-                                tx.Span($"{totalDetalles:N2} €").Bold().FontSize(11).FontColor(marca);
-                            });
                         });
                     }
 
-                    // ── Seguimiento (QR) y firmas: siempre juntos en la misma página ──
+                    // ── Firmas: siempre en la misma página ──
                     col.Item().PaddingTop(4).ShowEntire().Row(r =>
                     {
-                        if (mostrarQr)
-                        {
-                            r.ConstantItem(70, Unit.Millimetre).Element(Tarjeta).Row(q =>
-                            {
-                                q.ConstantItem(24, Unit.Millimetre).Image(GenerarQrPng(qrDestino, 160));
-                                q.ConstantItem(6);
-                                q.RelativeItem().AlignMiddle().Column(c =>
-                                {
-                                    if (urlSeguimiento != null)
-                                    {
-                                        c.Item().Text(T("Sigue tu reparación")).Bold().FontSize(9).FontColor(marca);
-                                        c.Item().Text(T("Escanea el código para ver en qué punto está tu reparación.")).FontSize(8);
-                                    }
-                                    else if (web.Length > 0)
-                                    {
-                                        c.Item().Text(T("Visita nuestra web")).Bold().FontSize(9).FontColor(marca);
-                                        c.Item().Text(T("Escanea el código para ver nuestros servicios y pedir cita.")).FontSize(8);
-                                        c.Item().PaddingTop(2).Text(webCorta).FontSize(8).Bold();
-                                    }
-                                    else
-                                    {
-                                        c.Item().Text(T("Tu número de orden")).Bold().FontSize(9).FontColor(marca);
-                                        c.Item().Text(T("Presenta este código al recoger tu equipo.")).FontSize(8);
-                                    }
-                                });
-                            });
-                            r.ConstantItem(14);
-                        }
                         r.RelativeItem().AlignBottom().Column(c =>
                         {
-                            c.Item().Text(T("Conserva este resguardo: lo necesitarás para recoger tu equipo.")).FontSize(8.5f).FontColor(gris);
-                            c.Item().PaddingTop(30).Row(f =>
+                            c.Item().Text(T("Conserva este resguardo: lo necesitarás para recoger tu equipo.")).FontSize(10.5f).FontColor(gris);
+                            c.Item().PaddingTop(28).Row(f =>
                             {
                                 f.RelativeItem().Column(x =>
                                 {
                                     x.Item().LineHorizontal(0.6f).LineColor(Colors.Grey.Medium);
-                                    x.Item().AlignCenter().Text(T("Firma del cliente")).FontSize(8).FontColor(gris);
+                                    x.Item().AlignCenter().Text(T("Firma del cliente")).FontSize(10).FontColor(gris);
                                 });
-                                f.ConstantItem(16);
+                                f.ConstantItem(30);
                                 f.RelativeItem().Column(x =>
                                 {
                                     x.Item().LineHorizontal(0.6f).LineColor(Colors.Grey.Medium);
-                                    x.Item().AlignCenter().Text(T("Firma del técnico")).FontSize(8).FontColor(gris);
+                                    x.Item().AlignCenter().Text(T("Firma del técnico")).FontSize(10).FontColor(gris);
                                 });
                             });
                         });
@@ -761,17 +721,17 @@ public class PdfService : IPdfService
                     // ── Condiciones en letra pequeña ──
                     if (!string.IsNullOrEmpty(clausRep) || !string.IsNullOrEmpty(clausRec))
                     {
-                        col.Item().Background(Colors.Grey.Lighten4).Padding(8).Column(c =>
+                        col.Item().ShowEntire().Background(Colors.Grey.Lighten4).Padding(9).Column(c =>
                         {
                             if (!string.IsNullOrEmpty(clausRep))
                             {
-                                c.Item().Text(T("CLÁUSULA DE REPARACIÓN")).Bold().FontSize(7.5f).FontColor(Colors.Grey.Darken2);
-                                c.Item().PaddingTop(1).Text(clausRep).FontSize(7.5f).FontColor(Colors.Grey.Darken2);
+                                c.Item().Text(T("CLÁUSULA DE REPARACIÓN")).Bold().FontSize(8.5f).FontColor(Colors.Grey.Darken2);
+                                c.Item().PaddingTop(1).Text(clausRep).FontSize(8.5f).FontColor(Colors.Grey.Darken2);
                             }
                             if (!string.IsNullOrEmpty(clausRec))
                             {
-                                c.Item().PaddingTop(4).Text(T("CONDICIONES DE RECOGIDA")).Bold().FontSize(7.5f).FontColor(Colors.Grey.Darken2);
-                                c.Item().PaddingTop(1).Text(clausRec).FontSize(7.5f).FontColor(Colors.Grey.Darken2);
+                                c.Item().PaddingTop(6).Text(T("CONDICIONES DE RECOGIDA")).Bold().FontSize(8.5f).FontColor(Colors.Grey.Darken2);
+                                c.Item().PaddingTop(1).Text(clausRec).FontSize(8.5f).FontColor(Colors.Grey.Darken2);
                             }
                         });
                     }
@@ -779,11 +739,11 @@ public class PdfService : IPdfService
 
                 // ── Pie: mensaje de la tienda (con su teléfono) y, al lado, la web ──
                 if (!string.IsNullOrEmpty(pie) || webCorta.Length > 0)
-                    page.Footer().PaddingTop(6).BorderTop(0.5f).BorderColor(borde).PaddingTop(4).AlignCenter().Text(tx =>
+                    page.Footer().PaddingTop(8).BorderTop(0.5f).BorderColor(borde).PaddingTop(4).AlignCenter().Text(tx =>
                     {
-                        if (!string.IsNullOrEmpty(pie)) tx.Span(pie).FontSize(8.5f).FontColor(gris).Italic();
-                        if (!string.IsNullOrEmpty(pie) && webCorta.Length > 0) tx.Span("   ·   ").FontSize(8.5f).FontColor(gris);
-                        if (webCorta.Length > 0) tx.Hyperlink(webCorta, web).FontSize(8.5f).Bold().FontColor(marca);
+                        if (!string.IsNullOrEmpty(pie)) tx.Span(pie).FontSize(10.5f).FontColor(gris).Italic();
+                        if (!string.IsNullOrEmpty(pie) && webCorta.Length > 0) tx.Span("   ·   ").FontSize(10.5f).FontColor(gris);
+                        if (webCorta.Length > 0) tx.Hyperlink(webCorta, web).FontSize(10.5f).Bold().FontColor(marca);
                     });
             });
         }).GeneratePdf();
