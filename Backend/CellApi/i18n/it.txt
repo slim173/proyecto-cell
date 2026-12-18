@@ -166,3 +166,5 @@
 0165|Scansiona il codice per vedere a che punto è la tua riparazione.
 0166|Mostra questo codice al ritiro del dispositivo.
 0167|Conserva questa ricevuta: ti servirà per ritirare il dispositivo.
+0168|Visita il nostro sito
+0169|Scansiona il codice per vedere i nostri servizi e prenotare.

@@ -503,6 +503,11 @@ public class PdfService : IPdfService
             if (!string.IsNullOrEmpty(urlPublica))
                 urlSeguimiento = $"{urlPublica}/portal/reparacion/{rep.Id}?t={_enlaces.Crear(EnlacesPublicos.Reparacion, rep.Id)}";
         }
+        // Web de la tienda (Empresa → Web): el QR lleva a ella si no hay seguimiento, y sale en el pie
+        var web = config.GetValueOrDefault("empresa_web", "").Trim();
+        if (web.Length > 0 && !web.Contains("://")) web = "https://" + web;
+        var webCorta = web.Length == 0 ? "" : web[(web.IndexOf("://") + 3)..].TrimEnd('/');
+        var qrDestino = urlSeguimiento ?? (web.Length > 0 ? web : rep.NumeroOrden);
 
         IContainer Tarjeta(IContainer c) => c.Border(1).BorderColor(borde).Padding(9);
         void Titulo(ColumnDescriptor c, string texto) =>
@@ -709,14 +714,26 @@ public class PdfService : IPdfService
                         {
                             r.ConstantItem(70, Unit.Millimetre).Element(Tarjeta).Row(q =>
                             {
-                                q.ConstantItem(24, Unit.Millimetre).Image(GenerarQrPng(urlSeguimiento ?? rep.NumeroOrden, 160));
+                                q.ConstantItem(24, Unit.Millimetre).Image(GenerarQrPng(qrDestino, 160));
                                 q.ConstantItem(6);
                                 q.RelativeItem().AlignMiddle().Column(c =>
                                 {
-                                    c.Item().Text(T(urlSeguimiento != null ? "Sigue tu reparación" : "Tu número de orden")).Bold().FontSize(9).FontColor(marca);
-                                    c.Item().Text(T(urlSeguimiento != null
-                                        ? "Escanea el código para ver en qué punto está tu reparación."
-                                        : "Presenta este código al recoger tu equipo.")).FontSize(8);
+                                    if (urlSeguimiento != null)
+                                    {
+                                        c.Item().Text(T("Sigue tu reparación")).Bold().FontSize(9).FontColor(marca);
+                                        c.Item().Text(T("Escanea el código para ver en qué punto está tu reparación.")).FontSize(8);
+                                    }
+                                    else if (web.Length > 0)
+                                    {
+                                        c.Item().Text(T("Visita nuestra web")).Bold().FontSize(9).FontColor(marca);
+                                        c.Item().Text(T("Escanea el código para ver nuestros servicios y pedir cita.")).FontSize(8);
+                                        c.Item().PaddingTop(2).Text(webCorta).FontSize(8).Bold();
+                                    }
+                                    else
+                                    {
+                                        c.Item().Text(T("Tu número de orden")).Bold().FontSize(9).FontColor(marca);
+                                        c.Item().Text(T("Presenta este código al recoger tu equipo.")).FontSize(8);
+                                    }
                                 });
                             });
                             r.ConstantItem(14);
@@ -760,10 +777,14 @@ public class PdfService : IPdfService
                     }
                 });
 
-                // ── Pie: mensaje de la tienda ──
-                if (!string.IsNullOrEmpty(pie))
-                    page.Footer().PaddingTop(6).BorderTop(0.5f).BorderColor(borde).PaddingTop(4)
-                        .AlignCenter().Text(pie).FontSize(8.5f).FontColor(gris).Italic();
+                // ── Pie: mensaje de la tienda (con su teléfono) y, al lado, la web ──
+                if (!string.IsNullOrEmpty(pie) || webCorta.Length > 0)
+                    page.Footer().PaddingTop(6).BorderTop(0.5f).BorderColor(borde).PaddingTop(4).AlignCenter().Text(tx =>
+                    {
+                        if (!string.IsNullOrEmpty(pie)) tx.Span(pie).FontSize(8.5f).FontColor(gris).Italic();
+                        if (!string.IsNullOrEmpty(pie) && webCorta.Length > 0) tx.Span("   ·   ").FontSize(8.5f).FontColor(gris);
+                        if (webCorta.Length > 0) tx.Hyperlink(webCorta, web).FontSize(8.5f).Bold().FontColor(marca);
+                    });
             });
         }).GeneratePdf();
     }

@@ -166,3 +166,5 @@
 0165|Scannez le code pour voir où en est votre réparation.
 0166|Présentez ce code lors du retrait de votre appareil.
 0167|Conservez ce reçu : vous en aurez besoin pour récupérer votre appareil.
+0168|Visitez notre site web
+0169|Scannez le code pour voir nos services et prendre rendez-vous.

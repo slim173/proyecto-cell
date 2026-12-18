@@ -166,3 +166,5 @@
 0165|Scan the code to see how your repair is going.
 0166|Show this code when you collect your device.
 0167|Keep this receipt: you will need it to collect your device.
+0168|Visit our website
+0169|Scan the code to see our services and book an appointment.

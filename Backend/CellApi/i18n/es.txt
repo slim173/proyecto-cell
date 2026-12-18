@@ -166,3 +166,5 @@
 0165|Escanea el código para ver en qué punto está tu reparación.
 0166|Presenta este código al recoger tu equipo.
 0167|Conserva este resguardo: lo necesitarás para recoger tu equipo.
+0168|Visita nuestra web
+0169|Escanea el código para ver nuestros servicios y pedir cita.

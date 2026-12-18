@@ -720,7 +720,7 @@ public static class DbMigrator
             ("empresa_ciudad",    "SAN JAVIER",                            "Ciudad"),
             ("empresa_cp",        "30730",                                  "Código postal"),
             ("empresa_email",     "doctormovil20@gmail.com",               "Email de empresa"),
-            ("empresa_web",       "https://doctormovilsj.com/",            "Sitio web"),
+            ("empresa_web",       "https://www.doctormovil.es/inicio",     "Sitio web"),
             ("empresa_logo",      "logos/logo.jpeg",                       "Logo (ruta relativa a wwwroot)"),
             ("factura_pie_texto", "Gracias por confiar en doctor movil Reparaciones 624568022", "Pie de factura"),
             ("iva_porcentaje",    "21",                                     "IVA por defecto (%)"),
