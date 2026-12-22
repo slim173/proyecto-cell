@@ -944,6 +944,7 @@ public class InicioWebDto
     public List<TecnicoWebDto> Equipo       { get; set; } = new();
     public List<TrabajoWebDto> Trabajos     { get; set; } = new();
     public AgendaPublicaDto    Agenda       { get; set; } = new();
+    public AparienciaWebDto    Apariencia   { get; set; } = new();
 }
 
 public class EmpresaWebDto
@@ -1052,4 +1053,41 @@ public class MarcaModeloUsadoDto
     public string  Marca  { get; set; } = "";
     public string? Modelo { get; set; }
     public int     Veces  { get; set; }
+}
+
+/// <summary>Aspecto de la página pública (Empresa → Personalizar página web).</summary>
+public class AparienciaWebDto
+{
+    public string Etiqueta      { get; set; } = "";
+    public string Titulo        { get; set; } = "";
+    public string Subtitulo     { get; set; } = "";
+    public string Aviso         { get; set; } = "";
+    /// <summary>info | aviso | oferta</summary>
+    public string AvisoTipo     { get; set; } = "info";
+    public string Color1        { get; set; } = "";
+    public string Color2        { get; set; } = "";
+    /// <summary>auto | si | no</summary>
+    public string Navidad       { get; set; } = "auto";
+    public string NavidadTexto  { get; set; } = "";
+    public bool   FotosTaller   { get; set; } = true;
+    public bool   VerTrabajos   { get; set; } = true;
+    public bool   VerEquipo     { get; set; } = true;
+    public string OfertasTitulo { get; set; } = "";
+    public List<OfertaWebDto> Ofertas { get; set; } = new();
+}
+
+public class OfertaWebDto
+{
+    public string    Id          { get; set; } = "";
+    public string    Titulo      { get; set; } = "";
+    public string    Texto       { get; set; } = "";
+    public string    Precio      { get; set; } = "";
+    public string    PrecioAntes { get; set; } = "";
+    public string    Imagen      { get; set; } = "";
+    /// <summary>info | cita | whatsapp | enlace | ninguno</summary>
+    public string    Boton       { get; set; } = "info";
+    public string    Enlace      { get; set; } = "";
+    public DateTime? Desde       { get; set; }
+    public DateTime? Hasta       { get; set; }
+    public bool      Activa      { get; set; } = true;
 }

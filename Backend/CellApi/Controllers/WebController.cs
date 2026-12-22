@@ -20,6 +20,7 @@ public class WebController(
     IWebRepository repo,
     IConfiguracionRepository config,
     IEmailService email,
+    IWebImagenRepository imagenes,
     ILogger<WebController> log) : ControllerBase
 {
     public static readonly string[] Servicios = ["diagnostico", "pantalla", "bateria", "datos", "entrega", "otro"];
@@ -32,6 +33,7 @@ public class WebController(
         var cfg    = await config.GetAllAsync();
         var agenda = AgendaWeb.Desde(cfg);
         var logo   = cfg.GetValueOrDefault("empresa_logo", "");
+        var aspecto = AparienciaWeb.Publica(cfg, AgendaWeb.Ahora());
 
         var dto = new InicioWebDto
         {
@@ -50,8 +52,9 @@ public class WebController(
                 Portada      = PortadaWeb.Leer(cfg).Select(PortadaWeb.Url).ToList(),
             },
             Estadisticas = await repo.GetEstadisticasAsync(AgendaWeb.Ahora()),
-            Equipo       = await repo.GetEquipoAsync(),
-            Trabajos     = await repo.GetTrabajosAsync(MaxTrabajos),
+            Equipo       = aspecto.VerEquipo   ? await repo.GetEquipoAsync() : [],
+            Trabajos     = aspecto.VerTrabajos ? await repo.GetTrabajosAsync(MaxTrabajos) : [],
+            Apariencia   = aspecto,
             Agenda       = new AgendaPublicaDto
             {
                 Activa = agenda.Activa, Dias = agenda.Dias.ToList(), DiasVista = AgendaWeb.DiasVista,
@@ -62,6 +65,22 @@ public class WebController(
             },
         };
         return Ok(ApiResponse<InicioWebDto>.Ok(dto));
+    }
+
+    /// <summary>Foto de la portada o de una oferta. <paramref name="e"/>: empresa, si no es la principal.</summary>
+    [HttpGet("imagen/{id:int}")]
+    public async Task<IActionResult> Imagen(int id, [FromQuery] string? e)
+    {
+        var schema = string.IsNullOrEmpty(e) ? Data.ContextoPeticion.SchemaRaiz : e;
+        if (!Data.ContextoPeticion.EsSchemaValido(schema)) return NotFound();
+        try
+        {
+            // Una imagen no cambia nunca (si se sustituye, es otra con otro número)
+            if (await imagenes.ObtenerAsync(schema, id) is not { } img) return NotFound();
+            Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+            return File(img.Contenido, img.Tipo);
+        }
+        catch (Npgsql.PostgresException) { return NotFound(); }
     }
 
     /// <summary>Actividad del taller, para refrescar el contador "en directo".</summary>

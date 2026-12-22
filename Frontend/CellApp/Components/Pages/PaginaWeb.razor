@@ -1,0 +1,536 @@
+@page "/empresa/pagina-web"
+@rendermode InteractiveServer
+@inject EmpresaApiService Svc
+@inject NotificacionService Notif
+@inject IConfiguration Config
+@inject AuthStateService AuthState
+@inject NavigationManager Nav
+
+<PageTitle>@L["Personalizar página web — CellShop"]</PageTitle>
+
+<div class="page-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+    <h4 class="mb-0"><i class="fas fa-paint-brush me-2 text-primary"></i>@L["Personalizar página web"]</h4>
+    <div class="d-flex gap-2">
+        <a href="/empresa" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>@L["Empresa"]</a>
+        <a href="/inicio" target="_blank" class="btn btn-outline-primary"><i class="fas fa-external-link-alt me-1"></i>@L["Ver página"]</a>
+        @if (AuthState.IsAdmin && _datos != null)
+        {
+            <button class="btn btn-primary" @onclick="Guardar" disabled="@(_guardando || _subiendo)">
+                @if (_guardando) { <span class="spinner-border spinner-border-sm me-1"></span> } else { <i class="fas fa-save me-1"></i> }
+                @L["Guardar cambios"]
+            </button>
+        }
+    </div>
+</div>
+
+<LoadingSpinner Cargando="_cargando" />
+
+@if (!_cargando && _datos == null)
+{
+    <div class="alert alert-danger d-flex align-items-center justify-content-between">
+        <span><i class="fas fa-exclamation-triangle me-2"></i>@L["No se pudieron cargar los datos de la empresa. Comprueba la conexión con el servidor."]</span>
+        <button class="btn btn-sm btn-outline-danger" @onclick="CargarAsync">@L["Reintentar"]</button>
+    </div>
+}
+else if (_datos is { } d)
+{
+    <p class="text-muted">
+        @L["Cambia lo que ven los clientes en la página web sin tocar el código. Los cambios se ven en la página al pulsar «Guardar cambios»."]
+    </p>
+    @if (!AuthState.IsAdmin)
+    {
+        <div class="alert alert-info py-2 small">
+            <i class="fas fa-lock me-1"></i>@L["Solo un administrador puede cambiar estos datos. Puedes consultarlos."]
+        </div>
+    }
+    @if (_errores.Count > 0)
+    {
+        <div class="alert alert-danger">
+            @foreach (var e in _errores) { <div><i class="fas fa-times-circle me-1"></i>@L.T(e)</div> }
+        </div>
+    }
+
+    <fieldset disabled="@(!AuthState.IsAdmin)">
+    <div class="row g-4">
+        <div class="col-xl-7">
+
+            <!-- ── Ofertas ── -->
+            <div class="card shadow-sm">
+                <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-tags me-2 text-danger"></i>@L["Carrusel de ofertas"]</span>
+                    <span class="badge bg-secondary">@d.Ofertas.Count / @MaxOfertas</span>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small">
+                        @L["Aparece debajo de la portada y va pasando solo. Puedes poner una foto, un precio y un botón. Con las fechas, la oferta sale y se quita sola."]
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">@L["Título de la sección"]</label>
+                        <input class="form-control" maxlength="60" @bind="d.OfertasTitulo" placeholder="@L["Ofertas del momento"]" />
+                    </div>
+
+                    @if (d.Ofertas.Count == 0)
+                    {
+                        <div class="text-center text-muted border rounded py-4 mb-3" style="border-style:dashed !important">
+                            <i class="fas fa-tags fa-2x mb-2 d-block opacity-50"></i>
+                            @L["Todavía no hay ofertas. La sección no se ve en la página hasta que añadas una."]
+                        </div>
+                    }
+
+                    @for (var i = 0; i < d.Ofertas.Count; i++)
+                    {
+                        var pos = i;
+                        var o = d.Ofertas[i];
+                        var estado = Estado(o);
+                        <div class="border rounded mb-3 @(estado.Visible ? "" : "bg-light")" @key="o.Id">
+                            <div class="d-flex align-items-center gap-2 px-3 py-2 border-bottom">
+                                <strong class="me-auto text-truncate">@(pos + 1). @(string.IsNullOrWhiteSpace(o.Titulo) ? L["Oferta sin título"] : L.T(o.Titulo))</strong>
+                                <span class="badge @estado.Clase">@L.T(estado.Texto)</span>
+                                <div class="form-check form-switch m-0" title="@L["Mostrar en la página"]">
+                                    <input class="form-check-input" type="checkbox" @bind="o.Activa" aria-label="@L["Mostrar en la página"]" />
+                                </div>
+                                <button class="btn btn-sm btn-light" title="@L["Subir"]" disabled="@(pos == 0)" @onclick="() => Mover(pos, -1)"><i class="fas fa-arrow-up"></i></button>
+                                <button class="btn btn-sm btn-light" title="@L["Bajar"]" disabled="@(pos == d.Ofertas.Count - 1)" @onclick="() => Mover(pos, 1)"><i class="fas fa-arrow-down"></i></button>
+                                <button class="btn btn-sm btn-light text-danger" title="@L["Quitar oferta"]" @onclick="() => d.Ofertas.RemoveAt(pos)"><i class="fas fa-trash"></i></button>
+                            </div>
+                            <div class="row g-3 p-3">
+                                <div class="col-sm-4">
+                                    <label class="d-block border rounded overflow-hidden position-relative text-center text-muted small mb-1"
+                                           style="aspect-ratio:16/10;cursor:pointer;border-style:dashed !important;background:#f8fafc">
+                                        @if (!string.IsNullOrEmpty(o.Imagen))
+                                        {
+                                            <img src="@(_apiBase + o.Imagen)" alt="" style="width:100%;height:100%;object-fit:cover" />
+                                        }
+                                        else if (_subiendoId == o.Id)
+                                        {
+                                            <span class="position-absolute top-50 start-50 translate-middle"><span class="spinner-border spinner-border-sm"></span></span>
+                                        }
+                                        else
+                                        {
+                                            <span class="position-absolute top-50 start-50 translate-middle w-100"><i class="fas fa-camera fa-lg d-block mb-1"></i>@L["Añadir foto"]</span>
+                                        }
+                                        <InputFile OnChange="e => SubirFoto(o, e)" accept=".jpg,.jpeg,.png,.webp" class="d-none" disabled="@_subiendo" />
+                                    </label>
+                                    @if (!string.IsNullOrEmpty(o.Imagen))
+                                    {
+                                        <button class="btn btn-sm btn-link text-danger p-0" @onclick='() => o.Imagen = ""'><i class="fas fa-times me-1"></i>@L["Quitar foto"]</button>
+                                    }
+                                    else
+                                    {
+                                        <div class="form-text mt-0">@L["Opcional. JPG, PNG o WebP, máx. 10 MB."]</div>
+                                    }
+                                </div>
+                                <div class="col-sm-8">
+                                    <div class="mb-2">
+                                        <input class="form-control fw-semibold" maxlength="80" @bind="o.Titulo" placeholder="@L["Título (ej: Cambio de batería iPhone)"]" />
+                                    </div>
+                                    <div class="mb-2">
+                                        <textarea class="form-control" rows="2" maxlength="300" @bind="o.Texto" placeholder="@L["Descripción (opcional)"]"></textarea>
+                                    </div>
+                                    <div class="row g-2">
+                                        <div class="col-6">
+                                            <input class="form-control" maxlength="30" @bind="o.Precio" placeholder="@L["Precio (ej: 39,90 €)"]" />
+                                        </div>
+                                        <div class="col-6">
+                                            <input class="form-control" maxlength="30" @bind="o.PrecioAntes" placeholder="@L["Antes (tachado)"]" />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="form-label small fw-semibold mb-1">@L["Botón"]</label>
+                                    <select class="form-select form-select-sm" @bind="o.Boton">
+                                        <option value="info">@L["Pedir información"]</option>
+                                        <option value="cita">@L["Pedir cita"]</option>
+                                        <option value="whatsapp">@L["WhatsApp"]</option>
+                                        <option value="enlace">@L["Abrir un enlace"]</option>
+                                        <option value="ninguno">@L["Sin botón"]</option>
+                                    </select>
+                                    @if (o.Boton == "enlace")
+                                    {
+                                        <input class="form-control form-control-sm mt-2" maxlength="300" @bind="o.Enlace" placeholder="https://…" />
+                                    }
+                                </div>
+                                <div class="col-sm-3 col-6">
+                                    <label class="form-label small fw-semibold mb-1">@L["Desde"]</label>
+                                    <input type="date" class="form-control form-control-sm" @bind="o.Desde" />
+                                </div>
+                                <div class="col-sm-3 col-6">
+                                    <label class="form-label small fw-semibold mb-1">@L["Hasta"]</label>
+                                    <input type="date" class="form-control form-control-sm" @bind="o.Hasta" />
+                                </div>
+                            </div>
+                        </div>
+                    }
+
+                    @if (d.Ofertas.Count < MaxOfertas)
+                    {
+                        <button class="btn btn-outline-danger" @onclick="AnadirOferta"><i class="fas fa-plus me-1"></i>@L["Añadir oferta"]</button>
+                    }
+                </div>
+            </div>
+
+            <!-- ── Fotos de portada ── -->
+            <div class="card shadow-sm mt-4">
+                <div class="card-header fw-semibold"><i class="fas fa-images me-2 text-primary"></i>@L["Fotos de portada"]</div>
+                <div class="card-body">
+                    <div class="form-text mt-0 mb-2">@L["Hasta 6 fotos (JPG, PNG o WebP, máx. 10 MB). La primera es la principal; en la página van pasando solas. Usa fotos vuestras o de bancos libres como Pexels o Unsplash."]</div>
+                    <div class="d-flex flex-wrap gap-2 align-items-start">
+                        @for (var i = 0; i < _portada.Count; i++)
+                        {
+                            var pos = i;
+                            var url = _portada[i];
+                            <div class="position-relative border rounded overflow-hidden" style="width:150px">
+                                <img src="@(_apiBase + url)" alt="" style="width:150px;height:110px;object-fit:cover;display:block" loading="lazy" />
+                                @if (pos == 0)
+                                {
+                                    <span class="badge bg-primary position-absolute top-0 start-0 m-1">@L["Principal"]</span>
+                                }
+                                <div class="d-flex border-top">
+                                    <button class="btn btn-sm btn-light flex-fill rounded-0" title="@L["Mover a la izquierda"]"
+                                            disabled="@(pos == 0 || _guardandoPortada)" @onclick="() => MoverPortada(pos, -1)"><i class="fas fa-arrow-left"></i></button>
+                                    <button class="btn btn-sm btn-light flex-fill rounded-0" title="@L["Mover a la derecha"]"
+                                            disabled="@(pos == _portada.Count - 1 || _guardandoPortada)" @onclick="() => MoverPortada(pos, 1)"><i class="fas fa-arrow-right"></i></button>
+                                    <button class="btn btn-sm btn-light text-danger flex-fill rounded-0" title="@L["Quitar foto"]"
+                                            disabled="@_guardandoPortada" @onclick="() => QuitarPortada(pos)"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </div>
+                        }
+                        @if (_portada.Count < 6)
+                        {
+                            <label class="border rounded d-flex flex-column align-items-center justify-content-center text-muted small text-center @(_guardandoPortada ? "opacity-50" : "")"
+                                   style="width:150px;height:142px;border-style:dashed !important;cursor:pointer">
+                                @if (_guardandoPortada)
+                                {
+                                    <span class="spinner-border spinner-border-sm mb-1"></span>@L["Subiendo…"]
+                                }
+                                else
+                                {
+                                    <i class="fas fa-camera fa-lg mb-1"></i>@L["Añadir fotos"]
+                                }
+                                <InputFile OnChange="SubirPortada" multiple accept=".jpg,.jpeg,.png,.webp" class="d-none" disabled="@_guardandoPortada" />
+                            </label>
+                        }
+                    </div>
+                    @if (!string.IsNullOrEmpty(_portadaError))
+                    {
+                        <div class="text-danger small mt-2"><i class="fas fa-times-circle me-1"></i>@L.T(_portadaError)</div>
+                    }
+                    <div class="form-check form-switch mt-3">
+                        <input class="form-check-input" type="checkbox" id="chkTaller" @bind="d.FotosTaller" />
+                        <label class="form-check-label" for="chkTaller">@L["Mostrar también las fotos del taller que trae la página"]</label>
+                    </div>
+                    <div class="form-text">@L["Las fotos de portada se guardan al subirlas, sin pulsar «Guardar cambios»."]</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-5">
+            <!-- ── Textos de portada ── -->
+            <div class="card shadow-sm">
+                <div class="card-header fw-semibold"><i class="fas fa-heading me-2 text-primary"></i>@L["Textos de la portada"]</div>
+                <div class="card-body">
+                    <p class="text-muted small">@L["Déjalos en blanco para usar los de siempre, que se traducen solos a cada idioma. Los que escribas se ven igual en todos los idiomas."]</p>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">@L["Etiqueta"]</label>
+                        <input class="form-control" maxlength="60" @bind="d.Etiqueta" placeholder="@L["Servicio técnico especializado"]" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">@L["Título grande"]</label>
+                        <input class="form-control" maxlength="80" @bind="d.Titulo" placeholder="@L["Tu móvil, como nuevo"]" />
+                        <div class="form-text">@L["La última palabra sale con el color degradado."]</div>
+                    </div>
+                    <div>
+                        <label class="form-label fw-semibold">@L["Texto de presentación"]</label>
+                        <textarea class="form-control" rows="3" maxlength="300" @bind="d.Subtitulo"
+                                  placeholder="@L["Reparamos móviles, tablets y portátiles con piezas de calidad y garantía. Además: accesorios, tarjetas SIM y contratación de fibra y móvil."]"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Aviso destacado ── -->
+            <div class="card shadow-sm mt-4">
+                <div class="card-header fw-semibold"><i class="fas fa-bullhorn me-2 text-warning"></i>@L["Aviso destacado"]</div>
+                <div class="card-body">
+                    <p class="text-muted small">@L["Una franja arriba del todo de la página. Ej: «Cerrado el 24 por la tarde» o «Este mes, protector de pantalla gratis». Déjalo en blanco para no mostrar nada."]</p>
+                    <textarea class="form-control mb-2" rows="2" maxlength="200" @bind="d.Aviso" placeholder="@L["Texto del aviso"]"></textarea>
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var (valor, texto, clase) in TiposAviso)
+                        {
+                            var v = valor;
+                            <input type="radio" class="btn-check" name="tipoAviso" id="aviso-@v" checked="@(d.AvisoTipo == v)" @onchange="() => d.AvisoTipo = v" />
+                            <label class="btn btn-sm @clase" for="aviso-@v">@L.T(texto)</label>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Colores ── -->
+            <div class="card shadow-sm mt-4">
+                <div class="card-header fw-semibold"><i class="fas fa-palette me-2 text-primary"></i>@L["Colores"]</div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        @foreach (var (nombre, c1, c2) in Paletas)
+                        {
+                            var a = c1; var b = c2;
+                            var elegida = (d.Color1 == "" ? ColorBase1 : d.Color1) == a && (d.Color2 == "" ? ColorBase2 : d.Color2) == b;
+                            <button type="button" class="btn btn-sm btn-light border @(elegida ? "border-dark border-2" : "")" @onclick="() => Paleta(a, b)" title="@L.T(nombre)">
+                                <span class="d-inline-block rounded-circle align-middle" style="width:22px;height:22px;background:linear-gradient(135deg,@a,@b)"></span>
+                                <span class="ms-1 small">@L.T(nombre)</span>
+                            </button>
+                        }
+                    </div>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-auto">
+                            <label class="form-label small fw-semibold mb-1 d-block">@L["Principal"]</label>
+                            <input type="color" class="form-control form-control-color" value="@(d.Color1 == "" ? ColorBase1 : d.Color1)"
+                                   @onchange='e => d.Color1 = e.Value?.ToString() ?? ""' />
+                        </div>
+                        <div class="col-auto">
+                            <label class="form-label small fw-semibold mb-1 d-block">@L["Secundario"]</label>
+                            <input type="color" class="form-control form-control-color" value="@(d.Color2 == "" ? ColorBase2 : d.Color2)"
+                                   @onchange='e => d.Color2 = e.Value?.ToString() ?? ""' />
+                        </div>
+                        <div class="col">
+                            <div class="rounded text-white fw-bold text-center py-2" style="background:linear-gradient(135deg,@(d.Color1 == "" ? ColorBase1 : d.Color1),@(d.Color2 == "" ? ColorBase2 : d.Color2))">
+                                @L["Pedir cita"]
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Navidad ── -->
+            <div class="card shadow-sm mt-4">
+                <div class="card-header fw-semibold"><i class="fas fa-tree me-2 text-success"></i>@L["Felicitación de Navidad"]</div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-2 mb-2">
+                        @foreach (var (valor, texto) in ModosNavidad)
+                        {
+                            var v = valor;
+                            <input type="radio" class="btn-check" name="navidad" id="nav-@v" checked="@(d.Navidad == v)" @onchange="() => d.Navidad = v" />
+                            <label class="btn btn-sm btn-outline-success" for="nav-@v">@L.T(texto)</label>
+                        }
+                    </div>
+                    @if (d.Navidad != "no")
+                    {
+                        <textarea class="form-control" rows="2" maxlength="300" @bind="d.NavidadTexto"
+                                  placeholder="@L["Mensaje propio (opcional). En blanco: «Todo el equipo os desea felices fiestas…»"]"></textarea>
+                    }
+                </div>
+            </div>
+
+            <!-- ── Secciones ── -->
+            <div class="card shadow-sm mt-4">
+                <div class="card-header fw-semibold"><i class="fas fa-eye me-2 text-primary"></i>@L["Secciones de la página"]</div>
+                <div class="card-body">
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="chkTrabajos" @bind="d.VerTrabajos" />
+                        <label class="form-check-label" for="chkTrabajos">@L["Nuestros trabajos (fotos de las reparaciones)"]</label>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="chkEquipo" @bind="d.VerEquipo" />
+                        <label class="form-check-label" for="chkEquipo">@L["Nuestro equipo"]</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    </fieldset>
+
+    @if (AuthState.IsAdmin)
+    {
+        <div class="d-flex justify-content-end gap-2 mt-4 mb-5">
+            <a href="/inicio" target="_blank" class="btn btn-outline-primary"><i class="fas fa-external-link-alt me-1"></i>@L["Ver página"]</a>
+            <button class="btn btn-primary btn-lg" @onclick="Guardar" disabled="@(_guardando || _subiendo)">
+                @if (_guardando) { <span class="spinner-border spinner-border-sm me-1"></span> } else { <i class="fas fa-save me-1"></i> }
+                @L["Guardar cambios"]
+            </button>
+        </div>
+    }
+}
+
+@code {
+    const int MaxOfertas = 12;
+    const string ColorBase1 = "#4f46e5", ColorBase2 = "#9333ea";
+
+    static readonly (string Valor, string Texto, string Clase)[] TiposAviso =
+    {
+        ("info",   "Información", "btn-outline-primary"),
+        ("aviso",  "Aviso",       "btn-outline-warning"),
+        ("oferta", "Oferta",      "btn-outline-danger"),
+    };
+
+    static readonly (string Valor, string Texto)[] ModosNavidad =
+    {
+        ("auto", "Automática (1 dic – 6 ene)"),
+        ("si",   "Mostrar siempre"),
+        ("no",   "No mostrar"),
+    };
+
+    static readonly (string Nombre, string C1, string C2)[] Paletas =
+    {
+        ("Morado (de siempre)", ColorBase1, ColorBase2),
+        ("Azul",    "#2563eb", "#0891b2"),
+        ("Verde",   "#059669", "#65a30d"),
+        ("Rojo",    "#dc2626", "#ea580c"),
+        ("Rosa",    "#db2777", "#9333ea"),
+        ("Oscuro",  "#1f2937", "#475569"),
+    };
+
+    AparienciaWebDto? _datos;
+    List<string> _errores = new();
+    bool _cargando = true, _guardando, _subiendo;
+    string? _subiendoId;
+    string _apiBase = "";
+
+    // Fotos de portada: se guardan al momento, como antes en Empresa
+    List<string> _portada = new();
+    bool   _guardandoPortada;
+    string _portadaError = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthState.IsAuthenticated) { Nav.NavigateTo("/login"); return; }
+        _apiBase = (Config["ApiBaseUrl"] ?? "http://localhost:51013").TrimEnd('/');
+        await CargarAsync();
+    }
+
+    async Task CargarAsync()
+    {
+        _cargando = true;
+        try
+        {
+            _datos   = await Svc.GetPaginaWebAsync();
+            _portada = (await Svc.GetAsync())?.Portada ?? new();
+        }
+        finally { _cargando = false; }
+    }
+
+    (string Texto, string Clase, bool Visible) Estado(OfertaWebDto o)
+    {
+        var hoy = DateTime.Today;
+        if (!o.Activa)                                 return ("Oculta", "bg-secondary", false);
+        if (o.Hasta is { } h && h.Date < hoy)          return ("Caducada", "bg-dark", false);
+        if (o.Desde is { } dd && dd.Date > hoy)        return (L.F("Sale el {0}", dd.ToString("dd/MM")), "bg-info text-dark", false);
+        return ("Visible", "bg-success", true);
+    }
+
+    void AnadirOferta() =>
+        _datos!.Ofertas.Add(new OfertaWebDto { Id = Guid.NewGuid().ToString("N")[..12] });
+
+    void Mover(int pos, int delta)
+    {
+        var l = _datos!.Ofertas;
+        (l[pos], l[pos + delta]) = (l[pos + delta], l[pos]);
+    }
+
+    void Paleta(string c1, string c2)
+    {
+        // La de siempre se guarda vacía: si algún día cambia el diseño, se queda con la nueva
+        var base_ = c1 == ColorBase1 && c2 == ColorBase2;
+        _datos!.Color1 = base_ ? "" : c1;
+        _datos!.Color2 = base_ ? "" : c2;
+    }
+
+    async Task SubirFoto(OfertaWebDto o, InputFileChangeEventArgs e)
+    {
+        const long max = 10 * 1024 * 1024;
+        if (e.File.Size > max) { Notif.Error(L["La foto supera los 10 MB."]); return; }
+        _subiendo = true; _subiendoId = o.Id;
+        StateHasChanged();
+        try
+        {
+            using var ms = new MemoryStream();
+            await using (var s = e.File.OpenReadStream(max)) await s.CopyToAsync(ms);
+            ms.Position = 0;
+            var (ok, msg, url) = await Svc.SubirImagenWebAsync(ms, e.File.Name);
+            if (ok && url != null) o.Imagen = url;
+            else Notif.Error(L.T(msg));
+        }
+        catch (Exception ex) { Notif.Error("Error: " + ex.Message); }
+        finally { _subiendo = false; _subiendoId = null; }
+    }
+
+    async Task Guardar()
+    {
+        if (_datos == null) return;
+        _errores.Clear();
+        _guardando = true;
+        try
+        {
+            var (ok, msg, datos) = await Svc.GuardarPaginaWebAsync(_datos);
+            if (ok)
+            {
+                if (datos != null) _datos = datos;
+                Notif.Success(L.T(string.IsNullOrEmpty(msg) ? "Página web guardada." : msg));
+            }
+            else _errores = new() { msg };
+        }
+        finally { _guardando = false; }
+    }
+
+    // ── Fotos de portada ───────────────────────────────────────────
+    async Task SubirPortada(InputFileChangeEventArgs e)
+    {
+        const long max = 10 * 1024 * 1024;
+        _portadaError = "";
+        var archivos = e.GetMultipleFiles(6).Take(6 - _portada.Count).ToList();
+        var grandes  = archivos.Where(f => f.Size > max).ToList();
+        archivos     = archivos.Except(grandes).ToList();
+        if (grandes.Count > 0) _portadaError = "Alguna foto supera los 10 MB y no se ha subido.";
+        if (archivos.Count == 0) return;
+
+        _guardandoPortada = true;
+        StateHasChanged();
+        var streams = new List<Stream>();
+        try
+        {
+            var fotos = new List<(Stream, string)>();
+            foreach (var f in archivos)
+            {
+                // Se copia a memoria: el envío a la API lee los archivos uno detrás de otro
+                var ms = new MemoryStream();
+                await using (var s = f.OpenReadStream(max)) await s.CopyToAsync(ms);
+                ms.Position = 0;
+                streams.Add(ms);
+                fotos.Add((ms, f.Name));
+            }
+            var (ok, msg, lista) = await Svc.SubirPortadaAsync(fotos);
+            if (lista != null) _portada = lista;
+            if (ok) Notif.Success(L.T(msg)); else _portadaError = msg;
+        }
+        catch (Exception ex) { _portadaError = "Error: " + ex.Message; }
+        finally
+        {
+            foreach (var s in streams) s.Dispose();
+            _guardandoPortada = false;
+            StateHasChanged();
+        }
+    }
+
+    Task MoverPortada(int pos, int delta)
+    {
+        var nueva = _portada.ToList();
+        (nueva[pos], nueva[pos + delta]) = (nueva[pos + delta], nueva[pos]);
+        return GuardarPortada(nueva);
+    }
+
+    Task QuitarPortada(int pos)
+    {
+        var nueva = _portada.ToList();
+        nueva.RemoveAt(pos);
+        return GuardarPortada(nueva);
+    }
+
+    async Task GuardarPortada(List<string> nueva)
+    {
+        _portadaError     = "";
+        _guardandoPortada = true;
+        try
+        {
+            var (ok, msg, lista) = await Svc.OrdenarPortadaAsync(nueva);
+            if (ok && lista != null) _portada = lista; else _portadaError = msg;
+        }
+        finally { _guardandoPortada = false; }
+    }
+}

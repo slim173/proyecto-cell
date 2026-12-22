@@ -1528,3 +1528,76 @@
 1582|Horaires d'hiver (à partir du changement d'heure d'octobre), du lundi au vendredi : {0}
 1583|Horaires d'été (à partir du changement d'heure de mars), du lundi au vendredi : {0}
 1584|Les horaires d'été ne sont pas valides (par exemple 10:00-14:00, 17:00-21:30).
+1585|Personnaliser le site web
+1586|Photos de couverture, offres, textes, avis et couleurs du site : dans « Personnaliser le site web ».
+1587|Personnaliser le site web — CellShop
+1588|Modifiez ce que les clients voient sur le site sans toucher au code. Les modifications apparaissent sur le site en appuyant sur « Enregistrer les modifications ».
+1589|Carrousel d’offres
+1590|Il apparaît sous la couverture et défile tout seul. Vous pouvez ajouter une photo, un prix et un bouton. Avec les dates, l’offre apparaît et disparaît toute seule.
+1591|Titre de la section
+1592|Offres du moment
+1593|Il n’y a pas encore d’offres. La section n’apparaît pas sur le site tant que vous n’en ajoutez pas.
+1594|Offre sans titre
+1595|Afficher sur le site
+1596|Monter
+1597|Descendre
+1598|Retirer l’offre
+1599|Ajouter une photo
+1600|Facultatif. JPG, PNG ou WebP, 10 Mo max.
+1601|Titre (ex. : changement de batterie iPhone)
+1602|Description (facultatif)
+1603|Prix (ex. : 39,90 €)
+1604|Avant (barré)
+1605|Bouton
+1606|Ouvrir un lien
+1607|Sans bouton
+1608|Ajouter une offre
+1609|Afficher aussi les photos de l’atelier fournies avec le site
+1610|Les photos de couverture sont enregistrées dès leur envoi, sans appuyer sur « Enregistrer les modifications ».
+1611|Textes de la couverture
+1612|Laissez-les vides pour utiliser ceux d’origine, traduits automatiquement dans chaque langue. Ceux que vous écrivez s’affichent pareil dans toutes les langues.
+1613|Étiquette
+1614|Grand titre
+1615|Le dernier mot s’affiche avec la couleur en dégradé.
+1616|Texte de présentation
+1617|Avis mis en avant
+1618|Une bande tout en haut du site. Ex. : « Fermé le 24 après-midi » ou « Ce mois-ci, protection d’écran offerte ». Laissez vide pour ne rien afficher.
+1619|Texte de l’avis
+1620|Couleurs
+1621|Secondaire
+1622|Vœux de Noël
+1623|Message personnalisé (facultatif). Vide : « Toute l’équipe vous souhaite de joyeuses fêtes… »
+1624|Sections du site
+1625|Nos travaux (photos des réparations)
+1626|La photo dépasse 10 Mo.
+1627|Commence le {0}
+1628|Avis
+1629|Offre
+1630|Automatique (1er déc. – 6 janv.)
+1631|Toujours afficher
+1632|Ne pas afficher
+1633|Violet (d’origine)
+1634|Bleu
+1635|Vert
+1636|Rouge
+1637|Rose
+1638|Sombre
+1639|Masquée
+1640|Expirée
+1641|Visible
+1642|Site web enregistré.
+1643|Offres
+1644|Voir plus
+1645|Jusqu’au {0}
+1646|Bonjour, l’offre suivante m’intéresse : {0}.
+1647|Seul un administrateur peut modifier le site web.
+1648|Les données sont manquantes.
+1649|Utilisez une image JPG, PNG ou WebP.
+1650|La couleur principale n’est pas valide.
+1651|La couleur secondaire n’est pas valide.
+1652|12 offres au maximum.
+1653|Chaque offre doit avoir un titre ou une photo.
+1654|La photo d’une offre n’est pas valide.
+1655|Le lien d’une offre doit commencer par https://
+1656|Une offre se termine avant de commencer : vérifiez les dates.
+1657|Il y a des offres en double.

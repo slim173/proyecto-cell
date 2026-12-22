@@ -49,6 +49,8 @@ public class InicioWebDto
     public List<TecnicoWebDto>     Equipo      { get; set; } = [];
     public List<TrabajoWebDto>     Trabajos    { get; set; } = [];
     public AgendaPublicaDto        Agenda      { get; set; } = new();
+    /// <summary>Solo las ofertas activas y en fecha.</summary>
+    public AparienciaWebDto        Apariencia  { get; set; } = new();
 }
 
 public class EmpresaWebDto
@@ -130,4 +132,48 @@ public class AvisosWebDto
 {
     public int Mensajes { get; set; }
     public int Citas    { get; set; }
+}
+
+/// <summary>Aspecto de la página pública que la tienda cambia desde "Personalizar página web".</summary>
+public class AparienciaWebDto
+{
+    /// <summary>Textos de la portada; vacíos = los de siempre (traducidos).</summary>
+    public string Etiqueta      { get; set; } = "";
+    public string Titulo        { get; set; } = "";
+    public string Subtitulo     { get; set; } = "";
+    /// <summary>Cinta de aviso arriba del todo; vacío = sin aviso.</summary>
+    public string Aviso         { get; set; } = "";
+    /// <summary>info | aviso | oferta</summary>
+    public string AvisoTipo     { get; set; } = "info";
+    /// <summary>Colores "#rrggbb"; vacío = los de siempre.</summary>
+    public string Color1        { get; set; } = "";
+    public string Color2        { get; set; } = "";
+    /// <summary>auto (1 dic – 6 ene) | si | no</summary>
+    public string Navidad       { get; set; } = "auto";
+    public string NavidadTexto  { get; set; } = "";
+    /// <summary>Fotos del taller que trae la web, delante de las fotos subidas.</summary>
+    public bool   FotosTaller   { get; set; } = true;
+    public bool   VerTrabajos   { get; set; } = true;
+    public bool   VerEquipo     { get; set; } = true;
+    public string OfertasTitulo { get; set; } = "";
+    public List<OfertaWebDto> Ofertas { get; set; } = [];
+}
+
+public class OfertaWebDto
+{
+    public string    Id          { get; set; } = "";
+    public string    Titulo      { get; set; } = "";
+    public string    Texto       { get; set; } = "";
+    /// <summary>Precio o etiqueta destacada: "29,90 €", "-20 %", "2x1"…</summary>
+    public string    Precio      { get; set; } = "";
+    /// <summary>Precio de antes, tachado.</summary>
+    public string    PrecioAntes { get; set; } = "";
+    /// <summary>URL de una imagen subida (/api/web/imagen/N); vacío = sin foto.</summary>
+    public string    Imagen      { get; set; } = "";
+    /// <summary>info | cita | whatsapp | enlace | ninguno</summary>
+    public string    Boton       { get; set; } = "info";
+    public string    Enlace      { get; set; } = "";
+    public DateTime? Desde       { get; set; }
+    public DateTime? Hasta       { get; set; }
+    public bool      Activa      { get; set; } = true;
 }

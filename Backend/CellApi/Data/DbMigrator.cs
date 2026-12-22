@@ -684,6 +684,16 @@ public static class DbMigrator
                     fecha     TIMESTAMP    NOT NULL DEFAULT NOW()
                 );
                 CREATE INDEX IF NOT EXISTS idx_mensajes_web_pendientes ON mensajes_web (fecha) WHERE NOT leido"),
+
+            // Imágenes de la página web (portada y ofertas). En la base de datos y no en disco:
+            // en Railway los archivos subidos se pierden en cada despliegue.
+            ("web_imagenes", @"
+                CREATE TABLE IF NOT EXISTS web_imagenes (
+                    id        INTEGER     GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    tipo      VARCHAR(30) NOT NULL,
+                    contenido BYTEA       NOT NULL,
+                    fecha     TIMESTAMP   NOT NULL DEFAULT NOW()
+                )"),
         };
 
         foreach (var (name, sql) in steps)

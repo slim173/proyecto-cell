@@ -13,7 +13,7 @@
     <meta name="description" content="@L["Reparación de móviles, tablets y portátiles. Pide cita, consulta tu reparación y mira nuestros trabajos."]" />
 </HeadContent>
 
-<div class="pw">
+<div class="pw" style="@EstiloColores">
 
 <!-- ══════════ NAVEGACIÓN ══════════ -->
 <nav class="pw-nav">
@@ -31,6 +31,10 @@
         </a>
         <button class="pw-menu-btn" @onclick="() => _menu = !_menu" aria-label="@L["Menú"]"><i class="fas fa-bars"></i></button>
         <div class="pw-links @(_menu ? "abierto" : "")">
+            @if (Ofertas.Count > 0)
+            {
+                <button @onclick='() => Ir("ofertas")'>@L["Ofertas"]</button>
+            }
             <button @onclick='() => Ir("seguimiento")'>@L["Mi reparación"]</button>
             <button @onclick='() => IrPestana("reparaciones")'>@L["Servicios"]</button>
             <button @onclick='() => IrPestana("accesorios")'>@L["Tienda"]</button>
@@ -48,6 +52,17 @@
         </div>
     </div>
 </nav>
+
+@if (!string.IsNullOrWhiteSpace(_aspecto.Aviso))
+{
+    <!-- ══════════ AVISO (Empresa → Personalizar página web) ══════════ -->
+    <div class="pw-aviso-cinta @_aspecto.AvisoTipo" role="note">
+        <div class="pw-wrap">
+            <i class="fas @IconoAviso" aria-hidden="true"></i>
+            <span>@L.T(_aspecto.Aviso)</span>
+        </div>
+    </div>
+}
 
 @if (EsNavidad)
 {
@@ -69,7 +84,14 @@
             <span class="pw-navidad-ico" aria-hidden="true">🎄</span>
             <div>
                 <strong>@L["¡Feliz Navidad!"]</strong>
-                <span>@L.F("Todo el equipo de {0} os desea felices fiestas y un próspero Año Nuevo {1}.", L.T(_empresa.Nombre), AnoNuevo)</span>
+                @if (Propio(_aspecto.NavidadTexto) is { } felicitacion)
+                {
+                    <span style="white-space:pre-line">@L.T(felicitacion)</span>
+                }
+                else
+                {
+                    <span>@L.F("Todo el equipo de {0} os desea felices fiestas y un próspero Año Nuevo {1}.", L.T(_empresa.Nombre), AnoNuevo)</span>
+                }
             </div>
             <span class="pw-navidad-ico" aria-hidden="true">🎁</span>
         </div>
@@ -80,9 +102,9 @@
 <section class="pw-hero">
     <div class="pw-wrap pw-hero-grid">
         <div class="pw-entra">
-            <span class="pw-tag"><i class="fas fa-tools"></i>@L["Servicio técnico especializado"]</span>
-            <h1>@Titulo(L["Tu móvil, como nuevo"])</h1>
-            <p class="pw-sub">@L["Reparamos móviles, tablets y portátiles con piezas de calidad y garantía. Además: accesorios, tarjetas SIM y contratación de fibra y móvil."]</p>
+            <span class="pw-tag"><i class="fas fa-tools"></i>@(Propio(_aspecto.Etiqueta) ?? L["Servicio técnico especializado"])</span>
+            <h1>@Titulo(Propio(_aspecto.Titulo) ?? L["Tu móvil, como nuevo"])</h1>
+            <p class="pw-sub" style="white-space:pre-line">@(Propio(_aspecto.Subtitulo) ?? L["Reparamos móviles, tablets y portátiles con piezas de calidad y garantía. Además: accesorios, tarjetas SIM y contratación de fibra y móvil."])</p>
             <div class="pw-ctas">
                 <button class="pw-btn pw-btn-1" @onclick='() => Ir("cita")'><i class="fas fa-calendar-plus"></i>@L["Pedir cita"]</button>
                 @if (WhatsApp is { } waHero)
@@ -171,6 +193,67 @@
         </div>
     </div>
 </section>
+
+<!-- ══════════ OFERTAS (Empresa → Personalizar página web) ══════════ -->
+@if (Ofertas.Count > 0)
+{
+    <section class="pw-sec pw-sec-ofertas" id="ofertas">
+        <div class="pw-wrap">
+            <div class="pw-sh">
+                <h2>@Titulo(Propio(_aspecto.OfertasTitulo) ?? L["Ofertas del momento"])</h2>
+            </div>
+            <div class="pw-car pw-car-svc pw-car-ofertas @(Ofertas.Count < 3 ? "pocas" : "") @(Ofertas.Count <= 3 ? "caben" : "")" aria-roledescription="carousel">
+                <div class="pw-car-pista">
+                    @for (var i = 0; i < Ofertas.Count; i++)
+                    {
+                        var of = Ofertas[i];
+                        <article class="pw-car-item" aria-label="@L.F("{0} de {1}", i + 1, Ofertas.Count)">
+                            <div class="pw-oferta">
+                                <div class="pw-oferta-foto">
+                                    @if (!string.IsNullOrEmpty(of.Imagen))
+                                    {
+                                        <img src="@(_apiBase + of.Imagen)" alt="@of.Titulo" loading="@(i < 3 ? "eager" : "lazy")" />
+                                    }
+                                    else
+                                    {
+                                        <span class="pw-oferta-ico" aria-hidden="true"><i class="fas fa-tags"></i></span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(of.Precio))
+                                    {
+                                        <span class="pw-oferta-precio">
+                                            @if (!string.IsNullOrWhiteSpace(of.PrecioAntes)) { <s>@L.T(of.PrecioAntes)</s> }
+                                            @L.T(of.Precio)
+                                        </span>
+                                    }
+                                </div>
+                                <div class="pw-oferta-cuerpo">
+                                    @if (!string.IsNullOrWhiteSpace(of.Titulo)) { <h3>@L.T(of.Titulo)</h3> }
+                                    @if (!string.IsNullOrWhiteSpace(of.Texto)) { <p>@L.T(of.Texto)</p> }
+                                    @if (of.Hasta is { } hasta)
+                                    {
+                                        <span class="pw-oferta-hasta"><i class="fas fa-hourglass-half me-1"></i>@L.F("Hasta el {0}", hasta.ToString("M", L.Cultura))</span>
+                                    }
+                                    @BotonOferta(of)
+                                </div>
+                            </div>
+                        </article>
+                    }
+                </div>
+                @if (Ofertas.Count > 1)
+                {
+                    <button class="pw-car-flecha ant" data-car="-" aria-label="@L["Anterior"]"><i class="fas fa-chevron-left"></i></button>
+                    <button class="pw-car-flecha sig" data-car="+" aria-label="@L["Siguiente"]"><i class="fas fa-chevron-right"></i></button>
+                    <div class="pw-car-puntos">
+                        @for (var i = 0; i < Ofertas.Count; i++)
+                        {
+                            <button class="@(i == 0 ? "activo" : "")" data-car="@i" aria-label="@L.F("{0} de {1}", i + 1, Ofertas.Count)"></button>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+}
 
 <!-- ══════════ SERVICIOS ══════════ -->
 <section class="pw-sec" id="servicios">
@@ -707,6 +790,7 @@
     string _apiBase = "";
     InicioWebDto? _inicio;
     EmpresaWebDto _empresa = new();
+    AparienciaWebDto _aspecto = new();
     bool _menu;
 
     // ── Datos fijos ────────────────────────────────────────────────
@@ -772,11 +856,14 @@
     // Fotos del taller y, detrás, las que la tienda suba en Empresa → Página web
     List<CarruselFotos.Foto> Diapositivas()
     {
+        var propias = _empresa.Portada.Select(u => new CarruselFotos.Foto(_apiBase + u, null, "")).ToList();
+        // Sin las fotos del taller solo si hay fotos propias: el carrusel nunca se queda vacío
+        if (!_aspecto.FotosTaller && propias.Count > 0) return propias;
         var lista = FotosTaller.Select(f => new CarruselFotos.Foto(
             $"img/web/taller/taller{f.N}.jpg",
             $"img/web/taller/taller{f.N}-960.jpg 960w, img/web/taller/taller{f.N}.jpg 2048w",
             f.Texto)).ToList();
-        lista.AddRange(_empresa.Portada.Select(u => new CarruselFotos.Foto(_apiBase + u, null, "")));
+        lista.AddRange(propias);
         return lista;
     }
 
@@ -798,6 +885,7 @@
         if (_inicio != null)
         {
             _empresa = _inicio.Empresa;
+            _aspecto = _inicio.Apariencia ?? new();
             // El visitante ve la página en el idioma de la tienda, salvo que ya haya elegido otro
             // en el selector (un empleado con sesión, en el suyo)
             if (!AuthState.IsAuthenticated)
@@ -831,7 +919,69 @@
     }
 
     // ── Navidad: la felicitación sale sola del 1 de diciembre al 6 de enero ──
-    static bool EsNavidad => DateTime.Today is { Month: 12 } or { Month: 1, Day: <= 6 };
+    bool EsNavidad => _aspecto.Navidad switch
+    {
+        "si" => true,
+        "no" => false,
+        _    => DateTime.Today is { Month: 12 } or { Month: 1, Day: <= 6 },
+    };
+
+    // ── Lo que la tienda cambia en Empresa → Personalizar página web ──
+    /// <summary>Texto propio de la tienda (no se traduce), o null para usar el de siempre.</summary>
+    static string? Propio(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
+
+    List<OfertaWebDto> Ofertas => _aspecto.Ofertas ?? new();
+
+    string IconoAviso => _aspecto.AvisoTipo switch
+    {
+        "aviso"  => "fa-exclamation-triangle",
+        "oferta" => "fa-tags",
+        _        => "fa-info-circle",
+    };
+
+    /// <summary>Colores elegidos por la tienda (solo valores #rrggbb).</summary>
+    string? EstiloColores
+    {
+        get
+        {
+            static bool Ok(string? c) => c is { Length: 7 } && c[0] == '#' && c.Skip(1).All(Uri.IsHexDigit);
+            var css = (Ok(_aspecto.Color1) ? $"--pw-1:{_aspecto.Color1};" : "") + (Ok(_aspecto.Color2) ? $"--pw-2:{_aspecto.Color2};" : "");
+            return css == "" ? null : css;
+        }
+    }
+
+    string? WhatsAppOferta(OfertaWebDto of)
+    {
+        if (NumeroWhatsApp(_empresa.Telefono) is not { } n) return null;
+        var texto = L.F("Hola, me interesa la oferta: {0}.", of.Titulo);
+        return $"https://wa.me/{n}?text={Uri.EscapeDataString(texto)}";
+    }
+
+    static string? EnlaceOferta(OfertaWebDto of) =>
+        Uri.TryCreate(of.Enlace, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttps || u.Scheme == Uri.UriSchemeHttp)
+            ? u.AbsoluteUri : null;
+
+    RenderFragment BotonOferta(OfertaWebDto of) => __builder =>
+    {
+        if (of.Boton == "ninguno") return;
+        if (of.Boton == "cita")
+        {
+            <button class="pw-btn pw-btn-1" @onclick='() => Ir("cita")'><i class="fas fa-calendar-plus"></i>@L["Pedir cita"]</button>
+        }
+        else if (of.Boton == "whatsapp" && WhatsAppOferta(of) is { } wa)
+        {
+            <a class="pw-btn pw-btn-wa" href="@wa" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i>@L["WhatsApp"]</a>
+        }
+        else if (of.Boton == "enlace" && EnlaceOferta(of) is { } enlace)
+        {
+            <a class="pw-btn pw-btn-2" href="@enlace" target="_blank" rel="noopener"><i class="fas fa-external-link-alt"></i>@L["Ver más"]</a>
+        }
+        else if (of.Boton != "enlace")
+        {
+            var tema = string.IsNullOrWhiteSpace(of.Titulo) ? L["Ofertas"] : of.Titulo;
+            <button class="pw-btn pw-btn-2" @onclick="() => PedirInfo(tema)"><i class="fas fa-comment-dots"></i>@L["Pedir información"]</button>
+        }
+    };
     static int AnoNuevo => DateTime.Today.Month == 12 ? DateTime.Today.Year + 1 : DateTime.Today.Year;
 
     // ── Horario de apertura por días, a partir de la agenda (entre semana y sábado) ──

@@ -15,12 +15,15 @@ public class ConfiguracionController : ControllerBase
     private readonly IConfiguracionRepository _repo;
     private readonly IWebHostEnvironment       _env;
     private readonly IPdfService               _pdf;
+    private readonly IWebImagenRepository      _imagenes;
 
-    public ConfiguracionController(IConfiguracionRepository repo, IWebHostEnvironment env, IPdfService pdf)
+    public ConfiguracionController(IConfiguracionRepository repo, IWebHostEnvironment env, IPdfService pdf,
+                                   IWebImagenRepository imagenes)
     {
-        _repo = repo;
-        _env  = env;
-        _pdf  = pdf;
+        _repo     = repo;
+        _env      = env;
+        _pdf      = pdf;
+        _imagenes = imagenes;
     }
 
     // Claves que se exponen (smtp_password NO se devuelve por seguridad)
@@ -192,29 +195,18 @@ public class ConfiguracionController : ControllerBase
         if (libres <= 0)
             return BadRequest(ApiResponse<List<string>>.Fail("Ya tienes 6 fotos de portada. Quita alguna para subir otra."));
 
-        var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
-        var carpeta = PortadaWeb.Carpeta();
-        Directory.CreateDirectory(Path.Combine(webRoot, carpeta));
-
+        // Se guardan en la base de datos (en Railway los archivos subidos se pierden al desplegar)
         int rechazadas = 0;
         foreach (var archivo in archivos)
         {
             if (libres == 0) { rechazadas++; continue; }
             if (archivo.Length == 0 || archivo.Length > PortadaWeb.MaxBytes) { rechazadas++; continue; }
 
-            // Se mira el contenido real del archivo, no solo su extensión
-            var cabecera = new byte[12];
-            await using (var lectura = archivo.OpenReadStream())
-            {
-                var leidos = await lectura.ReadAtLeastAsync(cabecera, cabecera.Length, throwOnEndOfStream: false);
-                if (PortadaWeb.ExtensionReal(cabecera.AsSpan(0, leidos)) is not { } ext) { rechazadas++; continue; }
-
-                var nombre = $"{Guid.NewGuid():N}{ext}";
-                await using var destino = System.IO.File.Create(Path.Combine(webRoot, carpeta, nombre));
-                await destino.WriteAsync(cabecera.AsMemory(0, leidos));
-                await lectura.CopyToAsync(destino);
-                rutas.Add($"{carpeta}/{nombre}");
-            }
+            using var ms = new MemoryStream();
+            await using (var lectura = archivo.OpenReadStream()) await lectura.CopyToAsync(ms);
+            if (ImagenWeb.Preparar(ms.ToArray()) is not { } img) { rechazadas++; continue; }
+            var id = await _imagenes.GuardarAsync(img.Datos, img.Tipo);
+            rutas.Add(AparienciaWeb.UrlImagen(id).TrimStart('/'));
             libres--;
         }
 
@@ -247,12 +239,51 @@ public class ConfiguracionController : ControllerBase
         var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
         foreach (var quitada in rutas.Except(nuevas))
         {
+            if (AparienciaWeb.IdImagen(quitada) is { } idImagen) { await _imagenes.BorrarAsync(idImagen); continue; }
             var fisica = Path.Combine(webRoot, quitada.Replace('/', Path.DirectorySeparatorChar));
             if (System.IO.File.Exists(fisica)) System.IO.File.Delete(fisica);
         }
 
         await _repo.SetMultipleAsync(new Dictionary<string, string> { [PortadaWeb.Clave] = PortadaWeb.Guardar(nuevas) });
         return Ok(ApiResponse<List<string>>.Ok(nuevas.Select(PortadaWeb.Url).ToList(), "Hecho."));
+    }
+
+    // ── Aspecto de la página web (textos, aviso, colores, ofertas) ──
+    [HttpGet("pagina-web")]
+    public async Task<ActionResult<ApiResponse<AparienciaWebDto>>> GetPaginaWeb() =>
+        Ok(ApiResponse<AparienciaWebDto>.Ok(AparienciaWeb.Desde(await _repo.GetAllAsync())));
+
+    [HttpPut("pagina-web")]
+    [Authorize(Roles = "admin")]
+    public async Task<ActionResult<ApiResponse<AparienciaWebDto>>> GuardarPaginaWeb([FromBody] AparienciaWebDto dto)
+    {
+        if (dto == null) return BadRequest(ApiResponse<AparienciaWebDto>.Fail("Faltan los datos."));
+        var errores = AparienciaWeb.Normalizar(dto);
+        if (errores.Count > 0) return BadRequest(ApiResponse<AparienciaWebDto>.Fail(errores));
+
+        await _repo.SetMultipleAsync(AparienciaWeb.AConfig(dto));
+        var cfg = await _repo.GetAllAsync();
+        await _imagenes.BorrarNoUsadasAsync(AparienciaWeb.ImagenesUsadas(cfg));
+        return Ok(ApiResponse<AparienciaWebDto>.Ok(AparienciaWeb.Desde(cfg), "Página web guardada."));
+    }
+
+    /// <summary>Sube una foto para una oferta. Devuelve su URL; se queda en la oferta al guardar.</summary>
+    [HttpPost("pagina-web/imagen")]
+    [Authorize(Roles = "admin")]
+    [RequestSizeLimit(12 * 1024 * 1024)]
+    public async Task<ActionResult<ApiResponse<string>>> SubirImagenWeb([FromForm] IFormFile archivo)
+    {
+        if (archivo == null || archivo.Length == 0)
+            return BadRequest(ApiResponse<string>.Fail("No se recibió ningún archivo."));
+        if (archivo.Length > ImagenWeb.MaxBytes)
+            return BadRequest(ApiResponse<string>.Fail("La foto supera los 10 MB."));
+
+        using var ms = new MemoryStream();
+        await using (var lectura = archivo.OpenReadStream()) await lectura.CopyToAsync(ms);
+        if (ImagenWeb.Preparar(ms.ToArray()) is not { } img)
+            return BadRequest(ApiResponse<string>.Fail("Usa una imagen JPG, PNG o WebP."));
+        var id = await _imagenes.GuardarAsync(img.Datos, img.Tipo);
+        return Ok(ApiResponse<string>.Ok(AparienciaWeb.UrlImagen(id), "Foto subida."));
     }
 
     // ── Logo ────────────────────────────────────────────────────────

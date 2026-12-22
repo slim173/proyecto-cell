@@ -1583,3 +1583,76 @@
 1582|Horario de invierno (desde el cambio de hora de octubre), de lunes a viernes: {0}
 1583|Horario de verano (desde el cambio de hora de marzo), de lunes a viernes: {0}
 1584|El horario de verano no es válido (por ejemplo 10:00-14:00, 17:00-21:30).
+1585|Personalizar página web
+1586|Fotos de portada, ofertas, textos, avisos y colores de la página: en «Personalizar página web».
+1587|Personalizar página web — CellShop
+1588|Cambia lo que ven los clientes en la página web sin tocar el código. Los cambios se ven en la página al pulsar «Guardar cambios».
+1589|Carrusel de ofertas
+1590|Aparece debajo de la portada y va pasando solo. Puedes poner una foto, un precio y un botón. Con las fechas, la oferta sale y se quita sola.
+1591|Título de la sección
+1592|Ofertas del momento
+1593|Todavía no hay ofertas. La sección no se ve en la página hasta que añadas una.
+1594|Oferta sin título
+1595|Mostrar en la página
+1596|Subir
+1597|Bajar
+1598|Quitar oferta
+1599|Añadir foto
+1600|Opcional. JPG, PNG o WebP, máx. 10 MB.
+1601|Título (ej: Cambio de batería iPhone)
+1602|Descripción (opcional)
+1603|Precio (ej: 39,90 €)
+1604|Antes (tachado)
+1605|Botón
+1606|Abrir un enlace
+1607|Sin botón
+1608|Añadir oferta
+1609|Mostrar también las fotos del taller que trae la página
+1610|Las fotos de portada se guardan al subirlas, sin pulsar «Guardar cambios».
+1611|Textos de la portada
+1612|Déjalos en blanco para usar los de siempre, que se traducen solos a cada idioma. Los que escribas se ven igual en todos los idiomas.
+1613|Etiqueta
+1614|Título grande
+1615|La última palabra sale con el color degradado.
+1616|Texto de presentación
+1617|Aviso destacado
+1618|Una franja arriba del todo de la página. Ej: «Cerrado el 24 por la tarde» o «Este mes, protector de pantalla gratis». Déjalo en blanco para no mostrar nada.
+1619|Texto del aviso
+1620|Colores
+1621|Secundario
+1622|Felicitación de Navidad
+1623|Mensaje propio (opcional). En blanco: «Todo el equipo os desea felices fiestas…»
+1624|Secciones de la página
+1625|Nuestros trabajos (fotos de las reparaciones)
+1626|La foto supera los 10 MB.
+1627|Sale el {0}
+1628|Aviso
+1629|Oferta
+1630|Automática (1 dic – 6 ene)
+1631|Mostrar siempre
+1632|No mostrar
+1633|Morado (de siempre)
+1634|Azul
+1635|Verde
+1636|Rojo
+1637|Rosa
+1638|Oscuro
+1639|Oculta
+1640|Caducada
+1641|Visible
+1642|Página web guardada.
+1643|Ofertas
+1644|Ver más
+1645|Hasta el {0}
+1646|Hola, me interesa la oferta: {0}.
+1647|Solo un administrador puede cambiar la página web.
+1648|Faltan los datos.
+1649|Usa una imagen JPG, PNG o WebP.
+1650|El color principal no es válido.
+1651|El color secundario no es válido.
+1652|Como mucho 12 ofertas.
+1653|Cada oferta necesita un título o una foto.
+1654|La foto de una oferta no es válida.
+1655|El enlace de una oferta debe empezar por https://
+1656|Una oferta termina antes de empezar: revisa las fechas.
+1657|Hay ofertas repetidas.

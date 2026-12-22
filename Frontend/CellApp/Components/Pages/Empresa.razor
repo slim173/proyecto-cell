@@ -433,50 +433,9 @@ else if (!_cargando)
             <p class="text-muted small mb-3">
                 @L["La página pública enseña vuestras fotos de portada, los trabajos (las fotos que marquéis en cada reparación) y el equipo (los usuarios con «Mostrar en la web»), y permite pedir cita y escribiros."]
             </p>
-            <div class="mb-4">
-                <label class="form-label fw-semibold d-block mb-1">@L["Fotos de portada"]</label>
-                <div class="form-text mt-0 mb-2">@L["Hasta 6 fotos (JPG, PNG o WebP, máx. 10 MB). La primera es la principal; en la página van pasando solas. Usa fotos vuestras o de bancos libres como Pexels o Unsplash."]</div>
-                <div class="d-flex flex-wrap gap-2 align-items-start">
-                    @for (var i = 0; i < _portada.Count; i++)
-                    {
-                        var pos = i;
-                        var url = _portada[i];
-                        <div class="position-relative border rounded overflow-hidden" style="width:150px">
-                            <img src="@(_apiBase + url)" alt="" style="width:150px;height:110px;object-fit:cover;display:block" loading="lazy" />
-                            @if (pos == 0)
-                            {
-                                <span class="badge bg-primary position-absolute top-0 start-0 m-1">@L["Principal"]</span>
-                            }
-                            <div class="d-flex border-top">
-                                <button class="btn btn-sm btn-light flex-fill rounded-0" title="@L["Mover a la izquierda"]"
-                                        disabled="@(pos == 0 || _guardandoPortada)" @onclick="() => MoverPortada(pos, -1)"><i class="fas fa-arrow-left"></i></button>
-                                <button class="btn btn-sm btn-light flex-fill rounded-0" title="@L["Mover a la derecha"]"
-                                        disabled="@(pos == _portada.Count - 1 || _guardandoPortada)" @onclick="() => MoverPortada(pos, 1)"><i class="fas fa-arrow-right"></i></button>
-                                <button class="btn btn-sm btn-light text-danger flex-fill rounded-0" title="@L["Quitar foto"]"
-                                        disabled="@_guardandoPortada" @onclick="() => QuitarPortada(pos)"><i class="fas fa-trash"></i></button>
-                            </div>
-                        </div>
-                    }
-                    @if (_portada.Count < 6)
-                    {
-                        <label class="border rounded d-flex flex-column align-items-center justify-content-center text-muted small text-center @(_guardandoPortada ? "opacity-50" : "")"
-                               style="width:150px;height:142px;border-style:dashed !important;cursor:pointer">
-                            @if (_guardandoPortada)
-                            {
-                                <span class="spinner-border spinner-border-sm mb-1"></span>@L["Subiendo…"]
-                            }
-                            else
-                            {
-                                <i class="fas fa-camera fa-lg mb-1"></i>@L["Añadir fotos"]
-                            }
-                            <InputFile OnChange="SubirPortada" multiple accept=".jpg,.jpeg,.png,.webp" class="d-none" disabled="@_guardandoPortada" />
-                        </label>
-                    }
-                </div>
-                @if (!string.IsNullOrEmpty(_portadaError))
-                {
-                    <div class="text-danger small mt-2"><i class="fas fa-times-circle me-1"></i>@L.T(_portadaError)</div>
-                }
+            <div class="alert alert-primary d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+                <span><i class="fas fa-paint-brush me-2"></i>@L["Fotos de portada, ofertas, textos, avisos y colores de la página: en «Personalizar página web»."]</span>
+                <a href="/empresa/pagina-web" class="btn btn-sm btn-primary"><i class="fas fa-paint-brush me-1"></i>@L["Personalizar página web"]</a>
             </div>
             <div class="row g-3">
                 <div class="col-12">
@@ -698,11 +657,6 @@ else if (!_cargando)
     bool _guardando;
     string _error = string.Empty;
 
-    // Fotos de portada de la página web
-    List<string> _portada = new();
-    bool   _guardandoPortada;
-    string _portadaError = string.Empty;
-
     // Logo
     string? _logoUrl;
     bool    _subiendoLogo;
@@ -733,7 +687,6 @@ else if (!_cargando)
             if (_empresaOriginal != null)
             {
                 _logoUrl = _empresaOriginal.LogoUrl;
-                _portada = _empresaOriginal.Portada ?? new();
                 _dto = new UpdateEmpresaDto
                 {
                     Nombre        = _empresaOriginal.Nombre,
@@ -782,70 +735,6 @@ else if (!_cargando)
         }
         catch { }
         finally { _cargando = false; }
-    }
-
-    async Task SubirPortada(InputFileChangeEventArgs e)
-    {
-        const long max = 10 * 1024 * 1024;
-        _portadaError = string.Empty;
-        var archivos = e.GetMultipleFiles(6).Take(6 - _portada.Count).ToList();
-        var grandes  = archivos.Where(f => f.Size > max).ToList();
-        archivos     = archivos.Except(grandes).ToList();
-        if (grandes.Count > 0) _portadaError = "Alguna foto supera los 10 MB y no se ha subido.";
-        if (archivos.Count == 0) return;
-
-        _guardandoPortada = true;
-        StateHasChanged();
-        var streams = new List<Stream>();
-        try
-        {
-            var fotos = new List<(Stream, string)>();
-            foreach (var f in archivos)
-            {
-                // Se copia a memoria: el envío a la API lee los archivos uno detrás de otro
-                var ms = new MemoryStream();
-                await using (var s = f.OpenReadStream(max)) await s.CopyToAsync(ms);
-                ms.Position = 0;
-                streams.Add(ms);
-                fotos.Add((ms, f.Name));
-            }
-            var (ok, msg, lista) = await Svc.SubirPortadaAsync(fotos);
-            if (lista != null) _portada = lista;
-            if (ok) Notif.Success(msg); else _portadaError = msg;
-        }
-        catch (Exception ex) { _portadaError = "Error: " + ex.Message; }
-        finally
-        {
-            foreach (var s in streams) s.Dispose();
-            _guardandoPortada = false;
-            StateHasChanged();
-        }
-    }
-
-    Task MoverPortada(int pos, int delta)
-    {
-        var nueva = _portada.ToList();
-        (nueva[pos], nueva[pos + delta]) = (nueva[pos + delta], nueva[pos]);
-        return GuardarPortada(nueva);
-    }
-
-    Task QuitarPortada(int pos)
-    {
-        var nueva = _portada.ToList();
-        nueva.RemoveAt(pos);
-        return GuardarPortada(nueva);
-    }
-
-    async Task GuardarPortada(List<string> nueva)
-    {
-        _portadaError     = string.Empty;
-        _guardandoPortada = true;
-        try
-        {
-            var (ok, msg, lista) = await Svc.OrdenarPortadaAsync(nueva);
-            if (ok && lista != null) _portada = lista; else _portadaError = msg;
-        }
-        finally { _guardandoPortada = false; }
     }
 
     async Task OnLogoSeleccionado(InputFileChangeEventArgs e)

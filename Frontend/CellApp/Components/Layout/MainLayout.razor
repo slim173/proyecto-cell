@@ -126,8 +126,13 @@ else
 
                 <li class="mt-2"><span class="nav-label">@L["Configuración"]</span></li>
                 <li>
-                    <NavLink href="/empresa" class="nav-link">
+                    <NavLink href="/empresa" class="nav-link" Match="NavLinkMatch.All">
                         <i class="fas fa-building"></i> @L["Empresa"]
+                    </NavLink>
+                </li>
+                <li>
+                    <NavLink href="/empresa/pagina-web" class="nav-link">
+                        <i class="fas fa-paint-brush"></i> @L["Personalizar página web"]
                     </NavLink>
                 </li>
                 @if (AuthState.IsAdmin)

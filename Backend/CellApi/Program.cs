@@ -192,6 +192,7 @@ builder.Services.AddScoped<ICajaRepository,          CajaRepository>();
 builder.Services.AddScoped<ICitaRepository,          CitaRepository>();
 builder.Services.AddScoped<IEmpresaTenantRepository, EmpresaTenantRepository>();
 builder.Services.AddScoped<IWebRepository,          WebRepository>();
+builder.Services.AddScoped<IWebImagenRepository,    WebImagenRepository>();
 
 // ── Services ─────────────────────────────────────────────────────
 builder.Services.AddScoped<IClienteService,    ClienteService>();

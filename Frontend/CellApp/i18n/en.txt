@@ -1525,3 +1525,76 @@
 1582|Winter hours (from the October clock change), Monday to Friday: {0}
 1583|Summer hours (from the March clock change), Monday to Friday: {0}
 1584|Summer hours are not valid (for example 10:00-14:00, 17:00-21:30).
+1585|Customise website
+1586|Cover photos, offers, texts, notices and colours of the website: in “Customise website”.
+1587|Customise website — CellShop
+1588|Change what customers see on the website without touching the code. Changes appear on the website when you press “Save changes”.
+1589|Offers carousel
+1590|It appears below the cover and moves on by itself. You can add a photo, a price and a button. With the dates, the offer appears and disappears by itself.
+1591|Section title
+1592|Current offers
+1593|There are no offers yet. The section is not shown on the website until you add one.
+1594|Untitled offer
+1595|Show on the website
+1596|Move up
+1597|Move down
+1598|Remove offer
+1599|Add photo
+1600|Optional. JPG, PNG or WebP, max. 10 MB.
+1601|Title (e.g. iPhone battery replacement)
+1602|Description (optional)
+1603|Price (e.g. €39.90)
+1604|Before (crossed out)
+1605|Button
+1606|Open a link
+1607|No button
+1608|Add offer
+1609|Also show the workshop photos included with the website
+1610|Cover photos are saved when you upload them, without pressing “Save changes”.
+1611|Cover texts
+1612|Leave them blank to use the usual ones, which are translated automatically into each language. The ones you write look the same in every language.
+1613|Label
+1614|Main title
+1615|The last word is shown in the gradient colour.
+1616|Introduction text
+1617|Featured notice
+1618|A strip at the very top of the website. E.g. “Closed on the 24th in the afternoon” or “This month, free screen protector”. Leave it blank to show nothing.
+1619|Notice text
+1620|Colours
+1621|Secondary
+1622|Christmas greeting
+1623|Your own message (optional). Blank: “The whole team wishes you happy holidays…”
+1624|Website sections
+1625|Our work (repair photos)
+1626|The photo is larger than 10 MB.
+1627|Starts on {0}
+1628|Notice
+1629|Offer
+1630|Automatic (1 Dec – 6 Jan)
+1631|Always show
+1632|Do not show
+1633|Purple (default)
+1634|Blue
+1635|Green
+1636|Red
+1637|Pink
+1638|Dark
+1639|Hidden
+1640|Expired
+1641|Visible
+1642|Website saved.
+1643|Offers
+1644|See more
+1645|Until {0}
+1646|Hello, I’m interested in the offer: {0}.
+1647|Only an administrator can change the website.
+1648|Data is missing.
+1649|Use a JPG, PNG or WebP image.
+1650|The main colour is not valid.
+1651|The secondary colour is not valid.
+1652|12 offers at most.
+1653|Each offer needs a title or a photo.
+1654|The photo of an offer is not valid.
+1655|The link of an offer must start with https://
+1656|An offer ends before it starts: check the dates.
+1657|There are repeated offers.

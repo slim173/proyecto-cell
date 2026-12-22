@@ -288,28 +288,29 @@ public class ApiTests(ApiFixture f) : IClassFixture<ApiFixture>
     [Fact]
     public async Task Las_fotos_de_portada_se_suben_ordenan_y_borran()
     {
-        byte[] Png() => [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4];
-        byte[] Jpg() => [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4];
-
         using (var form = new MultipartFormDataContent())
         {
-            form.Add(new ByteArrayContent(Png()), "archivos", "uno.png");
-            form.Add(new ByteArrayContent(Jpg()), "archivos", "dos.jpg");
+            form.Add(new ByteArrayContent(Imagenes.Crear(SkiaSharp.SKEncodedImageFormat.Png)), "archivos", "uno.png");
+            form.Add(new ByteArrayContent(Imagenes.Crear(SkiaSharp.SKEncodedImageFormat.Jpeg)), "archivos", "dos.jpg");
             form.Add(new ByteArrayContent("<script>"u8.ToArray()), "archivos", "falsa.jpg"); // no es una imagen
+            form.Add(new ByteArrayContent([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3]), "archivos", "rota.jpg"); // cabecera de JPG, pero rota
             var resp = await f.Raiz.PostAsync("api/configuracion/portada", form);
             resp.EnsureSuccessStatusCode();
         }
         var empresa = await f.Raiz.DatosAsync("api/configuracion/empresa");
         var urls = empresa.GetProperty("portada").EnumerateArray().Select(u => u.GetString()!).ToList();
         Assert.Equal(2, urls.Count);
-        Assert.EndsWith(".png", urls[0]);
-        Assert.EndsWith(".jpg", urls[1]);
-        Assert.Equal(HttpStatusCode.OK, (await f.Anonimo.GetAsync(urls[0].TrimStart('/'))).StatusCode);
+        // Se guardan en la base de datos (en Railway el disco se borra en cada despliegue)
+        Assert.All(urls, u => Assert.StartsWith("/api/web/imagen/", u));
+        var primera = await f.Anonimo.GetAsync(urls[0].TrimStart('/'));
+        Assert.Equal(HttpStatusCode.OK, primera.StatusCode);
+        Assert.Equal("image/png", primera.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("image/jpeg", (await f.Anonimo.GetAsync(urls[1].TrimStart('/'))).Content.Headers.ContentType?.MediaType);
 
         // Solo el administrador puede tocarlas
         using (var anon = new MultipartFormDataContent())
         {
-            anon.Add(new ByteArrayContent(Png()), "archivos", "x.png");
+            anon.Add(new ByteArrayContent(Imagenes.Crear(SkiaSharp.SKEncodedImageFormat.Png)), "archivos", "x.png");
             Assert.Equal(HttpStatusCode.Unauthorized, (await f.Anonimo.PostAsync("api/configuracion/portada", anon)).StatusCode);
         }
 
@@ -317,7 +318,7 @@ public class ApiTests(ApiFixture f) : IClassFixture<ApiFixture>
         var inicio = await f.Anonimo.DatosAsync("api/web/inicio");
         Assert.Equal(urls, inicio.GetProperty("empresa").GetProperty("portada").EnumerateArray().Select(u => u.GetString()!).ToList());
 
-        // Se cambia el orden y se quita la primera: su archivo se borra
+        // Se cambia el orden y se quita la primera: su imagen se borra
         var orden = await f.Raiz.PutAsJsonAsync("api/configuracion/portada", new[] { urls[1] }).DatosAsync();
         Assert.Equal(new[] { urls[1] }, orden.EnumerateArray().Select(u => u.GetString()!).ToArray());
         Assert.Equal(HttpStatusCode.NotFound, (await f.Anonimo.GetAsync(urls[0].TrimStart('/'))).StatusCode);
@@ -327,6 +328,87 @@ public class ApiTests(ApiFixture f) : IClassFixture<ApiFixture>
             (await f.Raiz.PutAsJsonAsync("api/configuracion/portada", new[] { "/logos/logo.png" })).StatusCode);
 
         await f.Raiz.PutAsJsonAsync("api/configuracion/portada", Array.Empty<string>()).DatosAsync();
+    }
+
+    [Fact]
+    public async Task La_pagina_web_se_personaliza_con_textos_aviso_colores_y_ofertas()
+    {
+        // Foto grande: se reduce al subirla
+        string foto;
+        using (var form = new MultipartFormDataContent())
+        {
+            form.Add(new ByteArrayContent(Imagenes.Crear(SkiaSharp.SKEncodedImageFormat.Jpeg, 3000, 2000)), "archivo", "grande.jpg");
+            foto = (await f.Raiz.PostAsync("api/configuracion/pagina-web/imagen", form).DatosAsync()).GetString()!;
+        }
+        var bytes = await f.Anonimo.GetByteArrayAsync(foto.TrimStart('/'));
+        using (var bmp = SkiaSharp.SKBitmap.Decode(bytes))
+        {
+            Assert.Equal(1600, bmp.Width);
+            Assert.Equal(1067, bmp.Height);
+        }
+        using (var falsa = new MultipartFormDataContent())
+        {
+            falsa.Add(new ByteArrayContent("hola"u8.ToArray()), "archivo", "x.jpg");
+            Assert.Equal(HttpStatusCode.BadRequest, (await f.Raiz.PostAsync("api/configuracion/pagina-web/imagen", falsa)).StatusCode);
+        }
+
+        var hoy = DateTime.Today;
+        object Oferta(string titulo, bool activa = true, DateTime? desde = null, DateTime? hasta = null, string imagen = "") =>
+            new { Titulo = titulo, Texto = "Texto", Precio = "39,90 €", PrecioAntes = "59 €", Imagen = imagen, Boton = "cita", Activa = activa, Desde = desde, Hasta = hasta };
+        var aspecto = new
+        {
+            Etiqueta = "  Tienda de confianza ", Titulo = "Reparamos en el día", Subtitulo = "Ven a vernos",
+            Aviso = "Cerrado el 24 por la tarde", AvisoTipo = "aviso",
+            Color1 = "#DC2626", Color2 = "#ea580c", Navidad = "no", NavidadTexto = "",
+            FotosTaller = false, VerTrabajos = true, VerEquipo = false, OfertasTitulo = "Chollos",
+            Ofertas = new[]
+            {
+                Oferta("Batería iPhone", imagen: foto, hasta: hoy),
+                Oferta("Oculta", activa: false),
+                Oferta("Caducada", hasta: hoy.AddDays(-1)),
+                Oferta("Futura", desde: hoy.AddDays(1)),
+            },
+        };
+
+        // Solo el administrador
+        Assert.Equal(HttpStatusCode.Unauthorized, (await f.Anonimo.PutAsJsonAsync("api/configuracion/pagina-web", aspecto)).StatusCode);
+
+        var guardado = await f.Raiz.PutAsJsonAsync("api/configuracion/pagina-web", aspecto).DatosAsync();
+        Assert.Equal("Tienda de confianza", guardado.GetProperty("etiqueta").GetString());
+        Assert.Equal("#dc2626", guardado.GetProperty("color1").GetString());
+        Assert.Equal(4, guardado.GetProperty("ofertas").GetArrayLength());
+        Assert.All(guardado.GetProperty("ofertas").EnumerateArray(), o => Assert.False(string.IsNullOrEmpty(o.GetProperty("id").GetString())));
+
+        // El cliente solo ve la oferta activa y en fecha
+        var inicio = await f.Anonimo.DatosAsync("api/web/inicio");
+        var pub = inicio.GetProperty("apariencia");
+        Assert.Equal("Reparamos en el día", pub.GetProperty("titulo").GetString());
+        Assert.Equal("aviso", pub.GetProperty("avisoTipo").GetString());
+        Assert.Equal("no", pub.GetProperty("navidad").GetString());
+        Assert.False(pub.GetProperty("fotosTaller").GetBoolean());
+        var ofertas = pub.GetProperty("ofertas").EnumerateArray().ToList();
+        Assert.Single(ofertas);
+        Assert.Equal("Batería iPhone", ofertas[0].GetProperty("titulo").GetString());
+        Assert.Equal(foto, ofertas[0].GetProperty("imagen").GetString());
+        Assert.Equal(0, inicio.GetProperty("equipo").GetArrayLength());
+
+        // Datos que no valen
+        Assert.Equal(HttpStatusCode.BadRequest, (await f.Raiz.PutAsJsonAsync("api/configuracion/pagina-web",
+            new { Color1 = "red", Ofertas = Array.Empty<object>() })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await f.Raiz.PutAsJsonAsync("api/configuracion/pagina-web",
+            new { Ofertas = new[] { new { Titulo = "X", Imagen = "https://otro.sitio/foto.jpg" } } })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await f.Raiz.PutAsJsonAsync("api/configuracion/pagina-web",
+            new { Ofertas = new[] { new { Titulo = "X", Boton = "enlace", Enlace = "javascript:alert(1)" } } })).StatusCode);
+
+        // Vuelta a como estaba
+        var vacio = await f.Raiz.PutAsJsonAsync("api/configuracion/pagina-web", new { }).DatosAsync();
+        Assert.Equal("auto", vacio.GetProperty("navidad").GetString());
+        Assert.True(vacio.GetProperty("fotosTaller").GetBoolean());
+        Assert.Equal(0, vacio.GetProperty("ofertas").GetArrayLength());
+        // La foto que ya no se usa se borra pasado un día (por si estaba en una oferta sin guardar)
+        await f.SqlAsync<int>("UPDATE web_imagenes SET fecha = NOW() - INTERVAL '2 days'");
+        await f.Raiz.PutAsJsonAsync("api/configuracion/pagina-web", new { }).DatosAsync();
+        Assert.Equal(HttpStatusCode.NotFound, (await f.Anonimo.GetAsync(foto.TrimStart('/'))).StatusCode);
     }
 
     [Fact]

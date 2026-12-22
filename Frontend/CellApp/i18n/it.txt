@@ -1528,3 +1528,76 @@
 1582|Orario invernale (dal cambio dell'ora di ottobre), dal lunedì al venerdì: {0}
 1583|Orario estivo (dal cambio dell'ora di marzo), dal lunedì al venerdì: {0}
 1584|L'orario estivo non è valido (ad esempio 10:00-14:00, 17:00-21:30).
+1585|Personalizza sito web
+1586|Foto di copertina, offerte, testi, avvisi e colori del sito: in «Personalizza sito web».
+1587|Personalizza sito web — CellShop
+1588|Modifica ciò che i clienti vedono sul sito senza toccare il codice. Le modifiche compaiono sul sito premendo «Salva modifiche».
+1589|Carosello di offerte
+1590|Compare sotto la copertina e scorre da solo. Puoi mettere una foto, un prezzo e un pulsante. Con le date, l’offerta compare e scompare da sola.
+1591|Titolo della sezione
+1592|Offerte del momento
+1593|Non ci sono ancora offerte. La sezione non compare sul sito finché non ne aggiungi una.
+1594|Offerta senza titolo
+1595|Mostra sul sito
+1596|Sposta su
+1597|Sposta giù
+1598|Rimuovi offerta
+1599|Aggiungi foto
+1600|Facoltativo. JPG, PNG o WebP, max 10 MB.
+1601|Titolo (es.: sostituzione batteria iPhone)
+1602|Descrizione (facoltativa)
+1603|Prezzo (es.: 39,90 €)
+1604|Prima (barrato)
+1605|Pulsante
+1606|Apri un link
+1607|Nessun pulsante
+1608|Aggiungi offerta
+1609|Mostra anche le foto del laboratorio incluse nel sito
+1610|Le foto di copertina si salvano al caricamento, senza premere «Salva modifiche».
+1611|Testi della copertina
+1612|Lasciali vuoti per usare quelli di sempre, tradotti automaticamente in ogni lingua. Quelli che scrivi si vedono uguali in tutte le lingue.
+1613|Etichetta
+1614|Titolo grande
+1615|L’ultima parola compare con il colore sfumato.
+1616|Testo di presentazione
+1617|Avviso in evidenza
+1618|Una fascia in cima al sito. Es.: «Chiuso il 24 pomeriggio» o «Questo mese, pellicola protettiva in regalo». Lascialo vuoto per non mostrare nulla.
+1619|Testo dell’avviso
+1620|Colori
+1621|Secondario
+1622|Auguri di Natale
+1623|Messaggio personalizzato (facoltativo). Vuoto: «Tutto il team vi augura buone feste…»
+1624|Sezioni del sito
+1625|I nostri lavori (foto delle riparazioni)
+1626|La foto supera i 10 MB.
+1627|Inizia il {0}
+1628|Avviso
+1629|Offerta
+1630|Automatico (1 dic – 6 gen)
+1631|Mostra sempre
+1632|Non mostrare
+1633|Viola (predefinito)
+1634|Blu
+1635|Verde
+1636|Rosso
+1637|Rosa
+1638|Scuro
+1639|Nascosta
+1640|Scaduta
+1641|Visibile
+1642|Sito web salvato.
+1643|Offerte
+1644|Vedi di più
+1645|Fino al {0}
+1646|Salve, mi interessa l’offerta: {0}.
+1647|Solo un amministratore può modificare il sito web.
+1648|Mancano i dati.
+1649|Usa un’immagine JPG, PNG o WebP.
+1650|Il colore principale non è valido.
+1651|Il colore secondario non è valido.
+1652|Al massimo 12 offerte.
+1653|Ogni offerta ha bisogno di un titolo o di una foto.
+1654|La foto di un’offerta non è valida.
+1655|Il link di un’offerta deve iniziare con https://
+1656|Un’offerta finisce prima di iniziare: controlla le date.
+1657|Ci sono offerte ripetute.
