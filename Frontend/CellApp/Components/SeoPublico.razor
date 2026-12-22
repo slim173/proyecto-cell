@@ -1,0 +1,53 @@
+@* Título, descripción y foto de la página pública en el HTML inicial: la aplicación no se prerenderiza,
+   y WhatsApp, Facebook o Google leen la página sin ejecutar Blazor. *@
+@inject WebApiService WebSvc
+@inject IConfiguration Config
+
+@if (_seo is { } s)
+{
+    <title>@s.Titulo</title>
+    <meta name="description" content="@Descripcion" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="@s.Titulo" />
+    <meta property="og:description" content="@Descripcion" />
+    @if (Imagen is { } img)
+    {
+        <meta property="og:image" content="@img" />
+    }
+}
+else
+{
+    <title>CellShop ERP</title>
+}
+
+@code {
+    [CascadingParameter] public HttpContext? Contexto { get; set; }
+
+    static readonly string[] Publicas = { "/", "/inicio", "/i", "/cliente" };
+    SeoWebDto? _seo;
+
+    string Descripcion => string.IsNullOrWhiteSpace(_seo?.Descripcion)
+        ? "Reparación de móviles, tablets y portátiles. Pide cita, consulta tu reparación y mira nuestros trabajos."
+        : _seo.Descripcion;
+
+    /// <summary>La foto necesita una dirección completa.</summary>
+    string? Imagen
+    {
+        get
+        {
+            var api = (Config["ApiBaseUrl"] ?? "").TrimEnd('/');
+            return string.IsNullOrEmpty(_seo?.Imagen) || !api.StartsWith("http") ? null : api + _seo.Imagen;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var ruta = Contexto?.Request.Path.Value ?? "";
+        if (ruta.Length > 1) ruta = ruta.TrimEnd('/');
+        if (Publicas.Contains(ruta, StringComparer.OrdinalIgnoreCase))
+        {
+            var seo = await WebSvc.GetSeoAsync();
+            if (seo != null && !string.IsNullOrWhiteSpace(seo.Titulo)) _seo = seo;
+        }
+    }
+}

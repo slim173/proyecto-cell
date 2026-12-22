@@ -427,6 +427,74 @@ public class ApiTests(ApiFixture f) : IClassFixture<ApiFixture>
     }
 
     [Fact]
+    public async Task La_pagina_web_lleva_precios_opiniones_preguntas_marcas_redes_ventana_y_orden()
+    {
+        var hoy = DateTime.Today;
+        var datos = new
+        {
+            Servicios = new[] { new { Titulo = "Microsoldadura", Texto = "Placas base", Icono = "fas fa-microchip", Precio = "desde 49 €", Cita = "Reparar consola" },
+                                new { Titulo = "Iconos raros", Texto = "", Icono = "<script>", Precio = "", Cita = "no-existe" } },
+            ServiciosCita = new[] { new { Valor = "", Emoji = "🎮", Texto = "Reparar consola" }, new { Valor = "pantalla", Emoji = "📱", Texto = "Pantalla" } },
+            Accesorios = new[] { new { Imagen = "img/web/accesorios/accesorio1.jpg", Texto = "Fundas" } },
+            Extras = new[] { new { Titulo = "SIM", Texto = "Altas", Imagen = "", Icono = "fas fa-sim-card", Puntos = "Uno\n\nDos\n" } },
+            Precios = new[] { new { Marca = "Apple", Modelo = "iPhone 13", Reparacion = "Pantalla", Precio = "89 €" },
+                              new { Marca = "", Modelo = "", Reparacion = "", Precio = "" } },      // fila vacía: se quita
+            Opiniones = new[] { new { Nombre = "Ana", Texto = "Genial", Estrellas = 9 } },
+            Preguntas = new[] { new { Pregunta = "¿Garantía?", Respuesta = "6 meses" } },
+            Marcas = new[] { new { Nombre = "Samsung", Imagen = "" } },
+            Redes = new { Instagram = "https://instagram.com/doctormovil", Google = "https://g.page/r/x" },
+            Popup = new { Activo = true, Titulo = "Rebajas", Boton = "cita", Hasta = hoy.AddDays(-1) },   // ya pasó
+            SeoTitulo = "Doctor Móvil San Javier", SeoDescripcion = "Reparamos en el día",
+            Orden = new[] { "precios", "nada", "ofertas", "precios" },
+            VerMapa = false, PieTexto = "Tu tienda",
+        };
+        var g = await f.Raiz.PutAsJsonAsync("api/configuracion/pagina-web", datos).DatosAsync();
+        Assert.Equal("Reparar consola", g.GetProperty("serviciosCita")[0].GetProperty("valor").GetString());
+        Assert.Equal("fas fa-tools", g.GetProperty("servicios")[1].GetProperty("icono").GetString());     // icono no válido
+        Assert.Equal("Reparar consola", g.GetProperty("servicios")[1].GetProperty("cita").GetString());   // cita que no existe → la primera
+        Assert.Equal("Uno\nDos", g.GetProperty("extras")[0].GetProperty("puntos").GetString());
+        Assert.Equal(1, g.GetProperty("precios").GetArrayLength());
+        Assert.Equal(5, g.GetProperty("opiniones")[0].GetProperty("estrellas").GetInt32());
+        var orden = g.GetProperty("orden").EnumerateArray().Select(x => x.GetString()).ToList();
+        Assert.Equal(["precios", "ofertas", "servicios", "trabajos"], orden.Take(4));
+        Assert.Equal(10, orden.Count);
+
+        var pub = (await f.Anonimo.DatosAsync("api/web/inicio")).GetProperty("apariencia");
+        Assert.False(pub.GetProperty("popup").GetProperty("activo").GetBoolean());                     // fuera de fecha
+        Assert.Equal("Doctor Móvil San Javier", pub.GetProperty("seoTitulo").GetString());
+        Assert.False(pub.GetProperty("verMapa").GetBoolean());
+
+        // Con la ventana en fecha, sí sale
+        var conVentana = await f.Raiz.PutAsJsonAsync("api/configuracion/pagina-web",
+            new { Popup = new { Activo = true, Titulo = "Rebajas", Boton = "cita", Desde = hoy, Hasta = hoy } }).DatosAsync();
+        Assert.True((await f.Anonimo.DatosAsync("api/web/inicio")).GetProperty("apariencia").GetProperty("popup").GetProperty("activo").GetBoolean());
+
+        // Lo que no vale
+        async Task Mal(object o) => Assert.Equal(HttpStatusCode.BadRequest, (await f.Raiz.PutAsJsonAsync("api/configuracion/pagina-web", o)).StatusCode);
+        await Mal(new { Redes = new { Facebook = "javascript:alert(1)" } });
+        await Mal(new { Accesorios = new[] { new { Imagen = "img/web/../../appsettings.json", Texto = "x" } } });
+        await Mal(new { Accesorios = new[] { new { Imagen = "https://otro.sitio/x.jpg", Texto = "x" } } });
+        await Mal(new { Marcas = new[] { new { Nombre = "X", Imagen = "https://otro.sitio/logo.png" } } });
+        await Mal(new { Popup = new { Activo = true, Titulo = "", Imagen = "" } });
+        await Mal(new { Precios = Enumerable.Range(0, 1001).Select(i => new { Modelo = $"m{i}", Precio = "1 €" }) });
+
+        // Cita con una opción propia de la tienda; las de siempre ya no valen si la tienda puso las suyas
+        await f.SqlAsync<int>(@"
+            INSERT INTO configuracion (clave, valor) VALUES ('cita_dias','1,2,3,4,5,6,7'), ('cita_franjas','10:00-12:00'), ('cita_minutos','30'),
+                ('cita_franjas_sabado',''), ('cita_franjas_verano',''), ('web_servicios_cita', '[{""valor"":""Reparar consola"",""emoji"":""🎮"",""texto"":""Reparar consola""}]')
+            ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor; SELECT 1");
+        var dia = CellApi.Services.AgendaWeb.Ahora().Date.AddDays(2);
+        object Cita(string servicio, string hora) => new { Nombre = "Mario", Telefono = "622334455", Servicio = servicio, Fecha = dia, Hora = hora, Acepta = true };
+        (await f.Anonimo.PostAsJsonAsync("api/web/cita", Cita("reparar CONSOLA", "10:00"))).EnsureSuccessStatusCode();
+        Assert.Equal("Reparar consola", await f.SqlAsync<string>("SELECT servicio FROM citas ORDER BY id DESC LIMIT 1"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await f.Anonimo.PostAsJsonAsync("api/web/cita", Cita("pantalla", "10:30"))).StatusCode);
+
+        var vacio = await f.Raiz.PutAsJsonAsync("api/configuracion/pagina-web", new { }).DatosAsync();
+        Assert.Equal(0, vacio.GetProperty("serviciosCita").GetArrayLength());
+        Assert.Equal(0, vacio.GetProperty("orden").GetArrayLength());
+    }
+
+    [Fact]
     public async Task Desde_la_web_se_pide_cita_en_un_hueco_libre_y_se_avisa_a_la_tienda()
     {
         // Todos los días abiertos de 10 a 12, citas de 30 minutos

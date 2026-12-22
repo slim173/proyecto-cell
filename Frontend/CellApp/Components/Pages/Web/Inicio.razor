@@ -8,10 +8,7 @@
 @inject IConfiguration Config
 @inject IJSRuntime JS
 
-<PageTitle>@(string.IsNullOrWhiteSpace(_empresa.Nombre) ? L["Reparación de móviles"] : L.T(_empresa.Nombre))</PageTitle>
-<HeadContent>
-    <meta name="description" content="@L["Reparación de móviles, tablets y portátiles. Pide cita, consulta tu reparación y mira nuestros trabajos."]" />
-</HeadContent>
+<PageTitle>@TituloPagina</PageTitle>
 
 <div class="pw" style="@EstiloColores">
 
@@ -37,7 +34,14 @@
             }
             <button @onclick='() => Ir("seguimiento")'>@L["Mi reparación"]</button>
             <button @onclick='() => IrPestana("reparaciones")'>@L["Servicios"]</button>
-            <button @onclick='() => IrPestana("accesorios")'>@L["Tienda"]</button>
+            @if (_aspecto.Precios.Count > 0)
+            {
+                <button @onclick='() => Ir("precios")'>@L["Precios"]</button>
+            }
+            @if (_aspecto.VerTienda)
+            {
+                <button @onclick='() => IrPestana("accesorios")'>@L["Tienda"]</button>
+            }
             <button @onclick='() => Ir("contacto")'>@L["Contacto"]</button>
             <button class="pw-nav-cita" @onclick='() => Ir("cita")'><i class="fas fa-calendar-plus"></i>@L["Pedir cita"]</button>
             <SelectorIdioma Compacto="true" />
@@ -194,10 +198,17 @@
     </div>
 </section>
 
+<!-- ══════════ SECCIONES, en el orden elegido en Empresa → Personalizar página web ══════════ -->
+@foreach (var seccion in SeccionesVer)
+{
+    switch (seccion)
+    {
+        case "ofertas":
+<text>
 <!-- ══════════ OFERTAS (Empresa → Personalizar página web) ══════════ -->
 @if (Ofertas.Count > 0)
 {
-    <section class="pw-sec pw-sec-ofertas" id="ofertas">
+    <section class="pw-sec pw-sec-ofertas @(Alt("ofertas"))" id="ofertas">
         <div class="pw-wrap">
             <div class="pw-sh">
                 <h2>@Titulo(Propio(_aspecto.OfertasTitulo) ?? L["Ofertas del momento"])</h2>
@@ -254,45 +265,53 @@
         </div>
     </section>
 }
-
+</text>
+            break;
+        case "servicios":
+<text>
 <!-- ══════════ SERVICIOS ══════════ -->
-<section class="pw-sec" id="servicios">
+<section class="pw-sec @(Alt("servicios"))" id="servicios">
     <div class="pw-wrap">
         <div class="pw-sh">
             <h2>@Titulo(L["Nuestros servicios"])</h2>
             <p>@L["Todo lo que necesita tu dispositivo, con piezas de calidad y garantía incluida"]</p>
         </div>
+        @if (PestanasVer.Count > 1)
+        {
         <div class="pw-pestanas" role="tablist">
-            @foreach (var pe in Pestanas)
+            @foreach (var pe in PestanasVer)
             {
                 var pest = pe;
                 <button role="tab" aria-selected="@(_pestana == pest.Id ? "true" : "false")" class="@(_pestana == pest.Id ? "activa" : "")"
                         @onclick="() => _pestana = pest.Id"><i class="@pest.Icono"></i>@L.T(pest.Texto)</button>
             }
         </div>
+        }
         <div class="pw-pestana pw-entra" @key="_pestana" role="tabpanel">
-            @if (_pestana == "accesorios")
+            @if (PestanaActual == "accesorios")
             {
-                var acc = Extras[0];
                 <div class="pw-pest-intro">
-                    <p>@L.T(acc.Texto)</p>
-                    <button class="pw-btn pw-btn-2" @onclick="() => PedirInfo(acc.Titulo)"><i class="fas fa-comment-dots"></i>@L["Pedir información"]</button>
+                    <p>@L.T(Propio(_aspecto.AccesoriosTexto) ?? WebPorDefecto.AccesoriosTexto)</p>
+                    <button class="pw-btn pw-btn-2" @onclick='() => PedirInfo("Accesorios")'><i class="fas fa-comment-dots"></i>@L["Pedir información"]</button>
                 </div>
                 <CarruselFotos Fotos="FotosAccesorios" />
             }
-            else if (_pestana == "sim")
+            else if (PestanaActual == "sim")
             {
                 <div class="pw-extras">
-                    @foreach (var e in Extras.Skip(1))
+                    @foreach (var e in ExtrasVer)
                     {
                         var extra = e;
-                        <article class="pw-extra" id="@extra.Id">
-                            <img src="@extra.Imagen" alt="" loading="lazy" />
+                        <article class="pw-extra">
+                            @if (!string.IsNullOrEmpty(extra.Imagen))
+                            {
+                                <img src="@Src(extra.Imagen)" alt="" loading="lazy" />
+                            }
                             <div class="pw-extra-cuerpo">
                                 <h3><i class="@extra.Icono"></i>@L.T(extra.Titulo)</h3>
                                 <p>@L.T(extra.Texto)</p>
                                 <ul>
-                                    @foreach (var punto in extra.Puntos) { <li><i class="fas fa-check"></i>@L.T(punto)</li> }
+                                    @foreach (var punto in Lineas(extra.Puntos)) { <li><i class="fas fa-check"></i>@L.T(punto)</li> }
                                 </ul>
                                 <button class="pw-btn pw-btn-2" @onclick="() => PedirInfo(extra.Titulo)"><i class="fas fa-comment-dots"></i>@L["Pedir información"]</button>
                             </div>
@@ -304,10 +323,10 @@
             {
                 <div class="pw-car pw-car-svc" aria-roledescription="carousel">
                     <div class="pw-car-pista">
-                        @for (var i = 0; i < ServiciosWeb.Length; i++)
+                        @for (var i = 0; i < ServiciosVer.Count; i++)
                         {
-                            var svc = ServiciosWeb[i];
-                            <article class="pw-car-item pw-svc2 tono@(i % 6)" aria-label="@L.F("{0} de {1}", i + 1, ServiciosWeb.Length)">
+                            var svc = ServiciosVer[i];
+                            <article class="pw-car-item pw-svc2 tono@(i % 6)" aria-label="@L.F("{0} de {1}", i + 1, ServiciosVer.Count)">
                                 <i class="@svc.Icono pw-svc2-fondo" aria-hidden="true"></i>
                                 <div class="pw-svc2-top">
                                     <span class="pw-svc2-i"><i class="@svc.Icono"></i></span>
@@ -315,11 +334,15 @@
                                 </div>
                                 <h3>@L.T(svc.Titulo)</h3>
                                 <p>@L.T(svc.Texto)</p>
+                                @if (!string.IsNullOrWhiteSpace(svc.Precio))
+                                {
+                                    <span class="pw-svc2-precio">@L.T(svc.Precio)</span>
+                                }
                                 <div class="pw-svc2-pie">
                                     <span class="pw-svc2-chip"><i class="fas fa-shield-alt"></i>@L["Con garantía"]</span>
                                     @if (_inicio?.Agenda.Activa != false)
                                     {
-                                        <button class="pw-svc2-btn" @onclick="() => CitaPara(svc.Servicio)">@L["Pedir cita"] <i class="fas fa-arrow-right"></i></button>
+                                        <button class="pw-svc2-btn" @onclick="() => CitaPara(svc.Cita)">@L["Pedir cita"] <i class="fas fa-arrow-right"></i></button>
                                     }
                                 </div>
                             </article>
@@ -328,9 +351,9 @@
                     <button class="pw-car-flecha ant" data-car="-" aria-label="@L["Anterior"]"><i class="fas fa-chevron-left"></i></button>
                     <button class="pw-car-flecha sig" data-car="+" aria-label="@L["Siguiente"]"><i class="fas fa-chevron-right"></i></button>
                     <div class="pw-car-puntos">
-                        @for (var i = 0; i < ServiciosWeb.Length; i++)
+                        @for (var i = 0; i < ServiciosVer.Count; i++)
                         {
-                            <button class="@(i == 0 ? "activo" : "")" data-car="@i" aria-label="@L.F("{0} de {1}", i + 1, ServiciosWeb.Length)"></button>
+                            <button class="@(i == 0 ? "activo" : "")" data-car="@i" aria-label="@L.F("{0} de {1}", i + 1, ServiciosVer.Count)"></button>
                         }
                     </div>
                 </div>
@@ -338,11 +361,82 @@
         </div>
     </div>
 </section>
-
+</text>
+            break;
+        case "precios":
+<text>
+<!-- ══════════ PRECIOS ══════════ -->
+<section class="pw-sec @(Alt("precios"))" id="precios">
+    <div class="pw-wrap">
+        <div class="pw-sh">
+            <h2>@Titulo(L["Precios de reparación"])</h2>
+            <p>@L["Busca tu modelo y mira cuánto cuesta la reparación."]</p>
+        </div>
+        <div class="pw-precios">
+            <div class="pw-precios-busca">
+                <i class="fas fa-search" aria-hidden="true"></i>
+                <input class="pw-input" placeholder="@L["Busca tu modelo: iPhone 13, Galaxy A54…"]" @bind="_buscaPrecio" @bind:event="oninput"
+                       aria-label="@L["Buscar modelo"]" autocomplete="off" />
+            </div>
+            @if (MarcasPrecios.Count > 1)
+            {
+                <div class="pw-filtros">
+                    <button class="pw-chip @(_marcaPrecio == null ? "activo" : "")" @onclick="() => _marcaPrecio = null">@L["Todas"]</button>
+                    @foreach (var m in MarcasPrecios)
+                    {
+                        var marca = m;
+                        <button class="pw-chip @(_marcaPrecio == marca ? "activo" : "")" @onclick="() => _marcaPrecio = marca">@L.T(marca)</button>
+                    }
+                </div>
+            }
+            @{ var filas = PreciosFiltrados.ToList(); }
+            @if (filas.Count == 0)
+            {
+                <div class="pw-precios-vacio">
+                    <p>@L["No encontramos ese modelo. Pídenos presupuesto sin compromiso."]</p>
+                    <button class="pw-btn pw-btn-2" @onclick='() => PedirInfo(string.IsNullOrWhiteSpace(_buscaPrecio) ? "Precios" : _buscaPrecio)'><i class="fas fa-comment-dots"></i>@L["Pedir presupuesto"]</button>
+                </div>
+            }
+            else
+            {
+                <div class="pw-tabla-precios">
+                    <table>
+                        <thead><tr><th>@L["Modelo"]</th><th>@L["Reparación"]</th><th class="fin">@L["Precio"]</th></tr></thead>
+                        <tbody>
+                            @foreach (var f in filas.Take(MaxFilasPrecio))
+                            {
+                                <tr>
+                                    <td><strong>@L.T(f.Modelo)</strong>@if (!string.IsNullOrWhiteSpace(f.Marca)) { <small>@L.T(f.Marca)</small> }</td>
+                                    <td>@L.T(f.Reparacion)</td>
+                                    <td class="fin"><b>@L.T(f.Precio)</b></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (filas.Count > MaxFilasPrecio)
+                {
+                    <p class="pw-precios-mas">@L["Hay más resultados: escribe tu modelo para afinar la búsqueda."]</p>
+                }
+            }
+            @if (Propio(_aspecto.PreciosNota) is { } notaPrecios)
+            {
+                <p class="pw-precios-nota"><i class="fas fa-info-circle"></i>@L.T(notaPrecios)</p>
+            }
+            <div class="text-center mt-3">
+                <button class="pw-btn pw-btn-1" @onclick='() => Ir("cita")'><i class="fas fa-calendar-plus"></i>@L["Pedir cita"]</button>
+            </div>
+        </div>
+    </div>
+</section>
+</text>
+            break;
+        case "trabajos":
+<text>
 <!-- ══════════ TRABAJOS ══════════ -->
 @if (_inicio?.Trabajos.Count > 0)
 {
-    <section class="pw-sec pw-sec-alt" id="trabajos">
+    <section class="pw-sec @(Alt("trabajos"))" id="trabajos">
         <div class="pw-wrap">
             <div class="pw-sh">
                 <h2>@Titulo(L["Nuestros trabajos"])</h2>
@@ -405,11 +499,61 @@
         </div>
     </section>
 }
-
+</text>
+            break;
+        case "opiniones":
+<text>
+<!-- ══════════ OPINIONES ══════════ -->
+<section class="pw-sec @(Alt("opiniones"))" id="opiniones">
+    <div class="pw-wrap">
+        <div class="pw-sh">
+            <h2>@Titulo(L["Lo que dicen nuestros clientes"])</h2>
+        </div>
+        <div class="pw-car pw-car-svc pw-car-ofertas @(_aspecto.Opiniones.Count < 3 ? "pocas" : "") @(_aspecto.Opiniones.Count <= 3 ? "caben" : "")" aria-roledescription="carousel">
+            <div class="pw-car-pista">
+                @for (var i = 0; i < _aspecto.Opiniones.Count; i++)
+                {
+                    var op = _aspecto.Opiniones[i];
+                    <figure class="pw-car-item pw-opinion" aria-label="@L.F("{0} de {1}", i + 1, _aspecto.Opiniones.Count)">
+                        <div class="pw-estrellas" aria-label="@L.F("{0} de 5 estrellas", op.Estrellas)">
+                            @for (var e = 1; e <= 5; e++) { <i class="@(e <= op.Estrellas ? "fas" : "far") fa-star"></i> }
+                        </div>
+                        <blockquote>@L.T(op.Texto)</blockquote>
+                        @if (!string.IsNullOrWhiteSpace(op.Nombre))
+                        {
+                            <figcaption><span class="pw-opinion-av">@L.T(Iniciales(op.Nombre))</span>@L.T(op.Nombre)</figcaption>
+                        }
+                    </figure>
+                }
+            </div>
+            @if (_aspecto.Opiniones.Count > 1)
+            {
+                <button class="pw-car-flecha ant" data-car="-" aria-label="@L["Anterior"]"><i class="fas fa-chevron-left"></i></button>
+                <button class="pw-car-flecha sig" data-car="+" aria-label="@L["Siguiente"]"><i class="fas fa-chevron-right"></i></button>
+                <div class="pw-car-puntos">
+                    @for (var i = 0; i < _aspecto.Opiniones.Count; i++)
+                    {
+                        <button class="@(i == 0 ? "activo" : "")" data-car="@i" aria-label="@L.F("{0} de {1}", i + 1, _aspecto.Opiniones.Count)"></button>
+                    }
+                </div>
+            }
+        </div>
+        @if (EnlaceSeguro(_aspecto.Redes.Google) is { } google)
+        {
+            <div class="text-center mt-3">
+                <a class="pw-btn pw-btn-2" href="@google" target="_blank" rel="noopener"><i class="fab fa-google"></i>@L["Déjanos tu opinión en Google"]</a>
+            </div>
+        }
+    </div>
+</section>
+</text>
+            break;
+        case "equipo":
+<text>
 <!-- ══════════ EQUIPO ══════════ -->
 @if (_inicio?.Equipo.Count > 0)
 {
-    <section class="pw-sec" id="equipo">
+    <section class="pw-sec @(Alt("equipo"))" id="equipo">
         <div class="pw-wrap">
             <div class="pw-sh">
                 <h2>@Titulo(L["Nuestro equipo"])</h2>
@@ -432,9 +576,58 @@
         </div>
     </section>
 }
-
+</text>
+            break;
+        case "marcas":
+<text>
+<!-- ══════════ MARCAS ══════════ -->
+<section class="pw-sec pw-sec-marcas @(Alt("marcas"))" id="marcas">
+    <div class="pw-wrap">
+        <div class="pw-sh">
+            <h2>@Titulo(L["Reparamos todas las marcas"])</h2>
+        </div>
+        <div class="pw-marcas">
+            @foreach (var m in _aspecto.Marcas)
+            {
+                if (!string.IsNullOrEmpty(m.Imagen))
+                {
+                    <img src="@Src(m.Imagen)" alt="@m.Nombre" title="@m.Nombre" loading="lazy" />
+                }
+                else
+                {
+                    <span>@L.T(m.Nombre)</span>
+                }
+            }
+        </div>
+    </div>
+</section>
+</text>
+            break;
+        case "preguntas":
+<text>
+<!-- ══════════ PREGUNTAS FRECUENTES ══════════ -->
+<section class="pw-sec @(Alt("preguntas"))" id="preguntas">
+    <div class="pw-wrap">
+        <div class="pw-sh">
+            <h2>@Titulo(L["Preguntas frecuentes"])</h2>
+        </div>
+        <div class="pw-faq">
+            @foreach (var pr in _aspecto.Preguntas)
+            {
+                <details>
+                    <summary>@L.T(pr.Pregunta)<i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+                    <p>@L.T(pr.Respuesta)</p>
+                </details>
+            }
+        </div>
+    </div>
+</section>
+</text>
+            break;
+        case "cita":
+<text>
 <!-- ══════════ PEDIR CITA ══════════ -->
-<section class="pw-sec pw-sec-alt" id="cita">
+<section class="pw-sec @(Alt("cita"))" id="cita">
     <div class="pw-wrap">
         <div class="pw-sh">
             <h2>@Titulo(L["Pide tu cita"])</h2>
@@ -486,7 +679,7 @@
                     {
                         <h3>@L["¿Qué necesitas?"]</h3>
                         <div class="pw-opciones">
-                            @foreach (var s in ServiciosCita)
+                            @foreach (var s in ServiciosCitaVer)
                             {
                                 var svc = s;
                                 <button class="pw-opcion @(_cita.Servicio == svc.Valor ? "activo" : "")" @onclick="() => ElegirServicio(svc.Valor)">
@@ -544,7 +737,7 @@
                     else
                     {
                         <div class="pw-resumen">
-                            <span><i class="fas fa-tools"></i>@L.T(ServiciosCita.First(s => s.Valor == _cita.Servicio).Texto)</span>
+                            <span><i class="fas fa-tools"></i>@L.T(ServiciosCitaVer.FirstOrDefault(s => s.Valor == _cita.Servicio)?.Texto ?? _cita.Servicio)</span>
                             <span><i class="fas fa-calendar"></i>@L.T(FechaLarga(_cita.Fecha))</span>
                             <span><i class="fas fa-clock"></i>@_cita.Hora</span>
                         </div>
@@ -599,9 +792,12 @@
         </div>
     </div>
 </section>
-
+</text>
+            break;
+        case "contacto":
+<text>
 <!-- ══════════ CONTACTO ══════════ -->
-<section class="pw-sec" id="contacto">
+<section class="pw-sec @(Alt("contacto"))" id="contacto">
     <div class="pw-wrap">
         <div class="pw-sh">
             <h2>@Titulo(L["Habla con nosotros"])</h2>
@@ -705,7 +901,11 @@
                     }
                 </ul>
                 @BotonesContacto
-                @if (!string.IsNullOrWhiteSpace(DireccionCompleta))
+                @if (Redes.Count > 0)
+                {
+                    <div class="pw-redes mt-3">@RedesIconos</div>
+                }
+                @if (_aspecto.VerMapa && !string.IsNullOrWhiteSpace(DireccionCompleta))
                 {
                     <div class="pw-mapa mt-3">
                         @if (_verMapa)
@@ -726,6 +926,10 @@
         </div>
     </div>
 </section>
+</text>
+            break;
+    }
+}
 
 <!-- ══════════ PIE ══════════ -->
 <footer class="pw-pie">
@@ -733,7 +937,11 @@
         <div class="pw-pie-grid">
             <div>
                 <div class="fw-bold text-white fs-5">@L.T(_empresa.Nombre)</div>
-                <div>@L["Tu tienda de confianza para móviles y reparaciones"]</div>
+                <div>@L.T(Propio(_aspecto.PieTexto) ?? WebPorDefecto.PieTexto)</div>
+                @if (Redes.Count > 0)
+                {
+                    <div class="pw-redes pw-redes-pie mt-2">@RedesIconos</div>
+                }
             </div>
             <div class="pw-pie-links">
                 <button @onclick='() => Ir("seguimiento")'>@L["Mi reparación"]</button>
@@ -751,6 +959,28 @@
     <a class="pw-wa" href="@wa" target="_blank" rel="noopener" title="@L["Contáctanos por WhatsApp"]" aria-label="@L["Contáctanos por WhatsApp"]">
         <i class="fab fa-whatsapp"></i>
     </a>
+}
+
+<!-- Ventana de bienvenida (Empresa → Personalizar página web) -->
+@if (_verPopup && _aspecto.Popup is { Activo: true } pop)
+{
+    <div class="pw-popup-fondo" @onclick="CerrarPopup">
+        <div class="pw-popup pw-entra" role="dialog" aria-modal="true" aria-label="@pop.Titulo" @onclick:stopPropagation="true">
+            <button class="pw-popup-x" @onclick="CerrarPopup" aria-label="@L["Cerrar"]"><i class="fas fa-times"></i></button>
+            @if (!string.IsNullOrEmpty(pop.Imagen))
+            {
+                <img src="@Src(pop.Imagen)" alt="" />
+            }
+            <div class="pw-popup-cuerpo">
+                @if (!string.IsNullOrWhiteSpace(pop.Titulo)) { <h3>@L.T(pop.Titulo)</h3> }
+                @if (!string.IsNullOrWhiteSpace(pop.Texto)) { <p>@L.T(pop.Texto)</p> }
+                @* Al pulsar el botón también se cierra la ventana *@
+                <div @onclick="CerrarPopup">
+                    @BotonOferta(new OfertaWebDto { Titulo = pop.Titulo, Boton = pop.Boton, Enlace = pop.Enlace })
+                </div>
+            </div>
+        </div>
+    </div>
 }
 
 <!-- Visor de fotos -->
@@ -796,31 +1026,6 @@
     // ── Datos fijos ────────────────────────────────────────────────
     static readonly string[] Pasos = { "Recibido", "Diagnosticado", "En reparación", "Reparado", "Entregado" };
 
-    record ServicioWeb(string Servicio, string Icono, string Titulo, string Texto);
-    static readonly ServicioWeb[] ServiciosWeb =
-    {
-        new("pantalla",    "fas fa-mobile-alt",   "Pantallas rotas",        "Sustitución de pantallas originales para todos los modelos"),
-        new("bateria",     "fas fa-battery-full", "Cambio de batería",      "Baterías de alta capacidad con instalación incluida"),
-        new("diagnostico", "fas fa-camera",       "Cámaras y sensores",     "Cámaras traseras, frontales y módulo flash"),
-        new("diagnostico", "fas fa-laptop",       "Portátiles y tablets",   "Diagnóstico, formateo, placas base y conectores"),
-        new("diagnostico", "fas fa-tint",         "Daños por agua",         "Limpieza ultrasónica y recuperación de datos"),
-        new("datos",       "fas fa-hdd",          "Recuperación de datos",  "Fotos, contactos y archivos importantes"),
-    };
-
-    record ExtraWeb(string Id, string Imagen, string Icono, string Titulo, string Texto, string[] Puntos);
-    static readonly ExtraWeb[] Extras =
-    {
-        new("accesorios", "img/web/accesorios.svg", "fas fa-headphones", "Accesorios",
-            "Fundas, protectores, cargadores y auriculares para tu modelo.",
-            new[] { "Fundas y protectores de pantalla", "Cargadores y cables", "Auriculares y altavoces" }),
-        new("sim", "img/web/sim.svg", "fas fa-sim-card", "Tarjetas SIM",
-            "Altas, portabilidad y duplicados de tarjeta SIM en el momento.",
-            new[] { "Prepago y contrato", "Portabilidad conservando tu número", "Duplicados y eSIM" }),
-        new("fibra", "img/web/fibra.svg", "fas fa-wifi", "Fibra y móvil",
-            "Te ayudamos a contratar fibra y tarifas móviles al mejor precio.",
-            new[] { "Fibra para casa y negocio", "Tarifas móviles y packs", "Te lo gestionamos en la tienda" }),
-    };
-
     async Task PedirInfo(string titulo)
     {
         _mensajeEnviado = false;
@@ -840,19 +1045,6 @@
         (6, "Tus móviles, listos para volver a funcionar"),
     };
 
-    static readonly CarruselFotos.Foto[] FotosAccesorios = new (int N, string Texto)[]
-    {
-        (1, "Fundas, correas y soportes para tu móvil y tu reloj"),
-        (2, "Baterías externas, soportes y cargadores para el coche"),
-        (3, "Auriculares inalámbricos"),
-        (4, "Cargadores rápidos y cables USB-C"),
-        (5, "Fundas para tu modelo en todos los colores"),
-        (6, "Protectores de pantalla de cristal templado"),
-    }.Select(f => new CarruselFotos.Foto(
-        $"img/web/accesorios/accesorio{f.N}.jpg",
-        $"img/web/accesorios/accesorio{f.N}-960.jpg 960w, img/web/accesorios/accesorio{f.N}.jpg 2048w",
-        f.Texto)).ToArray();
-
     // Fotos del taller y, detrás, las que la tienda suba en Empresa → Página web
     List<CarruselFotos.Foto> Diapositivas()
     {
@@ -866,17 +1058,6 @@
         lista.AddRange(propias);
         return lista;
     }
-
-    record ServicioCita(string Valor, string Emoji, string Texto);
-    static readonly ServicioCita[] ServiciosCita =
-    {
-        new("diagnostico", "🔍", "Diagnóstico gratuito"),
-        new("pantalla",    "📱", "Reparación pantalla"),
-        new("bateria",     "🔋", "Cambio batería"),
-        new("datos",       "💾", "Recuperación datos"),
-        new("entrega",     "📦", "Recoger mi reparación"),
-        new("otro",        "⚙️", "Otro"),
-    };
 
     protected override async Task OnInitializedAsync()
     {
@@ -905,6 +1086,137 @@
         new("sim",          "fas fa-sim-card",  "SIM y fibra"),
     };
     string _pestana = "reparaciones";
+
+    List<PestanaWeb> PestanasVer => Pestanas.Where(p =>
+        p.Id == "reparaciones" || (p.Id == "accesorios" && _aspecto.VerTienda) || (p.Id == "sim" && _aspecto.VerSim)).ToList();
+    /// <summary>La pestaña elegida, o Reparaciones si la tienda la ha ocultado.</summary>
+    string PestanaActual => PestanasVer.Any(p => p.Id == _pestana) ? _pestana : "reparaciones";
+
+    // ── Contenido: el de la tienda o, si no ha puesto nada, el de siempre ──
+    List<ServicioWebItemDto> ServiciosVer => _aspecto.Servicios.Count > 0 ? _aspecto.Servicios : _servicios;
+    List<ExtraWebDto> ExtrasVer => _aspecto.Extras.Count > 0 ? _aspecto.Extras : _extras;
+    List<ServicioCitaWebDto> ServiciosCitaVer => _aspecto.ServiciosCita.Count > 0 ? _aspecto.ServiciosCita : _serviciosCita;
+    readonly List<ServicioWebItemDto> _servicios = WebPorDefecto.Servicios();
+    readonly List<ExtraWebDto> _extras = WebPorDefecto.Extras();
+    readonly List<ServicioCitaWebDto> _serviciosCita = WebPorDefecto.ServiciosCita();
+
+    List<CarruselFotos.Foto> FotosAccesorios =>
+        (_aspecto.Accesorios.Count > 0 ? _aspecto.Accesorios : WebPorDefecto.Accesorios())
+            .Select(f => new CarruselFotos.Foto(Src(f.Imagen), WebPorDefecto.SrcSet(f.Imagen), f.Texto)).ToList();
+
+    /// <summary>Las fotos subidas vienen de la API; las que trae la web, de aquí mismo.</summary>
+    string Src(string imagen) => imagen.StartsWith("/api/") ? _apiBase + imagen : imagen;
+
+    static IEnumerable<string> Lineas(string? texto) =>
+        (texto ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    static string? EnlaceSeguro(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttps || u.Scheme == Uri.UriSchemeHttp)
+            ? u.AbsoluteUri : null;
+
+    // ── Secciones y su orden ───────────────────────────────────────
+    static readonly string[] OrdenBase = WebPorDefecto.Secciones.Select(x => x.Id).ToArray();
+
+    List<string> SeccionesVer
+    {
+        get
+        {
+            var orden = _aspecto.Orden.Where(OrdenBase.Contains).Distinct().ToList();
+            orden.AddRange(OrdenBase.Except(orden));
+            return orden.Where(id => id switch
+            {
+                "ofertas"   => Ofertas.Count > 0,
+                "precios"   => _aspecto.Precios.Count > 0,
+                "trabajos"  => _inicio?.Trabajos.Count > 0,
+                "opiniones" => _aspecto.Opiniones.Count > 0,
+                "equipo"    => _inicio?.Equipo.Count > 0,
+                "marcas"    => _aspecto.Marcas.Count > 0,
+                "preguntas" => _aspecto.Preguntas.Count > 0,
+                _           => true,
+            }).ToList();
+        }
+    }
+
+    /// <summary>Fondo alterno: una sección sí y otra no, según el orden en que salen.</summary>
+    string Alt(string id) => SeccionesVer.IndexOf(id) % 2 == 1 ? "pw-sec-alt" : "";
+
+    // ── Precios ────────────────────────────────────────────────────
+    const int MaxFilasPrecio = 60;
+    string _buscaPrecio = "";
+    string? _marcaPrecio;
+
+    List<string> MarcasPrecios => _aspecto.Precios.Select(p => p.Marca).Where(m => !string.IsNullOrWhiteSpace(m))
+        .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    IEnumerable<PrecioWebDto> PreciosFiltrados
+    {
+        get
+        {
+            var palabras = Normalizar(_buscaPrecio).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return _aspecto.Precios.Where(p =>
+                (_marcaPrecio == null || string.Equals(p.Marca, _marcaPrecio, StringComparison.OrdinalIgnoreCase)) &&
+                palabras.All(w => Normalizar($"{p.Marca} {p.Modelo} {p.Reparacion}").Contains(w)));
+        }
+    }
+
+    /// <summary>Sin mayúsculas ni tildes, para que "galaxy" encuentre "Galaxy" y "bateria" encuentre "Batería".</summary>
+    static string Normalizar(string? texto)
+    {
+        var d = (texto ?? "").ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD);
+        return new string(d.Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark).ToArray());
+    }
+
+    // ── Redes sociales ─────────────────────────────────────────────
+    List<(string Url, string Icono, string Nombre)> Redes => new (string? Url, string Icono, string Nombre)[]
+    {
+        (_aspecto.Redes.Instagram, "fab fa-instagram", "Instagram"),
+        (_aspecto.Redes.Facebook,  "fab fa-facebook-f", "Facebook"),
+        (_aspecto.Redes.TikTok,    "fab fa-tiktok",    "TikTok"),
+        (_aspecto.Redes.YouTube,   "fab fa-youtube",   "YouTube"),
+        (_aspecto.Redes.Google,    "fab fa-google",    "Google"),
+    }.Where(r => EnlaceSeguro(r.Url) != null).Select(r => (EnlaceSeguro(r.Url)!, r.Icono, r.Nombre)).ToList();
+
+    RenderFragment RedesIconos => __builder =>
+    {
+        foreach (var red in Redes)
+        {
+            <a href="@red.Url" target="_blank" rel="noopener" title="@red.Nombre" aria-label="@red.Nombre"><i class="@red.Icono"></i></a>
+        }
+    };
+
+    // ── Título de la pestaña (lo de Google va en SeoPublico, en el HTML inicial) ──
+    string TituloPagina => Propio(_aspecto.SeoTitulo)
+        ?? (string.IsNullOrWhiteSpace(_empresa.Nombre) ? L["Reparación de móviles"] : L.T(_empresa.Nombre));
+    // ── Ventana de bienvenida: una vez por navegador y por mensaje ──
+    bool _verPopup;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || !_aspecto.Popup.Activo) return;
+        try
+        {
+            // Una clave estable (no string.GetHashCode, que cambia en cada arranque)
+            var visto = await JS.InvokeAsync<string?>("localStorage.getItem", "pw_popup_visto");
+            if (visto != FirmaPopup) { _verPopup = true; StateHasChanged(); }
+        }
+        catch { /* sin almacenamiento: no se enseña */ }
+    }
+
+    string FirmaPopup
+    {
+        get
+        {
+            var p = _aspecto.Popup;
+            var bytes = System.Security.Cryptography.SHA1.HashData(System.Text.Encoding.UTF8.GetBytes($"{p.Titulo}|{p.Texto}|{p.Imagen}|{p.Desde}|{p.Hasta}"));
+            return Convert.ToHexString(bytes)[..16];
+        }
+    }
+
+    async Task CerrarPopup()
+    {
+        _verPopup = false;
+        try { await JS.InvokeVoidAsync("localStorage.setItem", "pw_popup_visto", FirmaPopup); } catch { }
+    }
 
     async Task IrPestana(string pestana)
     {

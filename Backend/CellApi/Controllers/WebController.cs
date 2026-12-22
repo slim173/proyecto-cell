@@ -67,6 +67,21 @@ public class WebController(
         return Ok(ApiResponse<InicioWebDto>.Ok(dto));
     }
 
+    /// <summary>Título, descripción y foto para Google y al compartir el enlace (va en el HTML inicial de la página).</summary>
+    [HttpGet("seo")]
+    public async Task<ActionResult<ApiResponse<SeoWebDto>>> Seo()
+    {
+        var cfg  = await config.GetAllAsync();
+        var a    = AparienciaWeb.Desde(cfg);
+        var logo = cfg.GetValueOrDefault("empresa_logo", "");
+        return Ok(ApiResponse<SeoWebDto>.Ok(new SeoWebDto
+        {
+            Titulo      = a.SeoTitulo != "" ? a.SeoTitulo : cfg.GetValueOrDefault("empresa_nombre", ""),
+            Descripcion = a.SeoDescripcion,
+            Imagen      = a.SeoImagen != "" ? a.SeoImagen : string.IsNullOrEmpty(logo) ? "" : "/" + logo,
+        }));
+    }
+
     /// <summary>Foto de la portada o de una oferta. <paramref name="e"/>: empresa, si no es la principal.</summary>
     [HttpGet("imagen/{id:int}")]
     public async Task<IActionResult> Imagen(int id, [FromQuery] string? e)
@@ -111,19 +126,22 @@ public class WebController(
         dto.Telefono = dto.Telefono.Trim();
         dto.Email    = Limpiar(dto.Email);
         dto.Notas    = Limpiar(dto.Notas);
-        dto.Servicio = dto.Servicio.Trim().ToLowerInvariant();
+        // Los servicios los puede cambiar la tienda (Personalizar página web): se guarda tal como ella los escribió
+        var cfgCita  = await config.GetAllAsync();
+        var valores  = AparienciaWeb.ValoresCita(AparienciaWeb.Desde(cfgCita));
+        dto.Servicio = valores.FirstOrDefault(v => v.Equals((dto.Servicio ?? "").Trim(), StringComparison.OrdinalIgnoreCase)) ?? "";
 
         var errores = new List<string>();
         if (dto.Nombre.Length < 2)                    errores.Add("Escribe tu nombre.");
         if (!TelefonoValido(dto.Telefono))            errores.Add("El teléfono no es válido.");
         if (dto.Email != null && !EmailValido(dto.Email)) errores.Add("El email no es válido.");
-        if (!Servicios.Contains(dto.Servicio))        errores.Add("Servicio no válido.");
+        if (dto.Servicio == "")                       errores.Add("Servicio no válido.");
         if (!dto.Acepta)                              errores.Add("Tienes que aceptar que usemos tus datos para gestionar la cita.");
         if (!TimeSpan.TryParseExact(dto.Hora, @"hh\:mm", CultureInfo.InvariantCulture, out var hora))
                                                       errores.Add("Elige una hora.");
         if (errores.Count > 0) return BadRequest(ApiResponse<string>.Fail(errores));
 
-        var agenda = AgendaWeb.Desde(await config.GetAllAsync());
+        var agenda = AgendaWeb.Desde(cfgCita);
         if (!agenda.Activa)
             return BadRequest(ApiResponse<string>.Fail("Ahora mismo no se pueden pedir citas por la web. Llámanos o escríbenos."));
         var fechaHora = dto.Fecha.Date + hora;

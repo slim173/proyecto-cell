@@ -532,3 +532,94 @@
 @media (max-width: 600px) { .pw-car-ofertas .pw-car-item { flex-basis: 85%; } }
 /* En escritorio caben tres a la vista: con tres o menos sobran flechas y puntos */
 @media (min-width: 992px) { .pw-car-ofertas.caben .pw-car-flecha, .pw-car-ofertas.caben .pw-car-puntos { display: none; } }
+
+/* ══════════ Precio en las tarjetas de servicio ══════════ */
+.pw-svc2-precio {
+    align-self: flex-start; background: rgba(255,255,255,.22); border: 1px solid rgba(255,255,255,.35);
+    border-radius: 99px; padding: .2rem .8rem; font-weight: 800; font-size: .95rem;
+}
+
+/* ══════════ Redes sociales ══════════ */
+.pw-redes { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; }
+.pw-redes a {
+    width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-size: 1.15rem;
+    background: color-mix(in srgb, var(--pw-1) 10%, transparent); color: var(--pw-1); text-decoration: none; transition: transform .2s;
+}
+.pw-redes a:hover { transform: translateY(-3px); background: var(--pw-1); color: #fff; }
+.pw-redes-pie { justify-content: flex-start; }
+.pw-redes-pie a { background: rgba(255,255,255,.08); color: #e2e8f0; }
+
+/* ══════════ Tabla de precios ══════════ */
+.pw-precios { max-width: 860px; margin: 0 auto; }
+.pw-precios-busca { position: relative; margin-bottom: 1rem; }
+.pw-precios-busca i { position: absolute; inset-inline-start: 1rem; top: 50%; transform: translateY(-50%); color: var(--pw-txt2); }
+.pw-precios-busca .pw-input { padding-inline-start: 2.6rem; font-size: 1.05rem; }
+.pw-tabla-precios { background: var(--pw-card); border: 1px solid var(--pw-borde); border-radius: 18px; overflow: hidden; box-shadow: 0 10px 30px rgba(15,23,42,.06); }
+.pw-tabla-precios table { width: 100%; border-collapse: collapse; }
+.pw-tabla-precios th { background: color-mix(in srgb, var(--pw-1) 8%, transparent); text-align: start; padding: .75rem 1rem; font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; color: var(--pw-txt2); }
+.pw-tabla-precios td { padding: .7rem 1rem; border-top: 1px solid var(--pw-borde); vertical-align: middle; }
+.pw-tabla-precios td small { display: block; color: var(--pw-txt2); font-size: .8rem; }
+.pw-tabla-precios .fin { text-align: end; white-space: nowrap; }
+.pw-tabla-precios td.fin b { color: var(--pw-1); font-size: 1.05rem; }
+.pw-tabla-precios tbody tr:hover { background: color-mix(in srgb, var(--pw-1) 4%, transparent); }
+.pw-precios-vacio { text-align: center; background: var(--pw-card); border: 1px dashed var(--pw-borde); border-radius: 18px; padding: 1.5rem; }
+.pw-precios-mas, .pw-precios-nota { text-align: center; color: var(--pw-txt2); font-size: .9rem; margin: .8rem 0 0; }
+.pw-precios-nota i { margin-inline-end: .4rem; color: var(--pw-1); }
+
+/* ══════════ Opiniones ══════════ */
+.pw-opinion {
+    margin: 0; display: flex; flex-direction: column; gap: .75rem; background: var(--pw-card);
+    border: 1px solid var(--pw-borde); border-radius: 20px; padding: 1.5rem; box-shadow: 0 12px 30px rgba(15,23,42,.06);
+}
+.pw-estrellas { color: #f59e0b; letter-spacing: .1rem; }
+.pw-opinion blockquote { margin: 0; flex: 1; font-style: italic; color: var(--pw-txt); white-space: pre-line; }
+.pw-car-item.pw-opinion { aspect-ratio: auto; }
+.pw-car-item.pw-opinion figcaption {
+    position: static; display: flex; align-items: center; gap: .6rem; max-width: none;
+    background: none; backdrop-filter: none; color: var(--pw-txt); font-weight: 700; font-size: 1rem; padding: 0; border-radius: 0;
+}
+.pw-opinion-av {
+    width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: .85rem; color: #fff;
+    background: linear-gradient(135deg, var(--pw-1), var(--pw-2));
+}
+
+/* ══════════ Marcas ══════════ */
+.pw-sec-marcas { padding-block: 2.5rem; }
+.pw-marcas { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1rem 2rem; }
+.pw-marcas img { height: 44px; max-width: 140px; object-fit: contain; filter: grayscale(1); opacity: .75; transition: filter .2s, opacity .2s; }
+.pw-marcas img:hover { filter: none; opacity: 1; }
+.pw-marcas span {
+    font-weight: 800; font-size: 1.15rem; color: var(--pw-txt2); background: var(--pw-card);
+    border: 1px solid var(--pw-borde); border-radius: 12px; padding: .5rem 1.1rem;
+}
+
+/* ══════════ Preguntas frecuentes ══════════ */
+.pw-faq { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: .7rem; }
+.pw-faq details { background: var(--pw-card); border: 1px solid var(--pw-borde); border-radius: 16px; overflow: hidden; }
+.pw-faq summary {
+    list-style: none; cursor: pointer; padding: 1rem 1.25rem; font-weight: 700;
+    display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+}
+.pw-faq summary::-webkit-details-marker { display: none; }
+.pw-faq summary i { color: var(--pw-1); transition: transform .2s; }
+.pw-faq details[open] summary i { transform: rotate(180deg); }
+.pw-faq details p { margin: 0; padding: 0 1.25rem 1.1rem; color: var(--pw-txt2); white-space: pre-line; }
+
+/* ══════════ Ventana de bienvenida ══════════ */
+.pw-popup-fondo {
+    position: fixed; inset: 0; z-index: 2000; background: rgba(15,23,42,.6);
+    display: grid; place-items: center; padding: 1rem;
+}
+.pw-popup {
+    position: relative; width: min(440px, 100%); max-height: 92vh; overflow: auto;
+    background: var(--pw-card); border-radius: 22px; box-shadow: 0 30px 80px rgba(0,0,0,.35);
+}
+.pw-popup img { width: 100%; max-height: 300px; object-fit: cover; display: block; }
+.pw-popup-cuerpo { padding: 1.4rem 1.5rem 1.6rem; text-align: center; }
+.pw-popup-cuerpo h3 { font-weight: 800; font-size: 1.35rem; margin-bottom: .5rem; }
+.pw-popup-cuerpo p { color: var(--pw-txt2); white-space: pre-line; }
+.pw-popup-cuerpo .pw-btn { margin-top: .5rem; }
+.pw-popup-x {
+    position: absolute; top: .7rem; inset-inline-end: .7rem; z-index: 1; width: 36px; height: 36px; border-radius: 50%;
+    border: 0; background: rgba(255,255,255,.92); color: #0f172a; box-shadow: 0 4px 12px rgba(0,0,0,.2);
+}

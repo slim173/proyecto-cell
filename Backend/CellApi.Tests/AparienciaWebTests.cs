@@ -132,3 +132,44 @@ public class AparienciaWebTests
         Assert.Empty(AparienciaWeb.Desde(new Dictionary<string, string> { ["web_ofertas"] = "{roto" }).Ofertas);
     }
 }
+
+public class AparienciaWebContenidoTests
+{
+    [Fact]
+    public void Las_fotos_usadas_se_buscan_en_toda_la_configuracion_de_la_web()
+    {
+        var cfg = new Dictionary<string, string>
+        {
+            ["web_portada"]    = "api/web/imagen/1,web/portada/vieja.jpg",
+            ["web_marcas"]     = "[{\"nombre\":\"X\",\"imagen\":\"/api/web/imagen/2\"}]",
+            ["web_popup"]      = "{\"imagen\":\"/api/web/imagen/3?e=tienda2\"}",
+            ["web_seo_imagen"] = "/api/web/imagen/4",
+            ["empresa_logo"]   = "/api/web/imagen/99",   // no es de la web
+        };
+        Assert.Equal(new HashSet<int> { 1, 2, 3, 4 }, AparienciaWeb.ImagenesUsadas(cfg));
+    }
+
+    [Fact]
+    public void El_orden_de_siempre_se_guarda_vacio()
+    {
+        var a = new AparienciaWebDto { Orden = AparienciaWeb.Secciones.ToList() };
+        Assert.Empty(AparienciaWeb.Normalizar(a));
+        Assert.Empty(a.Orden);
+
+        var b = new AparienciaWebDto { Orden = ["contacto"] };
+        AparienciaWeb.Normalizar(b);
+        Assert.Equal("contacto", b.Orden[0]);
+        Assert.Equal(AparienciaWeb.Secciones.Length, b.Orden.Count);
+    }
+
+    [Fact]
+    public void La_ventana_solo_sale_activa_y_en_fecha()
+    {
+        var hoy = new DateTime(2027, 5, 10);
+        Dictionary<string, string> Cfg(string json) => new() { ["web_popup"] = json };
+        Assert.True(AparienciaWeb.Publica(Cfg("{\"activo\":true,\"titulo\":\"Hola\"}"), hoy).Popup.Activo);
+        Assert.False(AparienciaWeb.Publica(Cfg("{\"activo\":false,\"titulo\":\"Hola\"}"), hoy).Popup.Activo);
+        Assert.False(AparienciaWeb.Publica(Cfg("{\"activo\":true,\"titulo\":\"Hola\",\"desde\":\"2027-05-11\"}"), hoy).Popup.Activo);
+        Assert.False(AparienciaWeb.Publica(Cfg("{\"activo\":true,\"titulo\":\"Hola\",\"hasta\":\"2027-05-09\"}"), hoy).Popup.Activo);
+    }
+}

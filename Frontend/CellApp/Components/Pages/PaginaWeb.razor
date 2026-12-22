@@ -50,10 +50,160 @@ else if (_datos is { } d)
         </div>
     }
 
-    <fieldset disabled="@(!AuthState.IsAdmin)">
-    <div class="row g-4">
-        <div class="col-xl-7">
+    <ul class="nav nav-tabs mb-3 flex-wrap">
+        @foreach (var (id, icono, texto) in Pestanas)
+        {
+            var t = id;
+            <li class="nav-item">
+                <button class="nav-link @(_tab == t ? "active fw-semibold" : "")" @onclick="() => _tab = t"><i class="@icono me-1"></i>@L.T(texto)</button>
+            </li>
+        }
+    </ul>
 
+    <fieldset disabled="@(!AuthState.IsAdmin)">
+    @if (_tab == "portada")
+    {
+    <div class="row g-4">
+        <div class="col-xl-6">
+            <!-- ── Textos de portada ── -->
+            <div class="card shadow-sm">
+                <div class="card-header fw-semibold"><i class="fas fa-heading me-2 text-primary"></i>@L["Textos de la portada"]</div>
+                <div class="card-body">
+                    <p class="text-muted small">@L["Déjalos en blanco para usar los de siempre, que se traducen solos a cada idioma. Los que escribas se ven igual en todos los idiomas."]</p>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">@L["Etiqueta"]</label>
+                        <input class="form-control" maxlength="60" @bind="d.Etiqueta" placeholder="@L["Servicio técnico especializado"]" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">@L["Título grande"]</label>
+                        <input class="form-control" maxlength="80" @bind="d.Titulo" placeholder="@L["Tu móvil, como nuevo"]" />
+                        <div class="form-text">@L["La última palabra sale con el color degradado."]</div>
+                    </div>
+                    <div>
+                        <label class="form-label fw-semibold">@L["Texto de presentación"]</label>
+                        <textarea class="form-control" rows="3" maxlength="300" @bind="d.Subtitulo"
+                                  placeholder="@L["Reparamos móviles, tablets y portátiles con piezas de calidad y garantía. Además: accesorios, tarjetas SIM y contratación de fibra y móvil."]"></textarea>
+                    </div>
+                </div>
+            </div>
+            <!-- ── Aviso destacado ── -->
+            <div class="card shadow-sm">
+                <div class="card-header fw-semibold"><i class="fas fa-bullhorn me-2 text-warning"></i>@L["Aviso destacado"]</div>
+                <div class="card-body">
+                    <p class="text-muted small">@L["Una franja arriba del todo de la página. Ej: «Cerrado el 24 por la tarde» o «Este mes, protector de pantalla gratis». Déjalo en blanco para no mostrar nada."]</p>
+                    <textarea class="form-control mb-2" rows="2" maxlength="200" @bind="d.Aviso" placeholder="@L["Texto del aviso"]"></textarea>
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var (valor, texto, clase) in TiposAviso)
+                        {
+                            var v = valor;
+                            <input type="radio" class="btn-check" name="tipoAviso" id="aviso-@v" checked="@(d.AvisoTipo == v)" @onchange="() => d.AvisoTipo = v" />
+                            <label class="btn btn-sm @clase" for="aviso-@v">@L.T(texto)</label>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-6">
+            <!-- ── Fotos de portada ── -->
+            <div class="card shadow-sm">
+                <div class="card-header fw-semibold"><i class="fas fa-images me-2 text-primary"></i>@L["Fotos de portada"]</div>
+                <div class="card-body">
+                    <div class="form-text mt-0 mb-2">@L["Hasta 6 fotos (JPG, PNG o WebP, máx. 10 MB). La primera es la principal; en la página van pasando solas. Usa fotos vuestras o de bancos libres como Pexels o Unsplash."]</div>
+                    <div class="d-flex flex-wrap gap-2 align-items-start">
+                        @for (var i = 0; i < _portada.Count; i++)
+                        {
+                            var pos = i;
+                            var url = _portada[i];
+                            <div class="position-relative border rounded overflow-hidden" style="width:150px">
+                                <img src="@(_apiBase + url)" alt="" style="width:150px;height:110px;object-fit:cover;display:block" loading="lazy" />
+                                @if (pos == 0)
+                                {
+                                    <span class="badge bg-primary position-absolute top-0 start-0 m-1">@L["Principal"]</span>
+                                }
+                                <div class="d-flex border-top">
+                                    <button class="btn btn-sm btn-light flex-fill rounded-0" title="@L["Mover a la izquierda"]"
+                                            disabled="@(pos == 0 || _guardandoPortada)" @onclick="() => MoverPortada(pos, -1)"><i class="fas fa-arrow-left"></i></button>
+                                    <button class="btn btn-sm btn-light flex-fill rounded-0" title="@L["Mover a la derecha"]"
+                                            disabled="@(pos == _portada.Count - 1 || _guardandoPortada)" @onclick="() => MoverPortada(pos, 1)"><i class="fas fa-arrow-right"></i></button>
+                                    <button class="btn btn-sm btn-light text-danger flex-fill rounded-0" title="@L["Quitar foto"]"
+                                            disabled="@_guardandoPortada" @onclick="() => QuitarPortada(pos)"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </div>
+                        }
+                        @if (_portada.Count < 6)
+                        {
+                            <label class="border rounded d-flex flex-column align-items-center justify-content-center text-muted small text-center @(_guardandoPortada ? "opacity-50" : "")"
+                                   style="width:150px;height:142px;border-style:dashed !important;cursor:pointer">
+                                @if (_guardandoPortada)
+                                {
+                                    <span class="spinner-border spinner-border-sm mb-1"></span>@L["Subiendo…"]
+                                }
+                                else
+                                {
+                                    <i class="fas fa-camera fa-lg mb-1"></i>@L["Añadir fotos"]
+                                }
+                                <InputFile OnChange="SubirPortada" multiple accept=".jpg,.jpeg,.png,.webp" class="d-none" disabled="@_guardandoPortada" />
+                            </label>
+                        }
+                    </div>
+                    @if (!string.IsNullOrEmpty(_portadaError))
+                    {
+                        <div class="text-danger small mt-2"><i class="fas fa-times-circle me-1"></i>@L.T(_portadaError)</div>
+                    }
+                    <div class="form-check form-switch mt-3">
+                        <input class="form-check-input" type="checkbox" id="chkTaller" @bind="d.FotosTaller" />
+                        <label class="form-check-label" for="chkTaller">@L["Mostrar también las fotos del taller que trae la página"]</label>
+                    </div>
+                    <div class="form-text">@L["Las fotos de portada se guardan al subirlas, sin pulsar «Guardar cambios»."]</div>
+                </div>
+            </div>
+            <!-- ── Ventana de bienvenida ── -->
+            <div class="card shadow-sm mt-4">
+                <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-window-restore me-2 text-danger"></i>@L["Ventana de bienvenida"]</span>
+                    <div class="form-check form-switch m-0">
+                        <input class="form-check-input" type="checkbox" id="chkPopup" @bind="d.Popup.Activo" />
+                        <label class="form-check-label small" for="chkPopup">@L["Activa"]</label>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small">@L["Sale una vez al entrar en la página, con una foto y un botón. Cada cliente la ve una sola vez (si la cambias, la vuelve a ver)."]</p>
+                    <div class="row g-3">
+                        <div class="col-sm-4">
+                            @FotoEditable(d.Popup.Imagen, v => d.Popup.Imagen = v, "popup")
+                        </div>
+                        <div class="col-sm-8">
+                            <input class="form-control fw-semibold mb-2" maxlength="80" @bind="d.Popup.Titulo" placeholder="@L["Título (ej: ¡Rebajas de enero!)"]" />
+                            <textarea class="form-control" rows="3" maxlength="400" @bind="d.Popup.Texto" placeholder="@L["Texto (opcional)"]"></textarea>
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold mb-1">@L["Botón"]</label>
+                            <select class="form-select form-select-sm" @bind="d.Popup.Boton">
+                                @foreach (var (valor, texto) in OpcionesBoton) { <option value="@valor">@L.T(texto)</option> }
+                            </select>
+                            @if (d.Popup.Boton == "enlace")
+                            {
+                                <input class="form-control form-control-sm mt-2" maxlength="300" @bind="d.Popup.Enlace" placeholder="https://…" />
+                            }
+                        </div>
+                        <div class="col-sm-3 col-6">
+                            <label class="form-label small fw-semibold mb-1">@L["Desde"]</label>
+                            <input type="date" class="form-control form-control-sm" @bind="d.Popup.Desde" />
+                        </div>
+                        <div class="col-sm-3 col-6">
+                            <label class="form-label small fw-semibold mb-1">@L["Hasta"]</label>
+                            <input type="date" class="form-control form-control-sm" @bind="d.Popup.Hasta" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    }
+    else if (_tab == "ofertas")
+    {
+    <div class="row g-4">
+        <div class="col-xxl-9">
             <!-- ── Ofertas ── -->
             <div class="card shadow-sm">
                 <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
@@ -168,104 +318,316 @@ else if (_datos is { } d)
                     }
                 </div>
             </div>
-
-            <!-- ── Fotos de portada ── -->
-            <div class="card shadow-sm mt-4">
-                <div class="card-header fw-semibold"><i class="fas fa-images me-2 text-primary"></i>@L["Fotos de portada"]</div>
+        </div>
+    </div>
+    }
+    else if (_tab == "servicios")
+    {
+    <div class="row g-4">
+        <div class="col-xl-7">
+            <!-- ── Servicios ── -->
+            <div class="card shadow-sm">
+                <div class="card-header fw-semibold"><i class="fas fa-tools me-2 text-primary"></i>@L["Tarjetas de «Nuestros servicios»"]</div>
                 <div class="card-body">
-                    <div class="form-text mt-0 mb-2">@L["Hasta 6 fotos (JPG, PNG o WebP, máx. 10 MB). La primera es la principal; en la página van pasando solas. Usa fotos vuestras o de bancos libres como Pexels o Unsplash."]</div>
-                    <div class="d-flex flex-wrap gap-2 align-items-start">
-                        @for (var i = 0; i < _portada.Count; i++)
+                    @if (d.Servicios.Count == 0)
+                    {
+                        @DeSiempre(() => d.Servicios = WebPorDefecto.Servicios())
+                    }
+                    else
+                    {
+                        @for (var i = 0; i < d.Servicios.Count; i++)
                         {
-                            var pos = i;
-                            var url = _portada[i];
-                            <div class="position-relative border rounded overflow-hidden" style="width:150px">
-                                <img src="@(_apiBase + url)" alt="" style="width:150px;height:110px;object-fit:cover;display:block" loading="lazy" />
-                                @if (pos == 0)
-                                {
-                                    <span class="badge bg-primary position-absolute top-0 start-0 m-1">@L["Principal"]</span>
-                                }
-                                <div class="d-flex border-top">
-                                    <button class="btn btn-sm btn-light flex-fill rounded-0" title="@L["Mover a la izquierda"]"
-                                            disabled="@(pos == 0 || _guardandoPortada)" @onclick="() => MoverPortada(pos, -1)"><i class="fas fa-arrow-left"></i></button>
-                                    <button class="btn btn-sm btn-light flex-fill rounded-0" title="@L["Mover a la derecha"]"
-                                            disabled="@(pos == _portada.Count - 1 || _guardandoPortada)" @onclick="() => MoverPortada(pos, 1)"><i class="fas fa-arrow-right"></i></button>
-                                    <button class="btn btn-sm btn-light text-danger flex-fill rounded-0" title="@L["Quitar foto"]"
-                                            disabled="@_guardandoPortada" @onclick="() => QuitarPortada(pos)"><i class="fas fa-trash"></i></button>
+                            var pos = i; var sv = d.Servicios[i];
+                            <div class="border rounded p-3 mb-2">
+                                <div class="row g-2 align-items-center">
+                                    <div class="col-md-3">
+                                        <select class="form-select form-select-sm" @bind="sv.Icono" title="@L["Icono"]">
+                                            @foreach (var ic in WebPorDefecto.Iconos) { <option value="@ic">@NombreIcono(ic)</option> }
+                                        </select>
+                                    </div>
+                                    <div class="col-md-1 col-2 text-center fs-4 text-primary"><i class="@sv.Icono"></i></div>
+                                    <div class="col-md-5 col-10"><input class="form-control form-control-sm fw-semibold" maxlength="60" @bind="sv.Titulo" placeholder="@L["Título"]" /></div>
+                                    <div class="col-md-3 text-end">@BotonesFila(d.Servicios, pos)</div>
+                                    <div class="col-md-6"><input class="form-control form-control-sm" maxlength="200" @bind="sv.Texto" placeholder="@L["Descripción (opcional)"]" /></div>
+                                    <div class="col-md-3 col-6"><input class="form-control form-control-sm" maxlength="30" @bind="sv.Precio" placeholder="@L["Precio (ej: desde 29 €)"]" /></div>
+                                    <div class="col-md-3 col-6">
+                                        <select class="form-select form-select-sm" @bind="sv.Cita" title="@L["Servicio al pedir cita"]">
+                                            @foreach (var sc in CitaEfectiva) { <option value="@sc.Valor">@sc.Emoji @L.T(sc.Texto)</option> }
+                                        </select>
+                                    </div>
                                 </div>
                             </div>
                         }
-                        @if (_portada.Count < 6)
-                        {
-                            <label class="border rounded d-flex flex-column align-items-center justify-content-center text-muted small text-center @(_guardandoPortada ? "opacity-50" : "")"
-                                   style="width:150px;height:142px;border-style:dashed !important;cursor:pointer">
-                                @if (_guardandoPortada)
-                                {
-                                    <span class="spinner-border spinner-border-sm mb-1"></span>@L["Subiendo…"]
-                                }
-                                else
-                                {
-                                    <i class="fas fa-camera fa-lg mb-1"></i>@L["Añadir fotos"]
-                                }
-                                <InputFile OnChange="SubirPortada" multiple accept=".jpg,.jpeg,.png,.webp" class="d-none" disabled="@_guardandoPortada" />
-                            </label>
-                        }
-                    </div>
-                    @if (!string.IsNullOrEmpty(_portadaError))
-                    {
-                        <div class="text-danger small mt-2"><i class="fas fa-times-circle me-1"></i>@L.T(_portadaError)</div>
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            @if (d.Servicios.Count < 12)
+                            {
+                                <button class="btn btn-sm btn-outline-primary" @onclick="() => d.Servicios.Add(new())"><i class="fas fa-plus me-1"></i>@L["Añadir servicio"]</button>
+                            }
+                            <button class="btn btn-sm btn-link text-secondary" @onclick="() => d.Servicios.Clear()">@L["Volver a los de siempre"]</button>
+                        </div>
                     }
-                    <div class="form-check form-switch mt-3">
-                        <input class="form-check-input" type="checkbox" id="chkTaller" @bind="d.FotosTaller" />
-                        <label class="form-check-label" for="chkTaller">@L["Mostrar también las fotos del taller que trae la página"]</label>
-                    </div>
-                    <div class="form-text">@L["Las fotos de portada se guardan al subirlas, sin pulsar «Guardar cambios»."]</div>
+                </div>
+            </div>
+            <!-- ── Tienda (accesorios) ── -->
+            <div class="card shadow-sm">
+                <div class="card-header fw-semibold"><i class="fas fa-headphones me-2 text-primary"></i>@L["Pestaña «Accesorios»"]</div>
+                <div class="card-body">
+                    <label class="form-label fw-semibold">@L["Texto"]</label>
+                    <input class="form-control mb-3" maxlength="300" @bind="d.AccesoriosTexto" placeholder="@L[WebPorDefecto.AccesoriosTexto]" />
+                    <label class="form-label fw-semibold d-block">@L["Fotos"]</label>
+                    @if (d.Accesorios.Count == 0)
+                    {
+                        @DeSiempre(() => d.Accesorios = WebPorDefecto.Accesorios())
+                    }
+                    else
+                    {
+                        <div class="row g-2">
+                            @for (var i = 0; i < d.Accesorios.Count; i++)
+                            {
+                                var pos = i; var fa = d.Accesorios[i];
+                                <div class="col-sm-6 col-lg-4">
+                                    <div class="border rounded p-2 h-100">
+                                        @FotoEditable(fa.Imagen, v => fa.Imagen = v, "acc" + pos)
+                                        <input class="form-control form-control-sm my-2" maxlength="120" @bind="fa.Texto" placeholder="@L["Pie de foto"]" />
+                                        <div class="text-end">@BotonesFila(d.Accesorios, pos)</div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            @if (d.Accesorios.Count < 12)
+                            {
+                                <button class="btn btn-sm btn-outline-primary" @onclick="() => d.Accesorios.Add(new())"><i class="fas fa-plus me-1"></i>@L["Añadir foto"]</button>
+                            }
+                            <button class="btn btn-sm btn-link text-secondary" @onclick="() => d.Accesorios.Clear()">@L["Volver a las de siempre"]</button>
+                        </div>
+                    }
+                </div>
+            </div>
+            <!-- ── SIM y fibra ── -->
+            <div class="card shadow-sm mt-4">
+                <div class="card-header fw-semibold"><i class="fas fa-sim-card me-2 text-primary"></i>@L["Pestaña «SIM y fibra»"]</div>
+                <div class="card-body">
+                    @if (d.Extras.Count == 0)
+                    {
+                        @DeSiempre(() => d.Extras = WebPorDefecto.Extras())
+                    }
+                    else
+                    {
+                        @for (var i = 0; i < d.Extras.Count; i++)
+                        {
+                            var pos = i; var ex = d.Extras[i];
+                            <div class="border rounded p-3 mb-2">
+                                <div class="row g-2">
+                                    <div class="col-sm-4">@FotoEditable(ex.Imagen, v => ex.Imagen = v, "ext" + pos)</div>
+                                    <div class="col-sm-8">
+                                        <div class="d-flex gap-2 mb-2">
+                                            <select class="form-select form-select-sm" style="max-width:170px" @bind="ex.Icono">
+                                                @foreach (var ic in WebPorDefecto.Iconos) { <option value="@ic">@NombreIcono(ic)</option> }
+                                            </select>
+                                            <input class="form-control form-control-sm fw-semibold" maxlength="60" @bind="ex.Titulo" placeholder="@L["Título"]" />
+                                            @BotonesFila(d.Extras, pos)
+                                        </div>
+                                        <textarea class="form-control form-control-sm mb-2" rows="2" maxlength="300" @bind="ex.Texto" placeholder="@L["Descripción (opcional)"]"></textarea>
+                                        <textarea class="form-control form-control-sm" rows="3" @bind="ex.Puntos" placeholder="@L["Puntos destacados, uno por línea"]"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            @if (d.Extras.Count < 6)
+                            {
+                                <button class="btn btn-sm btn-outline-primary" @onclick='() => d.Extras.Add(new() { Icono = "fas fa-star" })'><i class="fas fa-plus me-1"></i>@L["Añadir tarjeta"]</button>
+                            }
+                            <button class="btn btn-sm btn-link text-secondary" @onclick="() => d.Extras.Clear()">@L["Volver a las de siempre"]</button>
+                        </div>
+                    }
                 </div>
             </div>
         </div>
-
         <div class="col-xl-5">
-            <!-- ── Textos de portada ── -->
+            <!-- ── Servicios al pedir cita ── -->
             <div class="card shadow-sm">
-                <div class="card-header fw-semibold"><i class="fas fa-heading me-2 text-primary"></i>@L["Textos de la portada"]</div>
+                <div class="card-header fw-semibold"><i class="fas fa-calendar-check me-2 text-primary"></i>@L["Opciones de «Pide tu cita»"]</div>
                 <div class="card-body">
-                    <p class="text-muted small">@L["Déjalos en blanco para usar los de siempre, que se traducen solos a cada idioma. Los que escribas se ven igual en todos los idiomas."]</p>
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">@L["Etiqueta"]</label>
-                        <input class="form-control" maxlength="60" @bind="d.Etiqueta" placeholder="@L["Servicio técnico especializado"]" />
+                    <p class="text-muted small">@L["Lo que el cliente elige en el primer paso de la cita."]</p>
+                    @if (d.ServiciosCita.Count == 0)
+                    {
+                        @DeSiempre(() => d.ServiciosCita = WebPorDefecto.ServiciosCita())
+                    }
+                    else
+                    {
+                        @for (var i = 0; i < d.ServiciosCita.Count; i++)
+                        {
+                            var pos = i; var sc = d.ServiciosCita[i];
+                            <div class="d-flex gap-2 mb-2 align-items-center">
+                                <input class="form-control form-control-sm text-center" style="width:60px" maxlength="8" @bind="sc.Emoji" title="@L["Emoji"]" />
+                                <input class="form-control form-control-sm" maxlength="50" @bind="sc.Texto" placeholder="@L["Nombre"]" />
+                                @BotonesFila(d.ServiciosCita, pos)
+                            </div>
+                        }
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            @if (d.ServiciosCita.Count < 10)
+                            {
+                                <button class="btn btn-sm btn-outline-primary" @onclick='() => d.ServiciosCita.Add(new() { Emoji = "🔧" })'><i class="fas fa-plus me-1"></i>@L["Añadir opción"]</button>
+                            }
+                            <button class="btn btn-sm btn-link text-secondary" @onclick="() => d.ServiciosCita.Clear()">@L["Volver a las de siempre"]</button>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+    }
+    else if (_tab == "precios")
+    {
+    <div class="row g-4">
+        <div class="col-xxl-10">
+            <!-- ── Precios ── -->
+            <div class="card shadow-sm">
+                <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-euro-sign me-2 text-success"></i>@L["Tabla de precios"]</span>
+                    <span class="badge bg-secondary">@d.Precios.Count / 1000</span>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small">@L["El cliente busca su modelo y ve el precio. La sección sale en la página en cuanto pongas algún precio."]</p>
+                    <details class="mb-3 border rounded p-2" open="@(d.Precios.Count == 0)">
+                        <summary class="fw-semibold"><i class="fas fa-file-excel text-success me-1"></i>@L["Pegar desde Excel"]</summary>
+                        <div class="form-text mb-2">@L["Copia en Excel las columnas Marca, Modelo, Reparación y Precio (o solo Modelo, Reparación y Precio) y pégalas aquí."]</div>
+                        <textarea class="form-control form-control-sm font-monospace" rows="5" @bind="_pegado"
+                                  placeholder="Apple	iPhone 13	Pantalla	89 €&#10;Samsung	Galaxy A54	Batería	49 €"></textarea>
+                        <div class="d-flex gap-2 mt-2">
+                            <button class="btn btn-sm btn-success" @onclick="() => Pegar(false)"><i class="fas fa-plus me-1"></i>@L["Añadir a la tabla"]</button>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => Pegar(true)">@L["Sustituir toda la tabla"]</button>
+                        </div>
+                    </details>
+                    <div class="d-flex gap-2 mb-2">
+                        <input class="form-control form-control-sm" placeholder="@L["Buscar en la tabla"]" @bind="_filtroPrecio" @bind:event="oninput" />
+                        <button class="btn btn-sm btn-outline-primary text-nowrap" @onclick="AnadirPrecio"><i class="fas fa-plus me-1"></i>@L["Añadir fila"]</button>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">@L["Título grande"]</label>
-                        <input class="form-control" maxlength="80" @bind="d.Titulo" placeholder="@L["Tu móvil, como nuevo"]" />
-                        <div class="form-text">@L["La última palabra sale con el color degradado."]</div>
-                    </div>
-                    <div>
-                        <label class="form-label fw-semibold">@L["Texto de presentación"]</label>
-                        <textarea class="form-control" rows="3" maxlength="300" @bind="d.Subtitulo"
-                                  placeholder="@L["Reparamos móviles, tablets y portátiles con piezas de calidad y garantía. Además: accesorios, tarjetas SIM y contratación de fibra y móvil."]"></textarea>
+                    @if (d.Precios.Count > 0)
+                    {
+                        var coinciden = d.Precios.Where(CoincidePrecio).ToList();
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-1">
+                                <thead><tr><th>@L["Marca"]</th><th>@L["Modelo"]</th><th>@L["Reparación"]</th><th style="width:120px">@L["Precio"]</th><th style="width:40px"></th></tr></thead>
+                                <tbody>
+                                    @foreach (var pr in coinciden.Take(100))
+                                    {
+                                        var fila = pr;
+                                        <tr @key="fila">
+                                            <td><input class="form-control form-control-sm" maxlength="40" @bind="fila.Marca" /></td>
+                                            <td><input class="form-control form-control-sm" maxlength="60" @bind="fila.Modelo" /></td>
+                                            <td><input class="form-control form-control-sm" maxlength="60" @bind="fila.Reparacion" /></td>
+                                            <td><input class="form-control form-control-sm" maxlength="30" @bind="fila.Precio" /></td>
+                                            <td><button class="btn btn-sm btn-light text-danger" title="@L["Quitar"]" @onclick="() => d.Precios.Remove(fila)"><i class="fas fa-times"></i></button></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        @if (coinciden.Count > 100)
+                        {
+                            <div class="form-text">@L.F("Se ven {0} de {1}. Usa el buscador para encontrar el resto.", 100, coinciden.Count)</div>
+                        }
+                        <button class="btn btn-sm btn-link text-danger px-0" @onclick="() => d.Precios.Clear()">@L["Vaciar la tabla"]</button>
+                    }
+                    <div class="mt-3">
+                        <label class="form-label fw-semibold">@L["Nota debajo de la tabla"]</label>
+                        <input class="form-control" maxlength="300" @bind="d.PreciosNota" placeholder="@L["Ej: Precios con IVA y mano de obra incluidos. Garantía de 6 meses."]" />
                     </div>
                 </div>
             </div>
-
-            <!-- ── Aviso destacado ── -->
-            <div class="card shadow-sm mt-4">
-                <div class="card-header fw-semibold"><i class="fas fa-bullhorn me-2 text-warning"></i>@L["Aviso destacado"]</div>
+        </div>
+    </div>
+    }
+    else if (_tab == "opiniones")
+    {
+    <div class="row g-4">
+        <div class="col-xl-6">
+            <!-- ── Opiniones ── -->
+            <div class="card shadow-sm">
+                <div class="card-header fw-semibold"><i class="fas fa-star me-2 text-warning"></i>@L["Opiniones de clientes"]</div>
                 <div class="card-body">
-                    <p class="text-muted small">@L["Una franja arriba del todo de la página. Ej: «Cerrado el 24 por la tarde» o «Este mes, protector de pantalla gratis». Déjalo en blanco para no mostrar nada."]</p>
-                    <textarea class="form-control mb-2" rows="2" maxlength="200" @bind="d.Aviso" placeholder="@L["Texto del aviso"]"></textarea>
+                    <p class="text-muted small">@L["Copia aquí reseñas reales de tus clientes (por ejemplo, de Google). Si pones el enlace de Google en «Redes y Google», sale un botón para dejar una opinión."]</p>
+                    @for (var i = 0; i < d.Opiniones.Count; i++)
+                    {
+                        var pos = i; var op = d.Opiniones[i];
+                        <div class="border rounded p-2 mb-2">
+                            <div class="d-flex gap-2 mb-2 align-items-center">
+                                <input class="form-control form-control-sm" maxlength="60" @bind="op.Nombre" placeholder="@L["Nombre del cliente"]" />
+                                <select class="form-select form-select-sm" style="width:120px" @bind="op.Estrellas">
+                                    @for (var e = 5; e >= 1; e--) { <option value="@e">@(new string('★', e))</option> }
+                                </select>
+                                @BotonesFila(d.Opiniones, pos)
+                            </div>
+                            <textarea class="form-control form-control-sm" rows="2" maxlength="500" @bind="op.Texto" placeholder="@L["Lo que dijo"]"></textarea>
+                        </div>
+                    }
+                    @if (d.Opiniones.Count < 30)
+                    {
+                        <button class="btn btn-sm btn-outline-warning" @onclick="() => d.Opiniones.Add(new())"><i class="fas fa-plus me-1"></i>@L["Añadir opinión"]</button>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-6">
+            <!-- ── Preguntas frecuentes ── -->
+            <div class="card shadow-sm">
+                <div class="card-header fw-semibold"><i class="fas fa-question-circle me-2 text-primary"></i>@L["Preguntas frecuentes"]</div>
+                <div class="card-body">
+                    @for (var i = 0; i < d.Preguntas.Count; i++)
+                    {
+                        var pos = i; var pq = d.Preguntas[i];
+                        <div class="border rounded p-2 mb-2">
+                            <div class="d-flex gap-2 mb-2">
+                                <input class="form-control form-control-sm fw-semibold" maxlength="200" @bind="pq.Pregunta" placeholder="@L["Pregunta (ej: ¿Cuánto tarda un cambio de pantalla?)"]" />
+                                @BotonesFila(d.Preguntas, pos)
+                            </div>
+                            <textarea class="form-control form-control-sm" rows="2" maxlength="1000" @bind="pq.Respuesta" placeholder="@L["Respuesta"]"></textarea>
+                        </div>
+                    }
+                    @if (d.Preguntas.Count < 30)
+                    {
+                        <button class="btn btn-sm btn-outline-primary" @onclick="() => d.Preguntas.Add(new())"><i class="fas fa-plus me-1"></i>@L["Añadir pregunta"]</button>
+                    }
+                </div>
+            </div>
+            <!-- ── Marcas ── -->
+            <div class="card shadow-sm">
+                <div class="card-header fw-semibold"><i class="fas fa-copyright me-2 text-primary"></i>@L["Marcas con las que trabajáis"]</div>
+                <div class="card-body">
+                    <p class="text-muted small">@L["Pon el nombre y, si quieres, el logo (mejor PNG con fondo transparente)."]</p>
+                    @for (var i = 0; i < d.Marcas.Count; i++)
+                    {
+                        var pos = i; var mc = d.Marcas[i];
+                        <div class="d-flex gap-2 mb-2 align-items-center">
+                            <div style="width:110px;flex-shrink:0">@FotoEditable(mc.Imagen, v => mc.Imagen = v, "marca" + pos)</div>
+                            <input class="form-control form-control-sm" maxlength="40" @bind="mc.Nombre" placeholder="@L["Marca (ej: Samsung)"]" />
+                            @BotonesFila(d.Marcas, pos)
+                        </div>
+                    }
                     <div class="d-flex flex-wrap gap-2">
-                        @foreach (var (valor, texto, clase) in TiposAviso)
+                        @if (d.Marcas.Count < 30)
                         {
-                            var v = valor;
-                            <input type="radio" class="btn-check" name="tipoAviso" id="aviso-@v" checked="@(d.AvisoTipo == v)" @onchange="() => d.AvisoTipo = v" />
-                            <label class="btn btn-sm @clase" for="aviso-@v">@L.T(texto)</label>
+                            <button class="btn btn-sm btn-outline-primary" @onclick="() => d.Marcas.Add(new())"><i class="fas fa-plus me-1"></i>@L["Añadir marca"]</button>
+                        }
+                        @if (d.Marcas.Count == 0)
+                        {
+                            <button class="btn btn-sm btn-outline-secondary" @onclick="MarcasHabituales">@L["Poner las más habituales"]</button>
                         }
                     </div>
                 </div>
             </div>
-
+        </div>
+    </div>
+    }
+    else if (_tab == "diseno")
+    {
+    <div class="row g-4">
+        <div class="col-xl-6">
             <!-- ── Colores ── -->
-            <div class="card shadow-sm mt-4">
+            <div class="card shadow-sm">
                 <div class="card-header fw-semibold"><i class="fas fa-palette me-2 text-primary"></i>@L["Colores"]</div>
                 <div class="card-body">
                     <div class="d-flex flex-wrap gap-2 mb-3">
@@ -298,7 +660,6 @@ else if (_datos is { } d)
                     </div>
                 </div>
             </div>
-
             <!-- ── Navidad ── -->
             <div class="card shadow-sm mt-4">
                 <div class="card-header fw-semibold"><i class="fas fa-tree me-2 text-success"></i>@L["Felicitación de Navidad"]</div>
@@ -318,23 +679,110 @@ else if (_datos is { } d)
                     }
                 </div>
             </div>
-
-            <!-- ── Secciones ── -->
-            <div class="card shadow-sm mt-4">
-                <div class="card-header fw-semibold"><i class="fas fa-eye me-2 text-primary"></i>@L["Secciones de la página"]</div>
+        </div>
+        <div class="col-xl-6">
+            <!-- ── Secciones y orden ── -->
+            <div class="card shadow-sm">
+                <div class="card-header fw-semibold"><i class="fas fa-layer-group me-2 text-primary"></i>@L["Secciones y orden"]</div>
                 <div class="card-body">
-                    <div class="form-check form-switch mb-2">
-                        <input class="form-check-input" type="checkbox" id="chkTrabajos" @bind="d.VerTrabajos" />
-                        <label class="form-check-label" for="chkTrabajos">@L["Nuestros trabajos (fotos de las reparaciones)"]</label>
+                    <div class="row g-2 mb-3">
+                        <div class="col-sm-6"><div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="chkTrabajos" @bind="d.VerTrabajos" />
+                            <label class="form-check-label" for="chkTrabajos">@L["Nuestros trabajos (fotos de las reparaciones)"]</label></div></div>
+                        <div class="col-sm-6"><div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="chkEquipo" @bind="d.VerEquipo" />
+                            <label class="form-check-label" for="chkEquipo">@L["Nuestro equipo"]</label></div></div>
+                        <div class="col-sm-6"><div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="chkTienda" @bind="d.VerTienda" />
+                            <label class="form-check-label" for="chkTienda">@L["Pestaña «Accesorios»"]</label></div></div>
+                        <div class="col-sm-6"><div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="chkSim" @bind="d.VerSim" />
+                            <label class="form-check-label" for="chkSim">@L["Pestaña «SIM y fibra»"]</label></div></div>
+                        <div class="col-sm-6"><div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="chkMapa" @bind="d.VerMapa" />
+                            <label class="form-check-label" for="chkMapa">@L["Mapa en «Contacto»"]</label></div></div>
                     </div>
-                    <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" id="chkEquipo" @bind="d.VerEquipo" />
-                        <label class="form-check-label" for="chkEquipo">@L["Nuestro equipo"]</label>
+                    <label class="form-label fw-semibold d-block">@L["Orden en la página"]</label>
+                    <div class="form-text mt-0 mb-2">@L["La portada va siempre arriba. Las secciones sin contenido no se ven."]</div>
+                    <ol class="list-group list-group-numbered">
+                        @for (var i = 0; i < OrdenActual.Count; i++)
+                        {
+                            var pos = i; var id = OrdenActual[i];
+                            <li class="list-group-item d-flex align-items-center py-1">
+                                <span class="ms-2 me-auto">@L.T(WebPorDefecto.Secciones.First(x => x.Id == id).Nombre)</span>
+                                <button class="btn btn-sm btn-light" disabled="@(pos == 0)" @onclick="() => MoverSeccion(pos, -1)" title="@L["Subir"]"><i class="fas fa-arrow-up"></i></button>
+                                <button class="btn btn-sm btn-light" disabled="@(pos == OrdenActual.Count - 1)" @onclick="() => MoverSeccion(pos, 1)" title="@L["Bajar"]"><i class="fas fa-arrow-down"></i></button>
+                            </li>
+                        }
+                    </ol>
+                    @if (d.Orden.Count > 0)
+                    {
+                        <button class="btn btn-sm btn-link text-secondary px-0" @onclick="() => d.Orden.Clear()">@L["Volver al orden de siempre"]</button>
+                    }
+                    <div class="mt-3">
+                        <label class="form-label fw-semibold">@L["Frase del pie de página"]</label>
+                        <input class="form-control" maxlength="200" @bind="d.PieTexto" placeholder="@L[WebPorDefecto.PieTexto]" />
                     </div>
                 </div>
             </div>
         </div>
     </div>
+    }
+    else if (_tab == "redes")
+    {
+    <div class="row g-4">
+        <div class="col-xl-6">
+            <!-- ── Redes sociales ── -->
+            <div class="card shadow-sm">
+                <div class="card-header fw-semibold"><i class="fas fa-share-alt me-2 text-primary"></i>@L["Redes sociales"]</div>
+                <div class="card-body">
+                    <p class="text-muted small">@L["Pega la dirección completa de cada perfil. Salen como iconos en «Contacto» y en el pie de página."]</p>
+                    <div class="input-group mb-2"><span class="input-group-text" style="width:130px"><i class="fab fa-instagram me-2"></i>Instagram</span>
+                        <input class="form-control" maxlength="200" @bind="d.Redes.Instagram" placeholder="https://instagram.com/…" /></div>
+                    <div class="input-group mb-2"><span class="input-group-text" style="width:130px"><i class="fab fa-facebook-f me-2"></i>Facebook</span>
+                        <input class="form-control" maxlength="200" @bind="d.Redes.Facebook" placeholder="https://facebook.com/…" /></div>
+                    <div class="input-group mb-2"><span class="input-group-text" style="width:130px"><i class="fab fa-tiktok me-2"></i>TikTok</span>
+                        <input class="form-control" maxlength="200" @bind="d.Redes.TikTok" placeholder="https://tiktok.com/@@…" /></div>
+                    <div class="input-group mb-2"><span class="input-group-text" style="width:130px"><i class="fab fa-youtube me-2"></i>YouTube</span>
+                        <input class="form-control" maxlength="200" @bind="d.Redes.YouTube" placeholder="https://youtube.com/@@…" /></div>
+                    <div class="input-group mb-2"><span class="input-group-text" style="width:130px"><i class="fab fa-google me-2"></i>Google</span>
+                        <input class="form-control" maxlength="300" @bind="d.Redes.Google" placeholder="https://g.page/r/…" /></div>
+                    <div class="form-text">@L["Google: el enlace de tu ficha para dejar reseñas (en Google Maps, «Compartir» o «Pedir reseñas»)."]</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-6">
+            <!-- ── Google y compartir ── -->
+            <div class="card shadow-sm">
+                <div class="card-header fw-semibold"><i class="fab fa-google me-2 text-primary"></i>@L["Google y al compartir el enlace"]</div>
+                <div class="card-body">
+                    <p class="text-muted small">@L["Lo que sale en los resultados de Google y al enviar el enlace de la web por WhatsApp o redes."]</p>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">@L["Título"]</label>
+                        <input class="form-control" maxlength="70" @bind="d.SeoTitulo" @bind:event="oninput" placeholder="@L["Ej: Doctor Móvil San Javier · Reparación de móviles"]" />
+                        <div class="form-text">@L.F("{0} de 70 caracteres. Pon el nombre de la tienda y la ciudad.", d.SeoTitulo.Length)</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">@L["Descripción"]</label>
+                        <textarea class="form-control" rows="3" maxlength="200" @bind="d.SeoDescripcion" @bind:event="oninput"
+                                  placeholder="@L["Ej: Reparamos tu móvil en el día en San Javier. Pantallas, baterías y más, con garantía. Pide cita online."]"></textarea>
+                        <div class="form-text">@L.F("{0} de 200 caracteres.", d.SeoDescripcion.Length)</div>
+                    </div>
+                    <label class="form-label fw-semibold d-block">@L["Foto al compartir"]</label>
+                    <div style="max-width:260px">@FotoEditable(d.SeoImagen, v => d.SeoImagen = v, "seo")</div>
+                    <div class="form-text">@L["Si no pones ninguna, se usa el logo. Mejor una foto horizontal."]</div>
+
+                    <div class="border rounded p-3 mt-3 bg-light">
+                        <div class="small text-muted mb-1">@L["Así se verá en Google:"]</div>
+                        <div style="color:#1a0dab;font-size:1.1rem">@(string.IsNullOrWhiteSpace(d.SeoTitulo) ? L["(nombre de la tienda)"] : d.SeoTitulo)</div>
+                        <div style="color:#006621;font-size:.85rem">www.doctormovil.es</div>
+                        <div class="small" style="color:#545454">@(string.IsNullOrWhiteSpace(d.SeoDescripcion) ? L["Reparación de móviles, tablets y portátiles. Pide cita, consulta tu reparación y mira nuestros trabajos."] : d.SeoDescripcion)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    }
     </fieldset>
 
     @if (AuthState.IsAdmin)
@@ -352,6 +800,163 @@ else if (_datos is { } d)
 @code {
     const int MaxOfertas = 12;
     const string ColorBase1 = "#4f46e5", ColorBase2 = "#9333ea";
+
+    // ── Pestañas ───────────────────────────────────────────────────
+    string _tab = "portada";
+    static readonly (string Id, string Icono, string Texto)[] Pestanas =
+    {
+        ("portada",   "fas fa-home",        "Portada"),
+        ("ofertas",   "fas fa-tags",        "Ofertas"),
+        ("servicios", "fas fa-tools",       "Servicios y tienda"),
+        ("precios",   "fas fa-euro-sign",   "Precios"),
+        ("opiniones", "fas fa-star",        "Opiniones y preguntas"),
+        ("diseno",    "fas fa-palette",     "Diseño y secciones"),
+        ("redes",     "fas fa-share-alt",   "Redes y Google"),
+    };
+
+    static readonly (string Valor, string Texto)[] OpcionesBoton =
+    {
+        ("cita",     "Pedir cita"),
+        ("info",     "Pedir información"),
+        ("whatsapp", "WhatsApp"),
+        ("enlace",   "Abrir un enlace"),
+        ("ninguno",  "Sin botón"),
+    };
+
+    /// <summary>Las fotos subidas vienen de la API; las que trae la web, de aquí mismo.</summary>
+    string SrcAdmin(string imagen) => imagen.StartsWith("/api/") ? _apiBase + imagen : "/" + imagen.TrimStart('/');
+
+    static string NombreIcono(string icono) => icono.Replace("fas fa-", "").Replace("fab fa-", "").Replace('-', ' ');
+
+    /// <summary>Opciones de la cita a las que puede apuntar un servicio (las nuevas aún sin guardar, por su nombre).</summary>
+    List<ServicioCitaWebDto> CitaEfectiva =>
+        (_datos!.ServiciosCita.Count > 0 ? _datos.ServiciosCita : WebPorDefecto.ServiciosCita())
+            .Select(s => new ServicioCitaWebDto { Valor = string.IsNullOrWhiteSpace(s.Valor) ? s.Texto.Trim() : s.Valor, Emoji = s.Emoji, Texto = s.Texto })
+            .Where(s => s.Valor != "").ToList();
+
+    // ── Piezas que se repiten ──────────────────────────────────────
+    /// <summary>Recuadro de foto: pulsar para subir; debajo, "Quitar foto".</summary>
+    RenderFragment FotoEditable(string imagen, Action<string> poner, string clave) => __builder =>
+    {
+        <label class="d-block border rounded overflow-hidden position-relative text-center text-muted small mb-1"
+               style="aspect-ratio:16/10;cursor:pointer;border-style:dashed !important;background:#f8fafc">
+            @if (_subiendoId == clave)
+            {
+                <span class="position-absolute top-50 start-50 translate-middle"><span class="spinner-border spinner-border-sm"></span></span>
+            }
+            else if (!string.IsNullOrEmpty(imagen))
+            {
+                <img src="@SrcAdmin(imagen)" alt="" style="width:100%;height:100%;object-fit:contain;background:#fff" />
+            }
+            else
+            {
+                <span class="position-absolute top-50 start-50 translate-middle w-100"><i class="fas fa-camera fa-lg d-block mb-1"></i>@L["Añadir foto"]</span>
+            }
+            <InputFile OnChange="e => SubirImagen(e, poner, clave)" accept=".jpg,.jpeg,.png,.webp" class="d-none" disabled="@_subiendo" />
+        </label>
+        @if (!string.IsNullOrEmpty(imagen))
+        {
+            <button class="btn btn-sm btn-link text-danger p-0" @onclick='() => poner("")'><i class="fas fa-times me-1"></i>@L["Quitar foto"]</button>
+        }
+    };
+
+    /// <summary>Aviso de que se ve el contenido de siempre, con el botón para empezar a cambiarlo.</summary>
+    RenderFragment DeSiempre(Action personalizar) => __builder =>
+    {
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 border rounded p-3 bg-light">
+            <span class="text-muted small"><i class="fas fa-magic me-1"></i>@L["Ahora se ve el contenido de siempre (traducido a cada idioma)."]</span>
+            <button class="btn btn-sm btn-primary" @onclick="personalizar"><i class="fas fa-pen me-1"></i>@L["Personalizar"]</button>
+        </div>
+    };
+
+    /// <summary>Subir, bajar y quitar un elemento de una lista.</summary>
+    RenderFragment BotonesFila<T>(List<T> lista, int pos) => __builder =>
+    {
+        <div class="btn-group btn-group-sm flex-shrink-0">
+            <button class="btn btn-light" title="@L["Subir"]" disabled="@(pos == 0)" @onclick="() => MoverEn(lista, pos, -1)"><i class="fas fa-arrow-up"></i></button>
+            <button class="btn btn-light" title="@L["Bajar"]" disabled="@(pos == lista.Count - 1)" @onclick="() => MoverEn(lista, pos, 1)"><i class="fas fa-arrow-down"></i></button>
+            <button class="btn btn-light text-danger" title="@L["Quitar"]" @onclick="() => lista.RemoveAt(pos)"><i class="fas fa-trash"></i></button>
+        </div>
+    };
+
+    static void MoverEn<T>(List<T> l, int pos, int delta) => (l[pos], l[pos + delta]) = (l[pos + delta], l[pos]);
+
+    async Task SubirImagen(InputFileChangeEventArgs e, Action<string> poner, string clave)
+    {
+        const long max = 10 * 1024 * 1024;
+        if (e.File.Size > max) { Notif.Error(L["La foto supera los 10 MB."]); return; }
+        _subiendo = true; _subiendoId = clave;
+        StateHasChanged();
+        try
+        {
+            using var ms = new MemoryStream();
+            await using (var s = e.File.OpenReadStream(max)) await s.CopyToAsync(ms);
+            ms.Position = 0;
+            var (ok, msg, url) = await Svc.SubirImagenWebAsync(ms, e.File.Name);
+            if (ok && url != null) poner(url);
+            else Notif.Error(L.T(msg));
+        }
+        catch (Exception ex) { Notif.Error("Error: " + ex.Message); }
+        finally { _subiendo = false; _subiendoId = null; }
+    }
+
+    // ── Precios ────────────────────────────────────────────────────
+    string _pegado = "", _filtroPrecio = "";
+
+    bool CoincidePrecio(PrecioWebDto p) =>
+        string.IsNullOrWhiteSpace(_filtroPrecio) ||
+        _filtroPrecio.Split(' ', StringSplitOptions.RemoveEmptyEntries).All(w =>
+            $"{p.Marca} {p.Modelo} {p.Reparacion} {p.Precio}".Contains(w, StringComparison.OrdinalIgnoreCase));
+
+    void AnadirPrecio()
+    {
+        _filtroPrecio = "";
+        _datos!.Precios.Insert(0, new PrecioWebDto { Marca = _datos.Precios.FirstOrDefault()?.Marca ?? "" });
+    }
+
+    /// <summary>Filas copiadas de Excel (tabuladores) o escritas a mano con ; o |.</summary>
+    void Pegar(bool sustituir)
+    {
+        var filas = new List<PrecioWebDto>();
+        foreach (var linea in _pegado.Replace("\r", "").Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var sep = linea.Contains('\t') ? '\t' : linea.Contains(';') ? ';' : '|';
+            var c = linea.Split(sep).Select(x => x.Trim()).ToArray();
+            if (c.All(string.IsNullOrEmpty)) continue;
+            var f = c.Length >= 4
+                ? new PrecioWebDto { Marca = c[0], Modelo = c[1], Reparacion = c[2], Precio = c[3] }
+                : c.Length == 3 ? new PrecioWebDto { Modelo = c[0], Reparacion = c[1], Precio = c[2] }
+                : c.Length == 2 ? new PrecioWebDto { Modelo = c[0], Precio = c[1] }
+                : new PrecioWebDto { Modelo = c[0] };
+            // Cabecera de la hoja: se salta
+            if (f.Modelo.Equals("Modelo", StringComparison.OrdinalIgnoreCase)) continue;
+            if (f.Precio != "" && decimal.TryParse(f.Precio.Replace("€", "").Trim(), System.Globalization.NumberStyles.Number,
+                    System.Globalization.CultureInfo.GetCultureInfo("es-ES"), out var n))
+                f.Precio = n.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("es-ES")) + " €";
+            filas.Add(f);
+        }
+        if (filas.Count == 0) { Notif.Warning(L["No se ha encontrado ninguna fila. Copia las columnas desde Excel."]); return; }
+        if (sustituir) _datos!.Precios.Clear();
+        _datos!.Precios.AddRange(filas);
+        if (_datos.Precios.Count > 1000) _datos.Precios = _datos.Precios.Take(1000).ToList();
+        _pegado = "";
+        Notif.Success(L.F("{0} precios añadidos. Pulsa «Guardar cambios».", filas.Count));
+    }
+
+    void MarcasHabituales()
+    {
+        foreach (var m in new[] { "Apple", "Samsung", "Xiaomi", "Huawei", "Oppo", "Motorola", "Google", "OnePlus", "Realme", "Honor" })
+            _datos!.Marcas.Add(new MarcaWebDto { Nombre = m });
+    }
+
+    // ── Orden de las secciones ─────────────────────────────────────
+    List<string> OrdenActual => _datos!.Orden.Count > 0 ? _datos.Orden : WebPorDefecto.Secciones.Select(x => x.Id).ToList();
+
+    void MoverSeccion(int pos, int delta)
+    {
+        if (_datos!.Orden.Count == 0) _datos.Orden = WebPorDefecto.Secciones.Select(x => x.Id).ToList();
+        MoverEn(_datos.Orden, pos, delta);
+    }
 
     static readonly (string Valor, string Texto, string Clase)[] TiposAviso =
     {
@@ -455,6 +1060,8 @@ else if (_datos is { } d)
     {
         if (_datos == null) return;
         _errores.Clear();
+        foreach (var sc in _datos.ServiciosCita.Where(x => string.IsNullOrWhiteSpace(x.Valor)))
+            sc.Valor = sc.Texto.Trim();
         _guardando = true;
         try
         {

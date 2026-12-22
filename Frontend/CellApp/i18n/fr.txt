@@ -1601,3 +1601,128 @@
 1655|Le lien d’une offre doit commencer par https://
 1656|Une offre se termine avant de commencer : vérifiez les dates.
 1657|Il y a des offres en double.
+1658|Fenêtre de bienvenue
+1659|Elle apparaît une fois à l’arrivée sur le site, avec une photo et un bouton. Chaque client ne la voit qu’une fois (si vous la modifiez, il la revoit).
+1660|Titre (ex. : Soldes de janvier !)
+1661|Texte (facultatif)
+1662|Cartes « Nos services »
+1663|Icône
+1664|Titre
+1665|Prix (ex. : à partir de 29 €)
+1666|Service lors du rendez-vous
+1667|Ajouter un service
+1668|Revenir à ceux d’origine
+1669|Onglet « Accessoires »
+1670|Texte
+1671|Photos
+1672|Légende
+1673|Revenir à celles d’origine
+1674|Onglet « SIM et fibre »
+1675|Points forts, un par ligne
+1676|Ajouter une carte
+1677|Options de « Prenez rendez-vous »
+1678|Ce que le client choisit à la première étape du rendez-vous.
+1679|Emoji
+1680|Ajouter une option
+1681|Tableau des prix
+1682|Le client cherche son modèle et voit le prix. La section apparaît sur le site dès que vous ajoutez un prix.
+1683|Coller depuis Excel
+1684|Copiez dans Excel les colonnes Marque, Modèle, Réparation et Prix (ou seulement Modèle, Réparation et Prix) et collez-les ici.
+1685|Ajouter au tableau
+1686|Remplacer tout le tableau
+1687|Rechercher dans le tableau
+1688|Ajouter une ligne
+1689|Retirer
+1690|Vider le tableau
+1691|Note sous le tableau
+1692|Ex. : Prix TTC, main-d’œuvre comprise. Garantie de 6 mois.
+1693|Avis des clients
+1694|Copiez ici de vrais avis de vos clients (par exemple, de Google). Si vous mettez le lien Google dans « Réseaux et Google », un bouton pour laisser un avis apparaît.
+1695|Nom du client
+1696|Ce qu’il a dit
+1697|Ajouter un avis
+1698|Questions fréquentes
+1699|Question (ex. : Combien de temps prend un changement d’écran ?)
+1700|Réponse
+1701|Ajouter une question
+1702|Marques avec lesquelles vous travaillez
+1703|Indiquez le nom et, si vous voulez, le logo (de préférence un PNG à fond transparent).
+1704|Marque (ex. : Samsung)
+1705|Ajouter une marque
+1706|Mettre les plus courantes
+1707|Sections et ordre
+1708|Carte dans « Contact »
+1709|Ordre sur le site
+1710|La couverture est toujours en haut. Les sections sans contenu ne s’affichent pas.
+1711|Revenir à l’ordre d’origine
+1712|Phrase du pied de page
+1713|Réseaux sociaux
+1714|Collez l’adresse complète de chaque profil. Ils apparaissent comme icônes dans « Contact » et en pied de page.
+1715|Google : le lien de votre fiche pour laisser des avis (dans Google Maps, « Partager » ou « Demander des avis »).
+1716|Google et lors du partage du lien
+1717|Ce qui apparaît dans les résultats Google et en envoyant le lien du site par WhatsApp ou les réseaux.
+1718|Ex. : Doctor Móvil San Javier · Réparation de mobiles
+1719|Ex. : Nous réparons votre mobile dans la journée à San Javier. Écrans, batteries et plus, avec garantie. Réservez en ligne.
+1720|Photo au partage
+1721|Sans photo, le logo est utilisé. Une photo horizontale est préférable.
+1722|Voici comment cela apparaîtra sur Google :
+1723|(nom de la boutique)
+1724|Le contenu d’origine s’affiche (traduit dans chaque langue).
+1725|Personnaliser
+1726|Aucune ligne trouvée. Copiez les colonnes depuis Excel.
+1727|{0} sur {1} affichés. Utilisez la recherche pour trouver le reste.
+1728|{0} sur 70 caractères. Indiquez le nom de la boutique et la ville.
+1729|{0} sur 200 caractères.
+1730|{0} prix ajoutés. Appuyez sur « Enregistrer les modifications ».
+1731|Couverture
+1732|Services et boutique
+1733|Prix
+1734|Avis et questions
+1735|Design et sections
+1736|Réseaux et Google
+1737|e => SubirImagen(e, poner, clave)
+1738|Apple
+1739|Samsung
+1740|Xiaomi
+1741|Huawei
+1742|Oppo
+1743|Motorola
+1744|Google
+1745|Realme
+1746|Honor
+1747|Prix des réparations
+1748|Cherchez votre modèle et voyez combien coûte la réparation.
+1749|Cherchez votre modèle : iPhone 13, Galaxy A54…
+1750|Rechercher un modèle
+1751|Toutes
+1752|Nous n’avons pas trouvé ce modèle. Demandez-nous un devis sans engagement.
+1753|Demander un devis
+1754|Il y a plus de résultats : tapez votre modèle pour affiner la recherche.
+1755|Ce que disent nos clients
+1756|Laissez-nous un avis sur Google
+1757|Nous réparons toutes les marques
+1758|{0} étoiles sur 5
+1759|Galaxy
+1760|Batterie
+1761|Instagram
+1762|Facebook
+1763|{0}-960.jpg 960w, {1} 2048w
+1764|Prépayé et forfait\nPortabilité en gardant votre numéro\nDuplicatas et eSIM
+1765|Fibre pour la maison et l’entreprise\nForfaits mobiles et packs\nNous nous en occupons en boutique
+1766|Avis
+1767|Marques
+1768|à partir de 29 €
+1769|La photo de partage n’est pas valide.
+1770|Chaque option de rendez-vous doit avoir un nom.
+1771|Il y a des options de rendez-vous en double.
+1772|Chaque service doit avoir un titre.
+1773|Chaque photo de la boutique doit avoir une image valide.
+1774|Chaque carte SIM et fibre doit avoir un titre.
+1775|La photo d’une carte SIM et fibre n’est pas valide.
+1776|Les liens des réseaux sociaux doivent commencer par https://
+1777|1000 prix au maximum.
+1778|Le logo d’une marque n’est pas valide.
+1779|La fenêtre de bienvenue doit avoir un titre ou une photo.
+1780|La photo de la fenêtre de bienvenue n’est pas valide.
+1781|Le lien de la fenêtre de bienvenue doit commencer par https://
+1782|La fenêtre de bienvenue se termine avant de commencer : vérifiez les dates.

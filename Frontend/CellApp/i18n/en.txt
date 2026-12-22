@@ -1598,3 +1598,128 @@
 1655|The link of an offer must start with https://
 1656|An offer ends before it starts: check the dates.
 1657|There are repeated offers.
+1658|Welcome window
+1659|It appears once when entering the website, with a photo and a button. Each customer sees it only once (if you change it, they see it again).
+1660|Title (e.g. January sales!)
+1661|Text (optional)
+1662|“Our services” cards
+1663|Icon
+1664|Title
+1665|Price (e.g. from €29)
+1666|Service when booking
+1667|Add service
+1668|Back to the usual ones
+1669|“Accessories” tab
+1670|Text
+1671|Photos
+1672|Caption
+1673|Back to the usual ones
+1674|“SIM and fibre” tab
+1675|Highlights, one per line
+1676|Add card
+1677|“Book your appointment” options
+1678|What the customer chooses in the first step of the booking.
+1679|Emoji
+1680|Add option
+1681|Price list
+1682|The customer searches for their model and sees the price. The section appears on the website as soon as you add a price.
+1683|Paste from Excel
+1684|Copy the Brand, Model, Repair and Price columns in Excel (or just Model, Repair and Price) and paste them here.
+1685|Add to the table
+1686|Replace the whole table
+1687|Search the table
+1688|Add row
+1689|Remove
+1690|Empty the table
+1691|Note below the table
+1692|E.g. Prices include VAT and labour. 6-month warranty.
+1693|Customer reviews
+1694|Copy real reviews from your customers here (for example, from Google). If you add the Google link in “Social and Google”, a button to leave a review appears.
+1695|Customer name
+1696|What they said
+1697|Add review
+1698|Frequently asked questions
+1699|Question (e.g. How long does a screen replacement take?)
+1700|Answer
+1701|Add question
+1702|Brands you work with
+1703|Enter the name and, if you like, the logo (preferably a PNG with a transparent background).
+1704|Brand (e.g. Samsung)
+1705|Add brand
+1706|Add the most common ones
+1707|Sections and order
+1708|Map in “Contact”
+1709|Order on the website
+1710|The cover always goes at the top. Sections without content are not shown.
+1711|Back to the usual order
+1712|Footer sentence
+1713|Social media
+1714|Paste the full address of each profile. They appear as icons in “Contact” and in the footer.
+1715|Google: the link to your business profile to leave reviews (in Google Maps, “Share” or “Ask for reviews”).
+1716|Google and when sharing the link
+1717|What appears in Google results and when sending the website link via WhatsApp or social media.
+1718|E.g. Doctor Móvil San Javier · Phone repair
+1719|E.g. We repair your phone the same day in San Javier. Screens, batteries and more, with warranty. Book online.
+1720|Photo when sharing
+1721|If you don’t add one, the logo is used. A landscape photo works best.
+1722|This is how it will look on Google:
+1723|(shop name)
+1724|The usual content is shown now (translated into each language).
+1725|Customise
+1726|No rows were found. Copy the columns from Excel.
+1727|Showing {0} of {1}. Use the search to find the rest.
+1728|{0} of 70 characters. Include the shop name and the town.
+1729|{0} of 200 characters.
+1730|{0} prices added. Press “Save changes”.
+1731|Cover
+1732|Services and shop
+1733|Prices
+1734|Reviews and questions
+1735|Design and sections
+1736|Social and Google
+1737|e => SubirImagen(e, poner, clave)
+1738|Apple
+1739|Samsung
+1740|Xiaomi
+1741|Huawei
+1742|Oppo
+1743|Motorola
+1744|Google
+1745|Realme
+1746|Honor
+1747|Repair prices
+1748|Search for your model and see how much the repair costs.
+1749|Search for your model: iPhone 13, Galaxy A54…
+1750|Search model
+1751|All
+1752|We couldn’t find that model. Ask us for a free quote.
+1753|Ask for a quote
+1754|There are more results: type your model to narrow the search.
+1755|What our customers say
+1756|Leave us a review on Google
+1757|We repair all brands
+1758|{0} out of 5 stars
+1759|Galaxy
+1760|Battery
+1761|Instagram
+1762|Facebook
+1763|{0}-960.jpg 960w, {1} 2048w
+1764|Prepaid and contract\nNumber portability\nReplacements and eSIM
+1765|Fibre for home and business\nMobile plans and bundles\nWe handle it for you in the shop
+1766|Reviews
+1767|Brands
+1768|from €29
+1769|The photo for sharing is not valid.
+1770|Each booking option needs a name.
+1771|There are repeated booking options.
+1772|Each service needs a title.
+1773|Each shop photo needs a valid image.
+1774|Each SIM and fibre card needs a title.
+1775|The photo of a SIM and fibre card is not valid.
+1776|Social media links must start with https://
+1777|1000 prices at most.
+1778|The logo of a brand is not valid.
+1779|The welcome window needs a title or a photo.
+1780|The photo of the welcome window is not valid.
+1781|The link of the welcome window must start with https://
+1782|The welcome window ends before it starts: check the dates.

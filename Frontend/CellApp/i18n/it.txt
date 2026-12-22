@@ -1601,3 +1601,128 @@
 1655|Il link di un’offerta deve iniziare con https://
 1656|Un’offerta finisce prima di iniziare: controlla le date.
 1657|Ci sono offerte ripetute.
+1658|Finestra di benvenuto
+1659|Compare una volta all’ingresso nel sito, con una foto e un pulsante. Ogni cliente la vede una sola volta (se la cambi, la rivede).
+1660|Titolo (es.: Saldi di gennaio!)
+1661|Testo (facoltativo)
+1662|Schede «I nostri servizi»
+1663|Icona
+1664|Titolo
+1665|Prezzo (es.: da 29 €)
+1666|Servizio alla prenotazione
+1667|Aggiungi servizio
+1668|Torna a quelli di sempre
+1669|Scheda «Accessori»
+1670|Testo
+1671|Foto
+1672|Didascalia
+1673|Torna a quelle di sempre
+1674|Scheda «SIM e fibra»
+1675|Punti salienti, uno per riga
+1676|Aggiungi scheda
+1677|Opzioni di «Prenota il tuo appuntamento»
+1678|Ciò che il cliente sceglie nel primo passo della prenotazione.
+1679|Emoji
+1680|Aggiungi opzione
+1681|Tabella dei prezzi
+1682|Il cliente cerca il suo modello e vede il prezzo. La sezione compare sul sito appena inserisci un prezzo.
+1683|Incolla da Excel
+1684|Copia in Excel le colonne Marca, Modello, Riparazione e Prezzo (o solo Modello, Riparazione e Prezzo) e incollale qui.
+1685|Aggiungi alla tabella
+1686|Sostituisci tutta la tabella
+1687|Cerca nella tabella
+1688|Aggiungi riga
+1689|Rimuovi
+1690|Svuota la tabella
+1691|Nota sotto la tabella
+1692|Es.: Prezzi IVA e manodopera incluse. Garanzia di 6 mesi.
+1693|Opinioni dei clienti
+1694|Copia qui recensioni reali dei tuoi clienti (per esempio, da Google). Se metti il link di Google in «Social e Google», compare un pulsante per lasciare un’opinione.
+1695|Nome del cliente
+1696|Cosa ha detto
+1697|Aggiungi opinione
+1698|Domande frequenti
+1699|Domanda (es.: Quanto ci vuole per cambiare lo schermo?)
+1700|Risposta
+1701|Aggiungi domanda
+1702|Marche con cui lavorate
+1703|Metti il nome e, se vuoi, il logo (meglio PNG con sfondo trasparente).
+1704|Marca (es.: Samsung)
+1705|Aggiungi marca
+1706|Metti le più comuni
+1707|Sezioni e ordine
+1708|Mappa in «Contatti»
+1709|Ordine sul sito
+1710|La copertina va sempre in alto. Le sezioni senza contenuto non si vedono.
+1711|Torna all’ordine di sempre
+1712|Frase del piè di pagina
+1713|Social network
+1714|Incolla l’indirizzo completo di ogni profilo. Compaiono come icone in «Contatti» e nel piè di pagina.
+1715|Google: il link della tua scheda per lasciare recensioni (in Google Maps, «Condividi» o «Chiedi recensioni»).
+1716|Google e quando si condivide il link
+1717|Ciò che compare nei risultati di Google e quando invii il link del sito via WhatsApp o social.
+1718|Es.: Doctor Móvil San Javier · Riparazione cellulari
+1719|Es.: Ripariamo il tuo cellulare in giornata a San Javier. Schermi, batterie e altro, con garanzia. Prenota online.
+1720|Foto quando si condivide
+1721|Se non ne metti una, si usa il logo. Meglio una foto orizzontale.
+1722|Così si vedrà su Google:
+1723|(nome del negozio)
+1724|Ora si vede il contenuto di sempre (tradotto in ogni lingua).
+1725|Personalizza
+1726|Nessuna riga trovata. Copia le colonne da Excel.
+1727|Se ne vedono {0} di {1}. Usa la ricerca per trovare il resto.
+1728|{0} di 70 caratteri. Metti il nome del negozio e la città.
+1729|{0} di 200 caratteri.
+1730|{0} prezzi aggiunti. Premi «Salva modifiche».
+1731|Copertina
+1732|Servizi e negozio
+1733|Prezzi
+1734|Opinioni e domande
+1735|Design e sezioni
+1736|Social e Google
+1737|e => SubirImagen(e, poner, clave)
+1738|Apple
+1739|Samsung
+1740|Xiaomi
+1741|Huawei
+1742|Oppo
+1743|Motorola
+1744|Google
+1745|Realme
+1746|Honor
+1747|Prezzi delle riparazioni
+1748|Cerca il tuo modello e guarda quanto costa la riparazione.
+1749|Cerca il tuo modello: iPhone 13, Galaxy A54…
+1750|Cerca modello
+1751|Tutte
+1752|Non troviamo quel modello. Chiedici un preventivo senza impegno.
+1753|Chiedi un preventivo
+1754|Ci sono altri risultati: scrivi il tuo modello per affinare la ricerca.
+1755|Cosa dicono i nostri clienti
+1756|Lasciaci un’opinione su Google
+1757|Ripariamo tutte le marche
+1758|{0} stelle su 5
+1759|Galaxy
+1760|Batteria
+1761|Instagram
+1762|Facebook
+1763|{0}-960.jpg 960w, {1} 2048w
+1764|Prepagata e abbonamento\nPortabilità mantenendo il tuo numero\nDuplicati ed eSIM
+1765|Fibra per casa e azienda\nTariffe mobili e pacchetti\nTe lo gestiamo in negozio
+1766|Opinioni
+1767|Marche
+1768|da 29 €
+1769|La foto da condividere non è valida.
+1770|Ogni opzione della prenotazione ha bisogno di un nome.
+1771|Ci sono opzioni della prenotazione ripetute.
+1772|Ogni servizio ha bisogno di un titolo.
+1773|Ogni foto del negozio ha bisogno di un’immagine valida.
+1774|Ogni scheda SIM e fibra ha bisogno di un titolo.
+1775|La foto di una scheda SIM e fibra non è valida.
+1776|I link dei social devono iniziare con https://
+1777|Al massimo 1000 prezzi.
+1778|Il logo di una marca non è valido.
+1779|La finestra di benvenuto ha bisogno di un titolo o di una foto.
+1780|La foto della finestra di benvenuto non è valida.
+1781|Il link della finestra di benvenuto deve iniziare con https://
+1782|La finestra di benvenuto finisce prima di iniziare: controlla le date.

@@ -1074,6 +1074,36 @@ public class AparienciaWebDto
     public bool   VerEquipo     { get; set; } = true;
     public string OfertasTitulo { get; set; } = "";
     public List<OfertaWebDto> Ofertas { get; set; } = new();
+
+    // ── Contenido que antes venía fijo en la página (listas vacías = lo de siempre) ──
+    public List<ServicioWebItemDto> Servicios     { get; set; } = new();
+    public string                   AccesoriosTexto { get; set; } = "";
+    public List<FotoTextoWebDto>    Accesorios    { get; set; } = new();
+    /// <summary>Tarjetas de la pestaña "SIM y fibra".</summary>
+    public List<ExtraWebDto>        Extras        { get; set; } = new();
+    /// <summary>Opciones del paso 1 de "Pide tu cita".</summary>
+    public List<ServicioCitaWebDto> ServiciosCita { get; set; } = new();
+    public string PieTexto  { get; set; } = "";
+    public bool   VerTienda { get; set; } = true;
+    public bool   VerSim    { get; set; } = true;
+    public bool   VerMapa   { get; set; } = true;
+
+    // ── Secciones nuevas (vacías = no se ven) ──
+    public RedesWebDto           Redes       { get; set; } = new();
+    public List<PrecioWebDto>    Precios     { get; set; } = new();
+    public string                PreciosNota { get; set; } = "";
+    public List<OpinionWebDto>   Opiniones   { get; set; } = new();
+    public List<PreguntaWebDto>  Preguntas   { get; set; } = new();
+    public List<MarcaWebDto>     Marcas      { get; set; } = new();
+    public PopupWebDto           Popup       { get; set; } = new();
+
+    // ── Google y redes al compartir el enlace ──
+    public string SeoTitulo      { get; set; } = "";
+    public string SeoDescripcion { get; set; } = "";
+    public string SeoImagen      { get; set; } = "";
+
+    /// <summary>Orden de las secciones (ids de AparienciaWeb.Secciones (API)); vacío = el de siempre.</summary>
+    public List<string> Orden { get; set; } = new();
 }
 
 public class OfertaWebDto
@@ -1090,4 +1120,100 @@ public class OfertaWebDto
     public DateTime? Desde       { get; set; }
     public DateTime? Hasta       { get; set; }
     public bool      Activa      { get; set; } = true;
+}
+
+public class ServicioWebItemDto
+{
+    public string Titulo { get; set; } = "";
+    public string Texto  { get; set; } = "";
+    /// <summary>Icono de Font Awesome, p. ej. "fas fa-mobile-alt".</summary>
+    public string Icono  { get; set; } = "fas fa-tools";
+    /// <summary>Precio orientativo: "desde 29 €".</summary>
+    public string Precio { get; set; } = "";
+    /// <summary>Servicio que se marca al pulsar "Pedir cita".</summary>
+    public string Cita   { get; set; } = "diagnostico";
+}
+
+public class FotoTextoWebDto
+{
+    /// <summary>/api/web/imagen/N o una imagen de la propia web (img/web/...).</summary>
+    public string Imagen { get; set; } = "";
+    public string Texto  { get; set; } = "";
+}
+
+public class ExtraWebDto
+{
+    public string Titulo { get; set; } = "";
+    public string Texto  { get; set; } = "";
+    public string Imagen { get; set; } = "";
+    public string Icono  { get; set; } = "fas fa-star";
+    /// <summary>Puntos destacados, uno por línea.</summary>
+    public string Puntos { get; set; } = "";
+}
+
+public class ServicioCitaWebDto
+{
+    /// <summary>Lo que se guarda en la cita. Los de siempre usan su clave ("pantalla"…); los nuevos, su texto.</summary>
+    public string Valor { get; set; } = "";
+    public string Emoji { get; set; } = "";
+    public string Texto { get; set; } = "";
+}
+
+public class RedesWebDto
+{
+    public string Instagram { get; set; } = "";
+    public string Facebook  { get; set; } = "";
+    public string TikTok    { get; set; } = "";
+    public string YouTube   { get; set; } = "";
+    /// <summary>Ficha de Google (para dejar una reseña).</summary>
+    public string Google    { get; set; } = "";
+}
+
+public class PrecioWebDto
+{
+    public string Marca      { get; set; } = "";
+    public string Modelo     { get; set; } = "";
+    public string Reparacion { get; set; } = "";
+    public string Precio     { get; set; } = "";
+}
+
+public class OpinionWebDto
+{
+    public string Nombre    { get; set; } = "";
+    public string Texto     { get; set; } = "";
+    public int    Estrellas { get; set; } = 5;
+}
+
+public class PreguntaWebDto
+{
+    public string Pregunta  { get; set; } = "";
+    public string Respuesta { get; set; } = "";
+}
+
+public class MarcaWebDto
+{
+    public string Nombre { get; set; } = "";
+    public string Imagen { get; set; } = "";
+}
+
+/// <summary>Ventana que sale una vez al entrar en la página.</summary>
+public class PopupWebDto
+{
+    public bool      Activo { get; set; }
+    public string    Titulo { get; set; } = "";
+    public string    Texto  { get; set; } = "";
+    public string    Imagen { get; set; } = "";
+    /// <summary>info | cita | whatsapp | enlace | ninguno</summary>
+    public string    Boton  { get; set; } = "cita";
+    public string    Enlace { get; set; } = "";
+    public DateTime? Desde  { get; set; }
+    public DateTime? Hasta  { get; set; }
+}
+
+public class SeoWebDto
+{
+    public string Titulo      { get; set; } = "";
+    public string Descripcion { get; set; } = "";
+    /// <summary>Ruta de la foto en la API (/api/web/imagen/N o /logos/...); vacío = sin foto.</summary>
+    public string Imagen      { get; set; } = "";
 }

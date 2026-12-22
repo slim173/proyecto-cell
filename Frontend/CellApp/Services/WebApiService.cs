@@ -14,6 +14,21 @@ public class WebApiService(HttpClient http)
         catch { return null; }
     }
 
+    // Se pide en cada visita a la página pública (va en el HTML inicial): un minuto en memoria
+    static (DateTime Hasta, SeoWebDto Datos)? _seo;
+
+    public async Task<SeoWebDto?> GetSeoAsync()
+    {
+        if (_seo is { } c && c.Hasta > DateTime.UtcNow) return c.Datos;
+        try
+        {
+            var d = (await http.GetFromJsonAsync<ApiResponse<SeoWebDto>>("api/web/seo"))?.Data;
+            if (d != null) _seo = (DateTime.UtcNow.AddMinutes(1), d);
+            return d;
+        }
+        catch { return null; }
+    }
+
     public async Task<EstadisticasWebDto?> GetActividadAsync()
     {
         try { return (await http.GetFromJsonAsync<ApiResponse<EstadisticasWebDto>>("api/web/actividad"))?.Data; }

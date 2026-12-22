@@ -1656,3 +1656,128 @@
 1655|El enlace de una oferta debe empezar por https://
 1656|Una oferta termina antes de empezar: revisa las fechas.
 1657|Hay ofertas repetidas.
+1658|Ventana de bienvenida
+1659|Sale una vez al entrar en la página, con una foto y un botón. Cada cliente la ve una sola vez (si la cambias, la vuelve a ver).
+1660|Título (ej: ¡Rebajas de enero!)
+1661|Texto (opcional)
+1662|Tarjetas de «Nuestros servicios»
+1663|Icono
+1664|Título
+1665|Precio (ej: desde 29 €)
+1666|Servicio al pedir cita
+1667|Añadir servicio
+1668|Volver a los de siempre
+1669|Pestaña «Accesorios»
+1670|Texto
+1671|Fotos
+1672|Pie de foto
+1673|Volver a las de siempre
+1674|Pestaña «SIM y fibra»
+1675|Puntos destacados, uno por línea
+1676|Añadir tarjeta
+1677|Opciones de «Pide tu cita»
+1678|Lo que el cliente elige en el primer paso de la cita.
+1679|Emoji
+1680|Añadir opción
+1681|Tabla de precios
+1682|El cliente busca su modelo y ve el precio. La sección sale en la página en cuanto pongas algún precio.
+1683|Pegar desde Excel
+1684|Copia en Excel las columnas Marca, Modelo, Reparación y Precio (o solo Modelo, Reparación y Precio) y pégalas aquí.
+1685|Añadir a la tabla
+1686|Sustituir toda la tabla
+1687|Buscar en la tabla
+1688|Añadir fila
+1689|Quitar
+1690|Vaciar la tabla
+1691|Nota debajo de la tabla
+1692|Ej: Precios con IVA y mano de obra incluidos. Garantía de 6 meses.
+1693|Opiniones de clientes
+1694|Copia aquí reseñas reales de tus clientes (por ejemplo, de Google). Si pones el enlace de Google en «Redes y Google», sale un botón para dejar una opinión.
+1695|Nombre del cliente
+1696|Lo que dijo
+1697|Añadir opinión
+1698|Preguntas frecuentes
+1699|Pregunta (ej: ¿Cuánto tarda un cambio de pantalla?)
+1700|Respuesta
+1701|Añadir pregunta
+1702|Marcas con las que trabajáis
+1703|Pon el nombre y, si quieres, el logo (mejor PNG con fondo transparente).
+1704|Marca (ej: Samsung)
+1705|Añadir marca
+1706|Poner las más habituales
+1707|Secciones y orden
+1708|Mapa en «Contacto»
+1709|Orden en la página
+1710|La portada va siempre arriba. Las secciones sin contenido no se ven.
+1711|Volver al orden de siempre
+1712|Frase del pie de página
+1713|Redes sociales
+1714|Pega la dirección completa de cada perfil. Salen como iconos en «Contacto» y en el pie de página.
+1715|Google: el enlace de tu ficha para dejar reseñas (en Google Maps, «Compartir» o «Pedir reseñas»).
+1716|Google y al compartir el enlace
+1717|Lo que sale en los resultados de Google y al enviar el enlace de la web por WhatsApp o redes.
+1718|Ej: Doctor Móvil San Javier · Reparación de móviles
+1719|Ej: Reparamos tu móvil en el día en San Javier. Pantallas, baterías y más, con garantía. Pide cita online.
+1720|Foto al compartir
+1721|Si no pones ninguna, se usa el logo. Mejor una foto horizontal.
+1722|Así se verá en Google:
+1723|(nombre de la tienda)
+1724|Ahora se ve el contenido de siempre (traducido a cada idioma).
+1725|Personalizar
+1726|No se ha encontrado ninguna fila. Copia las columnas desde Excel.
+1727|Se ven {0} de {1}. Usa el buscador para encontrar el resto.
+1728|{0} de 70 caracteres. Pon el nombre de la tienda y la ciudad.
+1729|{0} de 200 caracteres.
+1730|{0} precios añadidos. Pulsa «Guardar cambios».
+1731|Portada
+1732|Servicios y tienda
+1733|Precios
+1734|Opiniones y preguntas
+1735|Diseño y secciones
+1736|Redes y Google
+1737|e => SubirImagen(e, poner, clave)
+1738|Apple
+1739|Samsung
+1740|Xiaomi
+1741|Huawei
+1742|Oppo
+1743|Motorola
+1744|Google
+1745|Realme
+1746|Honor
+1747|Precios de reparación
+1748|Busca tu modelo y mira cuánto cuesta la reparación.
+1749|Busca tu modelo: iPhone 13, Galaxy A54…
+1750|Buscar modelo
+1751|Todas
+1752|No encontramos ese modelo. Pídenos presupuesto sin compromiso.
+1753|Pedir presupuesto
+1754|Hay más resultados: escribe tu modelo para afinar la búsqueda.
+1755|Lo que dicen nuestros clientes
+1756|Déjanos tu opinión en Google
+1757|Reparamos todas las marcas
+1758|{0} de 5 estrellas
+1759|Galaxy
+1760|Batería
+1761|Instagram
+1762|Facebook
+1763|{0}-960.jpg 960w, {1} 2048w
+1764|Prepago y contrato\nPortabilidad conservando tu número\nDuplicados y eSIM
+1765|Fibra para casa y negocio\nTarifas móviles y packs\nTe lo gestionamos en la tienda
+1766|Opiniones
+1767|Marcas
+1768|desde 29 €
+1769|La foto para compartir no es válida.
+1770|Cada servicio de la cita necesita un nombre.
+1771|Hay servicios de la cita repetidos.
+1772|Cada servicio necesita un título.
+1773|Cada foto de la tienda necesita una imagen válida.
+1774|Cada tarjeta de SIM y fibra necesita un título.
+1775|La foto de una tarjeta de SIM y fibra no es válida.
+1776|Los enlaces de las redes sociales deben empezar por https://
+1777|Como mucho 1000 precios.
+1778|El logo de una marca no es válido.
+1779|La ventana de bienvenida necesita un título o una foto.
+1780|La foto de la ventana de bienvenida no es válida.
+1781|El enlace de la ventana de bienvenida debe empezar por https://
+1782|La ventana de bienvenida termina antes de empezar: revisa las fechas.
