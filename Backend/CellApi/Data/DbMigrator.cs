@@ -781,6 +781,20 @@ public static class DbMigrator
             logger?.LogInformation("[DbMigrator] Horario de la tienda puesto");
         }
 
+        // Horario de verano (una sola vez): entre semana por la tarde hasta las 21:30
+        var veranoPuesto = await conn.ExecuteAsync(@"
+            INSERT INTO configuracion (clave, valor, descripcion)
+            VALUES ('migracion_horario_verano', 'hecha', 'Interna: horario de verano puesto')
+            ON CONFLICT (clave) DO NOTHING");
+        if (veranoPuesto > 0)
+        {
+            await conn.ExecuteAsync(@"
+                INSERT INTO configuracion (clave, valor, descripcion)
+                VALUES ('cita_franjas_verano', '10:30-14:00,17:00-21:30', 'Horario de verano (entre semana)')
+                ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor");
+            logger?.LogInformation("[DbMigrator] Horario de verano puesto");
+        }
+
         // Logo: si el archivo configurado ya no está (p. ej. se subió en un servidor que no guarda archivos
         // entre versiones), se usa el logo que viene con el programa.
         var logoCfg = await conn.ExecuteScalarAsync<string?>("SELECT valor FROM configuracion WHERE clave = 'empresa_logo'");

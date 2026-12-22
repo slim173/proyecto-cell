@@ -1523,3 +1523,8 @@
 1577|Chiuso
 1578|Tutto il team di {0} vi augura buone feste e un felice Anno Nuovo {1}.
 1579|L'orario del sabato non è valido (ad esempio 10:00-14:00).
+1580|Orario estivo (giorni feriali)
+1581|Si usa solo durante l'ora legale (dall'ultima domenica di marzo all'ultima di ottobre). Lascialo vuoto se non cambia.
+1582|Orario invernale (dal cambio dell'ora di ottobre), dal lunedì al venerdì: {0}
+1583|Orario estivo (dal cambio dell'ora di marzo), dal lunedì al venerdì: {0}
+1584|L'orario estivo non è valido (ad esempio 10:00-14:00, 17:00-21:30).

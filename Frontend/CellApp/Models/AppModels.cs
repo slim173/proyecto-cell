@@ -118,6 +118,7 @@ public class EmpresaDto
     public string? CitaFranjas       { get; set; } = "10:00-14:00,17:00-20:30";
     public string? CitaDias          { get; set; } = "1,2,3,4,5,6";
     public string? CitaFranjasSabado { get; set; }
+    public string? CitaFranjasVerano { get; set; }
     public int     CitaMinutos       { get; set; } = 30;
     public bool    CitasWeb          { get; set; } = true;
 }
@@ -166,6 +167,7 @@ public class UpdateEmpresaDto
     public string? CitaFranjas       { get; set; } = "10:00-14:00,17:00-20:30";
     public string? CitaDias          { get; set; } = "1,2,3,4,5,6";
     public string? CitaFranjasSabado { get; set; }
+    public string? CitaFranjasVerano { get; set; }
     public int     CitaMinutos       { get; set; } = 30;
     public bool    CitasWeb          { get; set; } = true;
 }
@@ -998,6 +1000,8 @@ public class AgendaPublicaDto
     public int       DiasVista { get; set; } = 30;
     public List<string> Franjas       { get; set; } = new();
     public List<string> FranjasSabado { get; set; } = new();
+    public List<string> FranjasVerano { get; set; } = new();
+    public bool         EsVerano      { get; set; }
 }
 
 public class CitaWebDto

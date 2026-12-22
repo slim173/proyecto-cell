@@ -349,7 +349,8 @@ public class ApiTests(ApiFixture f) : IClassFixture<ApiFixture>
     {
         // Todos los días abiertos de 10 a 12, citas de 30 minutos
         await f.SqlAsync<int>(@"
-            INSERT INTO configuracion (clave, valor) VALUES ('cita_dias','1,2,3,4,5,6,7'), ('cita_franjas','10:00-12:00'), ('cita_minutos','30')
+            INSERT INTO configuracion (clave, valor) VALUES ('cita_dias','1,2,3,4,5,6,7'), ('cita_franjas','10:00-12:00'), ('cita_minutos','30'),
+                ('cita_franjas_sabado',''), ('cita_franjas_verano','')
             ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor; SELECT 1");
         var manana = CellApi.Services.AgendaWeb.Ahora().Date.AddDays(1);
         var fecha  = manana.ToString("yyyy-MM-dd");

@@ -57,6 +57,8 @@ public class WebController(
                 Activa = agenda.Activa, Dias = agenda.Dias.ToList(), DiasVista = AgendaWeb.DiasVista,
                 Franjas       = agenda.Franjas.Select(f => AgendaWeb.Texto([f])).ToList(),
                 FranjasSabado = agenda.FranjasSabado.Select(f => AgendaWeb.Texto([f])).ToList(),
+                FranjasVerano = agenda.FranjasVerano.Select(f => AgendaWeb.Texto([f])).ToList(),
+                EsVerano      = AgendaWeb.EsVerano(AgendaWeb.Ahora()),
             },
         };
         return Ok(ApiResponse<InicioWebDto>.Ok(dto));

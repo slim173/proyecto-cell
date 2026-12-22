@@ -1523,3 +1523,8 @@
 1577|Fermé
 1578|Toute l'équipe de {0} vous souhaite de joyeuses fêtes et une bonne année {1}.
 1579|Les horaires du samedi ne sont pas valides (par exemple 10:00-14:00).
+1580|Horaires d'été (en semaine)
+1581|Utilisé uniquement pendant l'heure d'été (du dernier dimanche de mars au dernier dimanche d'octobre). Laissez vide s'il ne change pas.
+1582|Horaires d'hiver (à partir du changement d'heure d'octobre), du lundi au vendredi : {0}
+1583|Horaires d'été (à partir du changement d'heure de mars), du lundi au vendredi : {0}
+1584|Les horaires d'été ne sont pas valides (par exemple 10:00-14:00, 17:00-21:30).

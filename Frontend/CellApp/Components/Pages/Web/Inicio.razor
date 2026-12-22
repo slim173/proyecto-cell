@@ -162,6 +162,10 @@
                             <li class="@(f.Cerrado ? "cerrado" : "")"><span>@f.Dia</span><strong dir="ltr">@f.Horas</strong></li>
                         }
                     </ul>
+                    @if (NotaTemporada is { } nota)
+                    {
+                        <div class="pw-horario-nota"><i class="fas fa-sun"></i>@nota</div>
+                    }
                 </div>
             }
         </div>
@@ -596,6 +600,10 @@
                                 {
                                     <span class="d-block">@f.Dia: <span dir="ltr">@f.Horas</span></span>
                                 }
+                                @if (NotaTemporada is { } notaC)
+                                {
+                                    <span class="d-block small text-muted mt-1">@notaC</span>
+                                }
                                 @if (!string.IsNullOrWhiteSpace(_empresa.Horario))
                                 {
                                     <span style="white-space:pre-line">@L.T(_empresa.Horario)</span>
@@ -842,7 +850,8 @@
             var filas = new List<FilaHorario>();
             var ag = _inicio?.Agenda;
             if (ag == null || ag.Franjas.Count == 0) return filas;
-            var semana = Horas(ag.Franjas);
+            // Entre semana: el de verano mientras dura el horario de verano oficial
+            var semana = Horas(ag.EsVerano && ag.FranjasVerano.Count > 0 ? ag.FranjasVerano : ag.Franjas);
             var laborables = Enumerable.Range(1, 5).Where(ag.Dias.Contains).ToList();
             if (laborables.Count == 5) filas.Add(new(L["Lunes a viernes"], semana, false));
             else filas.AddRange(laborables.Select(d => new FilaHorario(NombreDia(d), semana, false)));
@@ -851,6 +860,19 @@
                 : new(NombreDia(6), L["Cerrado"], true));
             filas.Add(ag.Dias.Contains(7) ? new(NombreDia(7), semana, false) : new(NombreDia(7), L["Cerrado"], true));
             return filas;
+        }
+    }
+
+    /// <summary>Aviso del horario de la otra temporada (verano / invierno), si es distinto.</summary>
+    string? NotaTemporada
+    {
+        get
+        {
+            var ag = _inicio?.Agenda;
+            if (ag == null || ag.FranjasVerano.Count == 0 || ag.FranjasVerano.SequenceEqual(ag.Franjas)) return null;
+            return ag.EsVerano
+                ? L.F("Horario de invierno (desde el cambio de hora de octubre), de lunes a viernes: {0}", Horas(ag.Franjas))
+                : L.F("Horario de verano (desde el cambio de hora de marzo), de lunes a viernes: {0}", Horas(ag.FranjasVerano));
         }
     }
 

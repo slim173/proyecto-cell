@@ -512,6 +512,11 @@ else if (!_cargando)
                     <input class="form-control" @bind="_dto.CitaFranjasSabado" placeholder="10:00-14:00" />
                     <small class="text-muted">@L["Déjalo vacío si el sábado abres el mismo horario que entre semana."]</small>
                 </div>
+                <div class="col-md-8">
+                    <label class="form-label fw-semibold">@L["Horario de verano (entre semana)"]</label>
+                    <input class="form-control" @bind="_dto.CitaFranjasVerano" placeholder="10:00-14:00, 17:00-21:30" />
+                    <small class="text-muted">@L["Se usa solo mientras dura el horario de verano (del último domingo de marzo al último de octubre). Déjalo vacío si no cambia."]</small>
+                </div>
                 <div class="col-md-4">
                     <label class="form-label fw-semibold">@L["Duración de cada cita"]</label>
                     <select class="form-select" @bind="_dto.CitaMinutos">
@@ -768,6 +773,7 @@ else if (!_cargando)
                     CitaFranjas        = _empresaOriginal.CitaFranjas,
                     CitaDias           = _empresaOriginal.CitaDias,
                     CitaFranjasSabado  = _empresaOriginal.CitaFranjasSabado,
+                    CitaFranjasVerano  = _empresaOriginal.CitaFranjasVerano,
                     CitaMinutos        = _empresaOriginal.CitaMinutos,
                     CitasWeb           = _empresaOriginal.CitasWeb,
                     // SmtpPassword se deja vacío intencionalmente

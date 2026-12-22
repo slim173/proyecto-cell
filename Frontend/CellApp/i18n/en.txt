@@ -1520,3 +1520,8 @@
 1577|Closed
 1578|The whole {0} team wishes you happy holidays and a prosperous New Year {1}.
 1579|Saturday hours are not valid (for example 10:00-14:00).
+1580|Summer hours (weekdays)
+1581|Only used while daylight saving time is in effect (from the last Sunday of March to the last Sunday of October). Leave it empty if it doesn't change.
+1582|Winter hours (from the October clock change), Monday to Friday: {0}
+1583|Summer hours (from the March clock change), Monday to Friday: {0}
+1584|Summer hours are not valid (for example 10:00-14:00, 17:00-21:30).

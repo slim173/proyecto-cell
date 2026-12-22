@@ -494,3 +494,5 @@
 .pw-horario li span { color: var(--pw-txt2); }
 .pw-horario li strong { font-variant-numeric: tabular-nums; }
 .pw-horario li.cerrado strong { color: #b91c1c; font-weight: 600; }
+.pw-horario-nota { display: flex; gap: .5rem; align-items: baseline; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--pw-borde); font-size: .85rem; color: var(--pw-txt2); }
+.pw-horario-nota i { color: #f59e0b; }

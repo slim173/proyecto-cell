@@ -106,6 +106,10 @@ public class AgendaPublicaDto
     public List<string> Franjas       { get; set; } = [];
     /// <summary>Horario del sábado si es distinto (vacío = el mismo).</summary>
     public List<string> FranjasSabado { get; set; } = [];
+    /// <summary>Entre semana con el horario de verano oficial (vacío = el mismo).</summary>
+    public List<string> FranjasVerano { get; set; } = [];
+    /// <summary>Si hoy está en vigor el horario de verano.</summary>
+    public bool EsVerano { get; set; }
 }
 
 // ── Para el personal ──────────────────────────────────────────────────

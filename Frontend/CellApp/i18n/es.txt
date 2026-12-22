@@ -1578,3 +1578,8 @@
 1577|Cerrado
 1578|Todo el equipo de {0} os desea felices fiestas y un próspero Año Nuevo {1}.
 1579|El horario del sábado no es válido (por ejemplo 10:00-14:00).
+1580|Horario de verano (entre semana)
+1581|Se usa solo mientras dura el horario de verano (del último domingo de marzo al último de octubre). Déjalo vacío si no cambia.
+1582|Horario de invierno (desde el cambio de hora de octubre), de lunes a viernes: {0}
+1583|Horario de verano (desde el cambio de hora de marzo), de lunes a viernes: {0}
+1584|El horario de verano no es válido (por ejemplo 10:00-14:00, 17:00-21:30).
