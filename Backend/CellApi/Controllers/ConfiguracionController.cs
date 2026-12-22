@@ -80,6 +80,13 @@ public class ConfiguracionController : ControllerBase
         if (!AgendaWeb.TryLeerFranjas(dto.CitaFranjas, out var franjas))
             errores.Add("El horario de citas no es válido (por ejemplo 10:00-14:00, 17:00-20:30).");
         else dto.CitaFranjas = string.Join(",", franjas.Select(f => $@"{f.Desde:hh\:mm}-{f.Hasta:hh\:mm}"));
+        dto.CitaFranjasSabado = L(dto.CitaFranjasSabado);
+        if (dto.CitaFranjasSabado != null)
+        {
+            if (!AgendaWeb.TryLeerFranjas(dto.CitaFranjasSabado, out var franjasSab))
+                errores.Add("El horario del sábado no es válido (por ejemplo 10:00-14:00).");
+            else dto.CitaFranjasSabado = AgendaWeb.Texto(franjasSab);
+        }
         if (!AgendaWeb.TryLeerDias(dto.CitaDias, out var dias)) errores.Add("Elige al menos un día para las citas.");
         else dto.CitaDias = string.Join(",", dias);
         if (!AgendaWeb.MinutosValidos(dto.CitaMinutos))     errores.Add("La duración de cada cita debe estar entre 10 y 240 minutos.");
@@ -133,6 +140,7 @@ public class ConfiguracionController : ControllerBase
             ["web_horario"]               = dto.Horario          ?? "",
             ["cita_franjas"]              = dto.CitaFranjas!,
             ["cita_dias"]                 = dto.CitaDias!,
+            ["cita_franjas_sabado"]       = dto.CitaFranjasSabado ?? "",
             ["cita_minutos"]              = dto.CitaMinutos.ToString(),
             ["citas_web"]                 = dto.CitasWeb.ToString().ToLower(),
         };
@@ -383,6 +391,7 @@ public class ConfiguracionController : ControllerBase
             Horario            = agenda.Horario,
             CitaFranjas        = string.Join(",", agenda.Franjas.Select(f => $@"{f.Desde:hh\:mm}-{f.Hasta:hh\:mm}")),
             CitaDias           = string.Join(",", agenda.Dias),
+            CitaFranjasSabado  = AgendaWeb.Texto(agenda.FranjasSabado),
             CitaMinutos        = agenda.Minutos,
             CitasWeb           = agenda.Activa,
             Portada            = PortadaWeb.Leer(cfg).Select(PortadaWeb.Url).ToList(),
@@ -437,6 +446,7 @@ public class EmpresaDto
     public string? Horario            { get; set; }
     public string? CitaFranjas        { get; set; } = AgendaWeb.FranjasPorDefecto;
     public string? CitaDias           { get; set; } = AgendaWeb.DiasPorDefecto;
+    public string? CitaFranjasSabado  { get; set; }
     public int     CitaMinutos        { get; set; } = AgendaWeb.MinutosPorDefecto;
     public bool    CitasWeb           { get; set; } = true;
 }
@@ -485,6 +495,7 @@ public class UpdateEmpresaDto
     public string? Horario            { get; set; }
     public string? CitaFranjas        { get; set; } = AgendaWeb.FranjasPorDefecto;
     public string? CitaDias           { get; set; } = AgendaWeb.DiasPorDefecto;
+    public string? CitaFranjasSabado  { get; set; }
     public int     CitaMinutos        { get; set; } = AgendaWeb.MinutosPorDefecto;
     public bool    CitasWeb           { get; set; } = true;
 }

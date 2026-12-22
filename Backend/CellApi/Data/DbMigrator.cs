@@ -761,6 +761,26 @@ public static class DbMigrator
             ON CONFLICT (clave) DO NOTHING");
         if (webCambiadas > 0) logger?.LogInformation("[DbMigrator] Web de la tienda cambiada a https://www.doctormovil.es/i");
 
+        // Horario de la tienda (una sola vez, marca migracion_horario_tienda): L–V 10:30–14:00 y 17:00–20:30,
+        // sábado solo por la mañana. Después se cambia en Empresa → Página web.
+        var horarioPuesto = await conn.ExecuteAsync(@"
+            INSERT INTO configuracion (clave, valor, descripcion)
+            VALUES ('migracion_horario_tienda', 'hecha', 'Interna: horario de la tienda puesto')
+            ON CONFLICT (clave) DO NOTHING");
+        if (horarioPuesto > 0)
+        {
+            foreach (var (clave, valor, desc) in new[]
+            {
+                ("cita_franjas",        "10:30-14:00,17:00-20:30", "Horario de apertura / citas"),
+                ("cita_franjas_sabado", "10:30-14:00",             "Horario del sábado"),
+                ("cita_dias",           "1,2,3,4,5,6",             "Días de apertura"),
+            })
+                await conn.ExecuteAsync(@"
+                    INSERT INTO configuracion (clave, valor, descripcion) VALUES (@clave, @valor, @desc)
+                    ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor", new { clave, valor, desc });
+            logger?.LogInformation("[DbMigrator] Horario de la tienda puesto");
+        }
+
         // Logo: si el archivo configurado ya no está (p. ej. se subió en un servidor que no guarda archivos
         // entre versiones), se usa el logo que viene con el programa.
         var logoCfg = await conn.ExecuteScalarAsync<string?>("SELECT valor FROM configuracion WHERE clave = 'empresa_logo'");

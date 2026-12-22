@@ -1512,3 +1512,11 @@
 1569|Not water damaged
 1570|Wet? Unknown
 1571|Printed on the device label for the technician; not on customer documents.
+1572|Saturday hours
+1573|Leave it empty if you open the same hours on Saturday as on weekdays.
+1574|Merry Christmas!
+1575|Opening hours
+1576|Monday to Friday
+1577|Closed
+1578|The whole {0} team wishes you happy holidays and a prosperous New Year {1}.
+1579|Saturday hours are not valid (for example 10:00-14:00).

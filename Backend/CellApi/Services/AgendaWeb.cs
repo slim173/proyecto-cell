@@ -8,6 +8,7 @@ namespace CellApi.Services;
 /// Se guarda en configuración:
 ///   web_horario   texto libre que ve el cliente ("Lun–Vie 10:00–14:00 y 17:00–20:30")
 ///   cita_franjas  "10:00-14:00,17:00-20:30"
+///   cita_franjas_sabado "10:00-14:00" (vacío = el mismo horario que entre semana)
 ///   cita_dias     "1,2,3,4,5,6"  (1 = lunes … 7 = domingo)
 ///   cita_minutos  "30"           (duración de cada hueco)
 ///   citas_web     "true"/"false" (se puede pedir cita desde la web)
@@ -26,6 +27,8 @@ public sealed class AgendaWeb
     public string Horario { get; private init; } = "";
     public int    Minutos { get; private init; } = MinutosPorDefecto;
     public IReadOnlyList<(TimeSpan Desde, TimeSpan Hasta)> Franjas { get; private init; } = [];
+    /// <summary>Horario propio del sábado; vacío = el mismo que entre semana.</summary>
+    public IReadOnlyList<(TimeSpan Desde, TimeSpan Hasta)> FranjasSabado { get; private init; } = [];
     /// <summary>Días abiertos, 1 = lunes … 7 = domingo.</summary>
     public IReadOnlyCollection<int> Dias { get; private init; } = [];
 
@@ -45,6 +48,7 @@ public sealed class AgendaWeb
     {
         TryLeerFranjas(cfg.GetValueOrDefault("cita_franjas", ""), out var franjas);
         if (franjas.Count == 0) TryLeerFranjas(FranjasPorDefecto, out franjas);
+        TryLeerFranjas(cfg.GetValueOrDefault("cita_franjas_sabado", ""), out var sabado);
         TryLeerDias(cfg.GetValueOrDefault("cita_dias", ""), out var dias);
         if (dias.Count == 0) TryLeerDias(DiasPorDefecto, out dias);
         var minutos = int.TryParse(cfg.GetValueOrDefault("cita_minutos", ""), out var m) && MinutosValidos(m) ? m : MinutosPorDefecto;
@@ -55,6 +59,7 @@ public sealed class AgendaWeb
             Horario = cfg.GetValueOrDefault("web_horario", "").Trim(),
             Minutos = minutos,
             Franjas = franjas,
+            FranjasSabado = sabado,
             Dias    = dias,
         };
     }
@@ -101,13 +106,20 @@ public sealed class AgendaWeb
 
     public bool AbreEl(DateTime fecha) => Dias.Contains(DiaIso(fecha));
 
+    /// <summary>Franjas de un día: el sábado puede tener las suyas.</summary>
+    public IReadOnlyList<(TimeSpan Desde, TimeSpan Hasta)> FranjasDe(DateTime fecha) =>
+        DiaIso(fecha) == 6 && FranjasSabado.Count > 0 ? FranjasSabado : Franjas;
+
+    public static string Texto(IEnumerable<(TimeSpan Desde, TimeSpan Hasta)> franjas) =>
+        string.Join(",", franjas.Select(f => $@"{f.Desde:hh\:mm}-{f.Hasta:hh\:mm}"));
+
     /// <summary>Todos los huecos de un día (sin mirar los ocupados), a partir de ahora + antelación.</summary>
     public IEnumerable<DateTime> Huecos(DateTime fecha)
     {
         var dia = fecha.Date;
         var ahora = Ahora();
         if (!AbreEl(dia) || dia < ahora.Date || dia > ahora.Date.AddDays(DiasVista)) yield break;
-        foreach (var (desde, hasta) in Franjas)
+        foreach (var (desde, hasta) in FranjasDe(dia))
             for (var h = desde; h + TimeSpan.FromMinutes(Minutos) <= hasta; h += TimeSpan.FromMinutes(Minutos))
             {
                 var momento = dia + h;

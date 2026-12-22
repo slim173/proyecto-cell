@@ -1570,3 +1570,11 @@
 1569|No viene mojado
 1570|¿Mojado? No se sabe
 1571|Sale en la etiqueta del aparato para el técnico; no en los documentos del cliente.
+1572|Horario del sábado
+1573|Déjalo vacío si el sábado abres el mismo horario que entre semana.
+1574|¡Feliz Navidad!
+1575|Horario de apertura
+1576|Lunes a viernes
+1577|Cerrado
+1578|Todo el equipo de {0} os desea felices fiestas y un próspero Año Nuevo {1}.
+1579|El horario del sábado no es válido (por ejemplo 10:00-14:00).

@@ -49,6 +49,33 @@
     </div>
 </nav>
 
+@if (EsNavidad)
+{
+    <!-- ══════════ FELICITACIÓN DE NAVIDAD (1 dic – 6 ene) ══════════ -->
+    <div class="pw-navidad" role="note">
+        <div class="pw-guirnalda" aria-hidden="true">
+            @for (var i = 0; i < 16; i++)
+            {
+                <span class="pw-bola b@(i % 4)" style="animation-delay:-@(i * 350)ms"></span>
+            }
+        </div>
+        <div class="pw-nieve" aria-hidden="true">
+            @for (var i = 0; i < 18; i++)
+            {
+                <i style="left:@(i * 5 + 2)%;animation-delay:-@(i * 730)ms;animation-duration:@(5 + i % 5)s;font-size:@(10 + i % 3 * 4)px">❄</i>
+            }
+        </div>
+        <div class="pw-wrap pw-navidad-in">
+            <span class="pw-navidad-ico" aria-hidden="true">🎄</span>
+            <div>
+                <strong>@L["¡Feliz Navidad!"]</strong>
+                <span>@L.F("Todo el equipo de {0} os desea felices fiestas y un próspero Año Nuevo {1}.", L.T(_empresa.Nombre), AnoNuevo)</span>
+            </div>
+            <span class="pw-navidad-ico" aria-hidden="true">🎁</span>
+        </div>
+    </div>
+}
+
 <!-- ══════════ PORTADA ══════════ -->
 <section class="pw-hero">
     <div class="pw-wrap pw-hero-grid">
@@ -125,6 +152,18 @@
 
         <div class="pw-hero-fotos pw-entra" style="animation-delay:.15s">
             <CarruselFotos Fotos="Diapositivas()" Alt="@_empresa.Nombre" Prioritario="true" />
+            @if (HorarioFilas.Count > 0)
+            {
+                <div class="pw-horario">
+                    <div class="pw-horario-tit"><i class="fas fa-clock"></i>@L["Horario de apertura"]</div>
+                    <ul>
+                        @foreach (var f in HorarioFilas)
+                        {
+                            <li class="@(f.Cerrado ? "cerrado" : "")"><span>@f.Dia</span><strong dir="ltr">@f.Horas</strong></li>
+                        }
+                    </ul>
+                </div>
+            }
         </div>
     </div>
 </section>
@@ -549,10 +588,19 @@
                             <div><small>@L["Dirección"]</small>
                                 <a href="https://www.google.com/maps/search/?api=1&query=@Uri.EscapeDataString(DireccionCompleta)" target="_blank" rel="noopener">@L.T(DireccionCompleta)</a></div></li>
                     }
-                    @if (!string.IsNullOrWhiteSpace(_empresa.Horario))
+                    @if (HorarioFilas.Count > 0 || !string.IsNullOrWhiteSpace(_empresa.Horario))
                     {
                         <li><span class="ico"><i class="fas fa-clock"></i></span>
-                            <div><small>@L["Horario"]</small><span style="white-space:pre-line">@L.T(_empresa.Horario)</span></div></li>
+                            <div><small>@L["Horario"]</small>
+                                @foreach (var f in HorarioFilas)
+                                {
+                                    <span class="d-block">@f.Dia: <span dir="ltr">@f.Horas</span></span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(_empresa.Horario))
+                                {
+                                    <span style="white-space:pre-line">@L.T(_empresa.Horario)</span>
+                                }
+                            </div></li>
                     }
                     @if (!string.IsNullOrWhiteSpace(_empresa.Telefono))
                     {
@@ -772,6 +820,38 @@
     {
         _menu = false;
         await JS.InvokeVoidAsync("cellIrA", seccion);
+    }
+
+    // ── Navidad: la felicitación sale sola del 1 de diciembre al 6 de enero ──
+    static bool EsNavidad => DateTime.Today is { Month: 12 } or { Month: 1, Day: <= 6 };
+    static int AnoNuevo => DateTime.Today.Month == 12 ? DateTime.Today.Year + 1 : DateTime.Today.Year;
+
+    // ── Horario de apertura por días, a partir de la agenda (entre semana y sábado) ──
+    record FilaHorario(string Dia, string Horas, bool Cerrado);
+
+    static string Horas(IEnumerable<string> franjas) =>
+        string.Join("  ·  ", franjas.Select(f => f.Replace("-", " – ")));
+
+    string NombreDia(int iso) =>
+        L.Cultura.TextInfo.ToTitleCase(L.Cultura.DateTimeFormat.GetDayName((DayOfWeek)(iso % 7)));
+
+    List<FilaHorario> HorarioFilas
+    {
+        get
+        {
+            var filas = new List<FilaHorario>();
+            var ag = _inicio?.Agenda;
+            if (ag == null || ag.Franjas.Count == 0) return filas;
+            var semana = Horas(ag.Franjas);
+            var laborables = Enumerable.Range(1, 5).Where(ag.Dias.Contains).ToList();
+            if (laborables.Count == 5) filas.Add(new(L["Lunes a viernes"], semana, false));
+            else filas.AddRange(laborables.Select(d => new FilaHorario(NombreDia(d), semana, false)));
+            filas.Add(ag.Dias.Contains(6)
+                ? new(NombreDia(6), ag.FranjasSabado.Count > 0 ? Horas(ag.FranjasSabado) : semana, false)
+                : new(NombreDia(6), L["Cerrado"], true));
+            filas.Add(ag.Dias.Contains(7) ? new(NombreDia(7), semana, false) : new(NombreDia(7), L["Cerrado"], true));
+            return filas;
+        }
     }
 
     string DireccionCompleta => string.Join(", ", new[] { _empresa.Direccion, $"{_empresa.CodigoPostal} {_empresa.Ciudad}".Trim() }

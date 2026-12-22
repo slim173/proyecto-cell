@@ -102,6 +102,10 @@ public class AgendaPublicaDto
     public bool      Activa   { get; set; }
     public List<int> Dias     { get; set; } = [];
     public int       DiasVista { get; set; }
+    /// <summary>Horario de apertura: "10:30-14:00", "17:00-20:30"…</summary>
+    public List<string> Franjas       { get; set; } = [];
+    /// <summary>Horario del sábado si es distinto (vacío = el mismo).</summary>
+    public List<string> FranjasSabado { get; set; } = [];
 }
 
 // ── Para el personal ──────────────────────────────────────────────────

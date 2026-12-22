@@ -52,7 +52,12 @@ public class WebController(
             Estadisticas = await repo.GetEstadisticasAsync(AgendaWeb.Ahora()),
             Equipo       = await repo.GetEquipoAsync(),
             Trabajos     = await repo.GetTrabajosAsync(MaxTrabajos),
-            Agenda       = new AgendaPublicaDto { Activa = agenda.Activa, Dias = agenda.Dias.ToList(), DiasVista = AgendaWeb.DiasVista },
+            Agenda       = new AgendaPublicaDto
+            {
+                Activa = agenda.Activa, Dias = agenda.Dias.ToList(), DiasVista = AgendaWeb.DiasVista,
+                Franjas       = agenda.Franjas.Select(f => AgendaWeb.Texto([f])).ToList(),
+                FranjasSabado = agenda.FranjasSabado.Select(f => AgendaWeb.Texto([f])).ToList(),
+            },
         };
         return Ok(ApiResponse<InicioWebDto>.Ok(dto));
     }

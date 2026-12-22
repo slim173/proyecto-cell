@@ -1515,3 +1515,11 @@
 1569|Pas mouillé
 1570|Mouillé ? Inconnu
 1571|Figure sur l'étiquette de l'appareil pour le technicien ; pas sur les documents du client.
+1572|Horaires du samedi
+1573|Laissez vide si le samedi vous ouvrez aux mêmes horaires qu'en semaine.
+1574|Joyeux Noël !
+1575|Horaires d'ouverture
+1576|Du lundi au vendredi
+1577|Fermé
+1578|Toute l'équipe de {0} vous souhaite de joyeuses fêtes et une bonne année {1}.
+1579|Les horaires du samedi ne sont pas valides (par exemple 10:00-14:00).

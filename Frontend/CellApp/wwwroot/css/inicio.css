@@ -444,3 +444,53 @@
 @media (prefers-reduced-motion: reduce) {
     .pw *, .pw *::before { animation: none !important; transition: none !important; }
 }
+
+/* ══════════ Felicitación de Navidad (1 dic – 6 ene) ══════════ */
+.pw-navidad {
+    position: relative; overflow: hidden;
+    background: linear-gradient(100deg, #9f1239 0%, #be123c 45%, #166534 100%);
+    color: #fff; padding: 26px 0 14px;
+}
+.pw-navidad-in { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+.pw-navidad-in strong { display: block; font-size: 1.35rem; letter-spacing: .01em; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.pw-navidad-in span { opacity: .95; }
+.pw-navidad-ico { font-size: 2rem; line-height: 1; filter: drop-shadow(0 2px 3px rgba(0,0,0,.25)); }
+/* Guirnalda: un hilo con bolas de colores que se balancean */
+.pw-guirnalda {
+    position: absolute; z-index: 1; top: 0; left: 0; right: 0; height: 22px;
+    display: flex; justify-content: space-around; align-items: flex-start;
+    border-top: 3px solid #14532d;
+}
+.pw-bola { position: relative; width: 14px; height: 14px; margin-top: 6px; border-radius: 50%;
+    box-shadow: inset -3px -3px 5px rgba(0,0,0,.3), 0 0 8px rgba(255,255,255,.35);
+    transform-origin: 50% -6px; animation: pw-balanceo 3s ease-in-out infinite; }
+.pw-bola::before { content: ""; position: absolute; top: -7px; left: 6px; width: 2px; height: 7px; background: #fbbf24; }
+.pw-bola.b0 { background: #facc15; }
+.pw-bola.b1 { background: #ffffff; }
+.pw-bola.b2 { background: #60a5fa; }
+.pw-bola.b3 { background: #f97316; }
+@keyframes pw-balanceo { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+/* Nieve que cae dentro de la franja */
+.pw-nieve { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.pw-nieve i { position: absolute; top: -20px; color: rgba(255,255,255,.6); font-style: normal; animation: pw-nieve linear infinite; }
+@keyframes pw-nieve { to { transform: translateY(140px) rotate(180deg); } }
+@media (max-width: 600px) {
+    .pw-navidad-in strong { font-size: 1.15rem; }
+    .pw-navidad-in span { font-size: .9rem; }
+    .pw-navidad-ico { font-size: 1.5rem; }
+}
+@media (prefers-reduced-motion: reduce) { .pw-bola, .pw-nieve i { animation: none; } .pw-nieve { display: none; } }
+
+/* ══════════ Horario de apertura (portada) ══════════ */
+.pw-horario {
+    margin-top: 14px; background: var(--pw-card); border: 1px solid var(--pw-borde);
+    border-radius: 16px; padding: 14px 18px; box-shadow: 0 6px 20px rgba(15,23,42,.06);
+}
+.pw-horario-tit { display: flex; align-items: center; gap: .5rem; font-weight: 800; margin-bottom: 6px; }
+.pw-horario-tit i { color: var(--pw-1); }
+.pw-horario ul { list-style: none; margin: 0; padding: 0; }
+.pw-horario li { display: flex; justify-content: space-between; gap: 1rem; padding: 6px 0; border-top: 1px dashed var(--pw-borde); }
+.pw-horario li:first-child { border-top: 0; }
+.pw-horario li span { color: var(--pw-txt2); }
+.pw-horario li strong { font-variant-numeric: tabular-nums; }
+.pw-horario li.cerrado strong { color: #b91c1c; font-weight: 600; }

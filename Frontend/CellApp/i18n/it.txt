@@ -1515,3 +1515,11 @@
 1569|Non bagnato
 1570|Bagnato? Non si sa
 1571|Compare sull'etichetta del dispositivo per il tecnico; non nei documenti del cliente.
+1572|Orario del sabato
+1573|Lascialo vuoto se il sabato apri con lo stesso orario dei giorni feriali.
+1574|Buon Natale!
+1575|Orari di apertura
+1576|Dal lunedì al venerdì
+1577|Chiuso
+1578|Tutto il team di {0} vi augura buone feste e un felice Anno Nuovo {1}.
+1579|L'orario del sabato non è valido (ad esempio 10:00-14:00).
