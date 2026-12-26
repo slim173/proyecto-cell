@@ -8,5 +8,4 @@ public class EmpresaTenant
     public string?  EmailContacto  { get; set; }
     public bool     Activa         { get; set; } = true;
     public DateTime FechaCreacion  { get; set; }
-    public string   Tipo           { get; set; } = "taller";
 }

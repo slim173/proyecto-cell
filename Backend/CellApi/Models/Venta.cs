@@ -20,14 +20,6 @@ public class Venta
     public string Estado { get; set; } = "pendiente";
     public string? MetodoPago { get; set; }
     public string? Observaciones { get; set; }
-    /// <summary>Cafetería: barra, llevar o mesa.</summary>
-    public string? Consumo { get; set; }
-    /// <summary>Nº de autorización del datáfono (pago con tarjeta).</summary>
-    public string? ReferenciaPago { get; set; }
-    /// <summary>Cafetería: mesa o cuenta, dinero entregado (efectivo) y propina.</summary>
-    public string? Mesa { get; set; }
-    public decimal? Entregado { get; set; }
-    public decimal? Propina { get; set; }
     public bool FacturaEnviada { get; set; }
     public DateTime FechaCreacion { get; set; }
     public DateTime? FechaModificacion { get; set; }

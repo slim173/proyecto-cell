@@ -168,26 +168,3 @@
 0167|Keep this receipt: you will need it to collect your device.
 0168|Visit our website
 0169|Scan the code to see our services and book an appointment.
-0170|Takeaway
-0171|At the counter
-0172|At table
-0173|Card ref.: {0}
-0174|Served
-0175|Rate
-0176|Net
-0177|VAT
-0178|Total excl. VAT
-0179|TOTAL incl. VAT
-0180|Tip (no VAT)
-0181|Given {0}
-0182|Change {0}
-0183|Tel.: {0}
-0184|No. {0}
-0185|Thank you for your visit
-0186|Bizum
-0187|SIMPLIFIED INVOICE
-0188|DEPOSIT RECEIPT
-0189|SIMPLIFIED INVOICE - REPAIR
-0190|Source order: {0}
-0191|Reason: {0}
-0192|{0} / unit

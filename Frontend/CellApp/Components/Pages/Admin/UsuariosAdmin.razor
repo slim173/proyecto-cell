@@ -161,7 +161,7 @@ else if (!_cargando)
                         <div class="uc-badges">
                             <span class="uc-role-badge @u.Rol">
                                 <i class="fas @(u.Rol == "admin" ? "fa-shield-alt" : "fa-user-tie")"></i>
-                                @L.T(NombreRol(u.Rol))
+                                @L.T(u.Rol == "admin" ? "Administrador" : "Empleado")
                             </span>
                             <span class="uc-status-badge @(u.Activo ? "activo" : "inactivo")">
                                 <i class="fas @(u.Activo ? "fa-circle" : "fa-minus-circle")" style="font-size:.55rem;"></i>
@@ -255,8 +255,8 @@ else if (!_cargando)
                         <div class="mb-0">
                             <label class="form-label">@L["Rol"]</label>
                             <select class="form-select" @bind="_crear.Rol">
-                                <option value="empleado">@L.T(NombreRol("empleado"))</option>
-                                <option value="admin">@L.T(NombreRol("admin"))</option>
+                                <option value="empleado">@L["Empleado"]</option>
+                                <option value="admin">@L["Administrador"]</option>
                             </select>
                         </div>
                     }
@@ -284,8 +284,8 @@ else if (!_cargando)
                         <div class="mb-3">
                             <label class="form-label">@L["Rol"]</label>
                             <select class="form-select" @bind="_editar.Rol" disabled="@EsYo(_editando)">
-                                <option value="empleado">@L.T(NombreRol("empleado"))</option>
-                                <option value="admin">@L.T(NombreRol("admin"))</option>
+                                <option value="empleado">@L["Empleado"]</option>
+                                <option value="admin">@L["Administrador"]</option>
                             </select>
                         </div>
                         <div class="mb-0">
@@ -298,8 +298,8 @@ else if (!_cargando)
                                 <div class="form-text">@L["No puedes cambiar tu propio rol ni desactivarte."]</div>
                             }
                         </div>
-                        <!-- Página pública: "Nuestro equipo" (solo talleres) -->
-                        <div class="border-top pt-3 mt-3 @(AuthState.EsCafeteria ? "d-none" : "")">
+                        <!-- Página pública: "Nuestro equipo" -->
+                        <div class="border-top pt-3 mt-3">
                             <div class="form-check form-switch mb-2">
                                 <input class="form-check-input" type="checkbox" @bind="_editar.MostrarEnWeb" id="chkWeb" />
                                 <label class="form-check-label" for="chkWeb">@L["Mostrar en la página web (Nuestro equipo)"]</label>
@@ -332,15 +332,6 @@ else if (!_cargando)
 }
 
 @code {
-    // En una cafetería los roles se llaman como en el local
-    string NombreRol(string rol) => (AuthState.EsCafeteria, rol == "admin") switch
-    {
-        (true, true)   => "Encargado",
-        (true, false)  => "Camarero",
-        (false, true)  => "Administrador",
-        (false, false) => "Empleado",
-    };
-
     List<UsuarioAdminDto> _usuarios = [];
     string _busqueda = string.Empty;
     bool _cargando = true, _guardando, _verClave;

@@ -11,8 +11,6 @@ public class EmpresaTenantDto
     public bool     Activa        { get; set; }
     public DateTime FechaCreacion { get; set; }
     public int      NumUsuarios   { get; set; }
-    /// <summary>"taller" o "cafeteria".</summary>
-    public string   Tipo          { get; set; } = "taller";
 }
 
 public class CreateEmpresaTenantDto
@@ -41,10 +39,6 @@ public class CreateEmpresaTenantDto
     /// <summary>Idioma de la empresa: es, en, fr, it o ar.</summary>
     [MaxLength(5)]
     public string? Idioma         { get; set; }
-
-    /// <summary>Tipo de negocio: "taller" (por defecto) o "cafeteria".</summary>
-    [MaxLength(20)]
-    public string? Tipo           { get; set; }
 }
 
 public class UpdateEmpresaTenantDto

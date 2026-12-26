@@ -186,15 +186,6 @@ public class ReparacionesController : ControllerBase
         }
     }
 
-    /// <summary>Resguardo de depósito en ESC/POS para imprimir directamente en la ticketera.</summary>
-    [HttpGet("{id:int}/escpos")]
-    public async Task<IActionResult> Escpos(int id, [FromServices] EscPosService escpos)
-    {
-        var rep = await _service.GetByIdAsync(id);
-        if (rep == null) return NotFound();
-        return File(await escpos.ResguardoReparacionAsync(rep), "application/octet-stream");
-    }
-
     [HttpPost("{id:int}/enviar-pdf")]
     public async Task<ActionResult<ApiResponse>> EnviarPdf(int id, [FromBody] EnviarPdfDto dto)
     {

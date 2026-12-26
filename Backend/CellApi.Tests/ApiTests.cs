@@ -616,17 +616,6 @@ public class ApiTests(ApiFixture f) : IClassFixture<ApiFixture>
         Assert.Equal(15m, await f.SqlAsync<decimal>(
             $"SELECT SUM(l.subtotal) FROM factura_lineas l JOIN facturas x ON x.id = l.factura_id WHERE x.venta_id = {id}"));
 
-        // Ticket ESC/POS para la ticketera: empieza con ESC @, lleva el total y el Code128 con el número
-        var ticket = await f.Raiz.GetByteArrayAsync($"api/ventas/{id}/escpos");
-        var texto  = System.Text.Encoding.Latin1.GetString(ticket);
-        Assert.Equal(new byte[] { 0x1B, 0x40 }, ticket[..2]);
-        Assert.Contains("18,15", texto);
-        Assert.Contains("\x1Dk\x49", texto);
-        Assert.Contains("{B" + venta.GetProperty("numeroVenta").GetString(), texto);
-        Assert.Equal(new byte[] { 0x1D, 0x56, 0x42, 0 }, ticket[^4..]);
-        Assert.Equal(System.Net.HttpStatusCode.NotFound, (await f.Raiz.GetAsync("api/ventas/999999/escpos")).StatusCode);
-        Assert.Equal(System.Net.HttpStatusCode.Unauthorized, (await f.Anonimo.GetAsync($"api/ventas/{id}/escpos")).StatusCode);
-
         var anular = () => f.Raiz.PatchAsJsonAsync($"api/ventas/{id}/estado", new { Estado = "anulada" });
         (await anular()).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.BadRequest, (await anular()).StatusCode);
@@ -894,50 +883,4 @@ public class ApiTests(ApiFixture f) : IClassFixture<ApiFixture>
 
     private async Task<int> CrearFacturaAsync(int cliente, DateTime fecha) =>
         (await PostFacturaAsync(cliente, fecha).DatosAsync()).GetProperty("id").GetInt32();
-
-    [Fact]
-    public async Task El_resguardo_y_las_facturas_salen_en_ESC_POS_con_su_codigo_de_barras()
-    {
-        var cliente = await f.CrearClienteAsync(f.Raiz, "Ticketera");
-        var rep = await f.Raiz.PostAsJsonAsync("api/reparaciones",
-            new { ClienteId = cliente, Dispositivo = "Móvil", Marca = "Apple", Modelo = "iPhone 13", Imei = "356789012345678",
-                  DescripcionFalla = "Pantalla rota, no da imagen", PrecioEstimado = 89.9m }).DatosAsync();
-        var repId  = rep.GetProperty("id").GetInt32();
-        var numero = rep.GetProperty("numeroOrden").GetString()!;
-
-        var resguardo = await f.Raiz.GetByteArrayAsync($"api/reparaciones/{repId}/escpos");
-        System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
-        var cp858 = System.Text.Encoding.GetEncoding(858);
-        var texto = cp858.GetString(resguardo);
-        Assert.Equal(new byte[] { 0x1B, 0x40 }, resguardo[..2]);
-        Assert.Contains("RESGUARDO DE DEPÓSITO", texto);
-        Assert.Contains("356789012345678", texto);
-        Assert.Contains("Pantalla rota", texto);
-        Assert.Contains("89,90", texto);
-        Assert.Contains("{B" + numero, texto);
-        // Ninguna línea pasa de las 42 columnas del papel de 80 mm
-        var lineas = texto.Split('\n').Where(l => !l.Contains('\x1B') && !l.Contains('\x1D')).ToList();
-        Assert.True(lineas.Count > 15);
-        Assert.All(lineas, l => Assert.True(l.Length <= 42, l));
-        Assert.Contains(texto.Split('\n'), l => l.Replace("\x1B" + "E\x01", "").Length == 42 && l.EndsWith("89,90 €"));   // total en negrita, a la derecha
-
-        // Factura manual y después anulada, con el motivo
-        var facId = (await f.Raiz.PostAsJsonAsync("api/facturas", new
-        {
-            ClienteId = cliente, FechaEmision = DateTime.Today,
-            Lineas = new[] { new { Descripcion = "Cambio de pantalla", Cantidad = 1, PrecioUnitario = 100m } }
-        }).DatosAsync()).GetProperty("id").GetInt32();
-        var numFac = (await f.Raiz.DatosAsync($"api/facturas/{facId}")).GetProperty("numeroFactura").GetString()!;
-        var fac = cp858.GetString(await f.Raiz.GetByteArrayAsync($"api/facturas/{facId}/escpos"));
-        Assert.Contains("FACTURA SIMPLIFICADA", fac);
-        Assert.Contains("Cambio de pantalla", fac);
-        Assert.Contains("121,00", fac);
-        Assert.Contains("{B" + numFac, fac);
-
-        (await f.Raiz.PostAsJsonAsync($"api/facturas/{facId}/anular", new { MotivoAnulacion = "Error en el precio" })).EnsureSuccessStatusCode();
-        var anulada = cp858.GetString(await f.Raiz.GetByteArrayAsync($"api/facturas/{facId}/escpos"));
-        Assert.Contains("FACTURA ANULADA", anulada);
-        Assert.Contains("Error en el precio", anulada);
-        Assert.Equal(HttpStatusCode.NotFound, (await f.Raiz.GetAsync("api/facturas/999999/escpos")).StatusCode);
-    }
 }

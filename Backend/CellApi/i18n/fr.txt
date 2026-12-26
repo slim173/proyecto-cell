@@ -168,26 +168,3 @@
 0167|Conservez ce reçu : vous en aurez besoin pour récupérer votre appareil.
 0168|Visitez notre site web
 0169|Scannez le code pour voir nos services et prendre rendez-vous.
-0170|À emporter
-0171|Au comptoir
-0172|À table
-0173|Réf. TPE : {0}
-0174|Servi
-0175|Taux
-0176|HT
-0177|TVA
-0178|Total HT
-0179|TOTAL TTC
-0180|Pourboire (hors TVA)
-0181|Reçu {0}
-0182|Rendu {0}
-0183|Tél. : {0}
-0184|N° {0}
-0185|Merci de votre visite
-0186|Bizum
-0187|FACTURE SIMPLIFIÉE
-0188|BON DE DÉPÔT
-0189|FACTURE SIMPLIFIÉE - RÉPARATION
-0190|Ordre d'origine : {0}
-0191|Motif : {0}
-0192|{0} / u.

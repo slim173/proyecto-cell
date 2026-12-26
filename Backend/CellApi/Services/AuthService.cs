@@ -42,7 +42,6 @@ public class AuthService : IAuthService
             EmpresaId  = usuario.EmpresaId,
             Idioma        = string.IsNullOrEmpty(usuario.Idioma) ? null : Textos.Normalizar(usuario.Idioma),
             IdiomaEmpresa = Textos.Normalizar(await _repo.GetIdiomaEmpresaAsync(schema)),
-            TipoEmpresa   = await _repo.GetTipoEmpresaAsync(schema),
         };
     }
 

@@ -7,7 +7,6 @@
 @inject NotificacionService Notif
 @inject EmpresaApiService EmpresaSvc
 @inject IJSRuntime JS
-@inject AuthStateService AuthState
 
 <PageTitle>@L["Caja / TPV — CellShop"]</PageTitle>
 
@@ -68,9 +67,7 @@
             <!-- Columna izquierda: escáner + resumen + movimientos -->
             <div class="col-lg-8">
 
-                <!-- ── Cobro rápido (en la cafetería se cobra desde su TPV) ── -->
-                @if (!AuthState.EsCafeteria)
-                {
+                <!-- ── Cobro rápido ── -->
                 <div class="card shadow-sm mb-3 border-primary border-opacity-25">
                     <div class="card-header bg-primary bg-opacity-10 fw-semibold">
                         <i class="fas fa-barcode me-2 text-primary"></i>@L["Cobro rápido — Escáner de productos"]
@@ -213,7 +210,6 @@
                         }
                     </div>
                 </div>
-                }
 
                 <!-- Resumen totales -->
                 <div class="row g-2 mb-3">

@@ -305,12 +305,7 @@
     bool _cargando = true;
     bool _chartsInit;
 
-    protected override async Task OnInitializedAsync()
-    {
-        // La cafetería no tiene panel de taller: su inicio es el TPV
-        if (AuthState.EsCafeteria) { Nav.NavigateTo("/cafe"); return; }
-        await Cargar();
-    }
+    protected override async Task OnInitializedAsync() => await Cargar();
 
     async Task Cargar()
     {

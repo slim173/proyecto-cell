@@ -168,26 +168,3 @@
 0167|Conserva este resguardo: lo necesitarás para recoger tu equipo.
 0168|Visita nuestra web
 0169|Escanea el código para ver nuestros servicios y pedir cita.
-0170|Para llevar
-0171|En la barra
-0172|En mesa
-0173|Ref. tarjeta: {0}
-0174|Servido
-0175|Tipo IVA
-0176|Base
-0177|IVA
-0178|Total sin IVA
-0179|TOTAL CON IVA
-0180|Propina (sin IVA)
-0181|Entregado {0}
-0182|Cambio {0}
-0183|Tel.: {0}
-0184|Nº {0}
-0185|Gracias por su visita
-0186|bizum
-0187|FACTURA SIMPLIFICADA
-0188|RESGUARDO DE DEPÓSITO
-0189|FACTURA SIMPLIFICADA - REPARACIÓN
-0190|Orden de origen: {0}
-0191|Motivo: {0}
-0192|{0} / ud.

@@ -48,9 +48,7 @@ public class VentaRepository : IVentaRepository
         if (venta == null) return null;
 
         var detalles = await conn.QueryAsync<VentaDetalle>(
-            @"SELECT d.*, p.nombre AS producto_nombre
-              FROM venta_detalles d LEFT JOIN productos p ON p.id = d.producto_id
-              WHERE d.venta_id = @VentaId ORDER BY d.id",
+            "SELECT * FROM venta_detalles WHERE venta_id = @VentaId ORDER BY id",
             new { VentaId = id });
 
         venta.Detalles = detalles.ToList();
@@ -71,17 +69,11 @@ public class VentaRepository : IVentaRepository
         var creada = await conn.QuerySingleAsync<(int Id, DateTime Fecha)>(@"
             INSERT INTO ventas
                 (numero_venta, cliente_id, base_imponible, porcentaje_iva, importe_iva, total,
-                 descuento, tipo_descuento, estado, metodo_pago, observaciones, usuario)
+                 descuento, tipo_descuento, estado, metodo_pago, observaciones)
             VALUES
                 (@NumeroVenta, @ClienteId, @BaseImponible, @PorcentajeIva, @ImporteIva, @Total,
-                 @Descuento, @TipoDescuento, @Estado, @MetodoPago, @Observaciones, @Usuario)
-            RETURNING id, fecha",
-            new
-            {
-                venta.NumeroVenta, venta.ClienteId, venta.BaseImponible, venta.PorcentajeIva, venta.ImporteIva,
-                venta.Total, venta.Descuento, venta.TipoDescuento, venta.Estado, venta.MetodoPago,
-                venta.Observaciones, Usuario = ContextoPeticion.Usuario,
-            }, tx);
+                 @Descuento, @TipoDescuento, @Estado, @MetodoPago, @Observaciones)
+            RETURNING id, fecha", venta, tx);
         (venta.Id, venta.Fecha) = creada;
         venta.Detalles = detalles;
 
@@ -90,9 +82,9 @@ public class VentaRepository : IVentaRepository
             d.VentaId = venta.Id;
             d.Id = await conn.ExecuteScalarAsync<int>(@"
                 INSERT INTO venta_detalles
-                    (venta_id, producto_id, descripcion, cantidad, precio_unitario, subtotal, importe_con_iva)
+                    (venta_id, producto_id, descripcion, cantidad, precio_unitario, subtotal)
                 VALUES
-                    (@VentaId, @ProductoId, @Descripcion, @Cantidad, @PrecioUnitario, @Subtotal, @ImporteConIva)
+                    (@VentaId, @ProductoId, @Descripcion, @Cantidad, @PrecioUnitario, @Subtotal)
                 RETURNING id", d, tx);
 
             if (d.ProductoId.HasValue)
