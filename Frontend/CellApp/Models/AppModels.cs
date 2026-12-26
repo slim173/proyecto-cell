@@ -18,6 +18,8 @@ public class AuthResponseDto
     public int?     EmpresaId  { get; set; }
     public string?  Idioma        { get; set; }
     public string   IdiomaEmpresa { get; set; } = "es";
+    /// <summary>"taller" o "cafeteria".</summary>
+    public string   TipoEmpresa   { get; set; } = "taller";
 }
 
 public class UsuarioAdminDto
@@ -823,10 +825,13 @@ public class EmpresaTenantDto
     public bool     Activa        { get; set; }
     public DateTime FechaCreacion { get; set; }
     public int      NumUsuarios   { get; set; }
+    public string   Tipo          { get; set; } = "taller";
 }
 
 public class CreateEmpresaTenantDto
 {
+    /// <summary>"taller" o "cafeteria".</summary>
+    public string  Tipo          { get; set; } = "taller";
     public string? Pais          { get; set; } = "ES";
     public string  Idioma        { get; set; } = "es";
     public string  Nombre        { get; set; } = "";

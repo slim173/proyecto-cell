@@ -41,7 +41,7 @@ public class EmpresaTenantRepository : IEmpresaTenantRepository
     {
         using var conn = _db.CreateMasterConnection();
         var filas = await conn.QueryAsync<EmpresaTenantDto>(@"
-            SELECT e.id, e.nombre, e.schema_name, e.email_contacto, e.activa, e.fecha_creacion,
+            SELECT e.id, e.nombre, e.schema_name, e.email_contacto, e.activa, e.fecha_creacion, e.tipo,
                    (SELECT COUNT(*) FROM public.usuarios u
                      WHERE COALESCE(u.schema_name, 'public') = e.schema_name AND u.activo)::int AS num_usuarios
             FROM public.empresas_tenant e
@@ -89,8 +89,8 @@ public class EmpresaTenantRepository : IEmpresaTenantRepository
     {
         using var conn = _db.CreateMasterConnection();
         return await conn.ExecuteScalarAsync<int>(@"
-            INSERT INTO public.empresas_tenant (nombre, schema_name, email_contacto, activa, fecha_creacion)
-            VALUES (@Nombre, @SchemaName, @EmailContacto, @Activa, @FechaCreacion)
+            INSERT INTO public.empresas_tenant (nombre, schema_name, email_contacto, activa, fecha_creacion, tipo)
+            VALUES (@Nombre, @SchemaName, @EmailContacto, @Activa, @FechaCreacion, @Tipo)
             RETURNING id", e);
     }
 

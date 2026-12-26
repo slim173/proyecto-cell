@@ -305,9 +305,13 @@
         if (ok && data != null)
         {
             AuthState.SetIdiomas(data.Idioma, data.IdiomaEmpresa);
+            AuthState.SetTipoEmpresa(data.TipoEmpresa);
             AuthState.SetUser(data.Username, data.Nombre, data.Token, data.Rol, data.Schema, data.EmpresaId);
             L.Cambiar(data.Idioma ?? data.IdiomaEmpresa);
-            Nav.NavigateTo(Destino, forceLoad: false);
+            // La cafetería empieza en su TPV (salvo que viniera a una página concreta de la cafetería)
+            var destino = AuthState.EsCafeteria && Destino is "/" or "/tecnicos"
+                ? "/cafe" : Destino;
+            Nav.NavigateTo(destino, forceLoad: false);
         }
         else
         {

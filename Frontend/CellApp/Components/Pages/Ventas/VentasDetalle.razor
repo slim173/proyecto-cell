@@ -15,6 +15,10 @@
                 @onclick='() => VerPdf(VentaPdfUrl(), "Ticket venta — " + (_venta?.NumeroVenta ?? ""))'>
             <i class="fas fa-file-pdf me-1"></i>@L["PDF"]
         </button>
+        @if (_venta != null)
+        {
+            <BotonTicketera Url="@($"api/ventas/{_venta.Id}/escpos")" Nombre="@($"Ticket_{_venta.NumeroVenta}")" />
+        }
         <WhatsAppBtn Telefono="@(_venta?.ClienteTelefono ?? string.Empty)"
                      Mensaje="@L.T(WaMsgVenta())" />
         <EnviarEmailBtn EmailPorDefecto="@(_venta?.ClienteEmail ?? string.Empty)"

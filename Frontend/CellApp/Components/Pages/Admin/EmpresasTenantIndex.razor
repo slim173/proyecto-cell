@@ -106,6 +106,10 @@ else
                         <tr class="@(e.Activa ? "" : "table-secondary")">
                             <td>
                                 <div class="fw-semibold">@L.T(e.Nombre)</div>
+                                @if (e.Tipo == "cafeteria")
+                                {
+                                    <span class="badge bg-info text-dark me-1" style="font-size:.65rem"><i class="fas fa-mug-hot me-1"></i>@L["Cafetería"]</span>
+                                }
                                 @if (principal)
                                 {
                                     <span class="badge bg-warning text-dark" style="font-size:.65rem">@L["Principal"]</span>
@@ -220,6 +224,30 @@ else
                         </div>
                         @if (_editando == null)
                         {
+                            <div class="col-12">
+                                <label class="form-label fw-semibold small">@L["Tipo de negocio"]</label>
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-sm flex-fill @(_form.Tipo == "taller" ? "btn-primary" : "btn-outline-primary")"
+                                            @onclick='() => _form.Tipo = "taller"'>
+                                        <i class="fas fa-mobile-alt me-1"></i>@L["Taller de reparación"]
+                                    </button>
+                                    <button type="button" class="btn btn-sm flex-fill @(_form.Tipo == "cafeteria" ? "btn-primary" : "btn-outline-primary")"
+                                            @onclick="ElegirCafeteria">
+                                        <i class="fas fa-mug-hot me-1"></i>@L["Cafetería (TPV de mostrador)"]
+                                    </button>
+                                </div>
+                                @if (_form.Tipo == "cafeteria")
+                                {
+                                    @if ((_form.Pais ?? "MA") == "ES")
+                                    {
+                                        <div class="form-text">@L["Se crea con una carta de ejemplo e IVA del 10 %. Sus empleados entran directamente al TPV."]</div>
+                                    }
+                                    else
+                                    {
+                                        <div class="form-text">@L["Pensada para Marruecos: carta marroquí en francés y árabe, precios en dírhams (DH), TVA del 10 %, hora de Casablanca y cobro en efectivo o con tarjeta. Sus empleados entran directamente al TPV."]</div>
+                                    }
+                                }
+                            </div>
                             <div class="col-6">
                                 <label class="form-label fw-semibold small">@L["País"]</label>
                                 <select class="form-select form-select-sm" value="@_form.Pais" @onchange="CambiarPais">
@@ -493,6 +521,17 @@ else
         finally
         {
             _guardando = false;
+        }
+    }
+
+    /// <summary>El TPV de cafetería está pensado para Marruecos: es el país que se propone.</summary>
+    void ElegirCafeteria()
+    {
+        _form.Tipo = "cafeteria";
+        if (string.IsNullOrEmpty(_form.Pais) || _form.Pais == "ES")
+        {
+            _form.Pais   = "MA";
+            _form.Idioma = "fr";
         }
     }
 

@@ -23,6 +23,11 @@ public class VentaDto
     public string Estado { get; set; } = string.Empty;
     public string? MetodoPago { get; set; }
     public string? Observaciones { get; set; }
+    public string? Consumo { get; set; }
+    public string? ReferenciaPago { get; set; }
+    public string? Mesa { get; set; }
+    public decimal? Entregado { get; set; }
+    public decimal? Propina { get; set; }
     public bool FacturaEnviada { get; set; }
     public string? NumeroFactura { get; set; }
     /// <summary>Firma para abrir el PDF sin iniciar sesión (?t=…).</summary>
@@ -38,6 +43,9 @@ public class VentaDetalleDto
     public int Cantidad { get; set; }
     public decimal PrecioUnitario { get; set; }
     public decimal Subtotal { get; set; }
+    /// <summary>Importe de la línea con IVA incluido (ventas de la cafetería, cuyos precios ya llevan IVA).</summary>
+    public decimal? ImporteConIva { get; set; }
+    public string? ProductoNombre { get; set; }
 }
 
 public class CreateVentaDto

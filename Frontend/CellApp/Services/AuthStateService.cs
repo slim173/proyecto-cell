@@ -12,9 +12,12 @@ public class AuthStateService
     /// <summary>Idioma elegido por el usuario (null = el de la empresa).</summary>
     public string? IdiomaUsuario   { get; private set; }
     public string  IdiomaEmpresa   { get; private set; } = "es";
+    /// <summary>Tipo de negocio de la empresa: "taller" o "cafeteria".</summary>
+    public string  TipoEmpresa     { get; private set; } = "taller";
 
     public bool IsAdmin      => Rol == "admin";
     public bool IsSuperAdmin => IsAdmin && Schema == "public";
+    public bool EsCafeteria  => TipoEmpresa == "cafeteria";
 
     public event Action? OnChange;
 
@@ -30,6 +33,9 @@ public class AuthStateService
         EmpresaId       = empresaId;
         OnChange?.Invoke();
     }
+
+    public void SetTipoEmpresa(string? tipo) =>
+        TipoEmpresa = tipo == "cafeteria" ? "cafeteria" : "taller";
 
     public void SetIdiomas(string? usuario, string empresa)
     {
@@ -52,6 +58,7 @@ public class AuthStateService
         Rol             = null;
         Schema          = "public";
         EmpresaId       = null;
+        TipoEmpresa     = "taller";
         OnChange?.Invoke();
     }
 }

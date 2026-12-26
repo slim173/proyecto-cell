@@ -254,6 +254,8 @@ else if (!_cargando)
                                         else
                                         { <i class="fas fa-download"></i> }
                                     </button>
+                                    <BotonTicketera Url="@($"api/facturas/{f.Id}/escpos")" Nombre="@($"Factura_{f.NumeroFactura}")"
+                                                    Clase="btn btn-sm btn-outline-dark me-1" Texto="" />
                                     @if (!f.Anulada)
                                     {
                                         <EnviarEmailBtn EmailPorDefecto="@(f.ClienteEmail ?? string.Empty)"

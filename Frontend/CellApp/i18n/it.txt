@@ -1726,3 +1726,467 @@
 1780|La foto della finestra di benvenuto non è valida.
 1781|Il link della finestra di benvenuto deve iniziare con https://
 1782|La finestra di benvenuto finisce prima di iniziare: controlla le date.
+1783|Cassa bar
+1784|Vendi
+1785|Timbrature
+1786|Menù e prezzi
+1787|Rapporti
+1788|Il mio profilo
+1789|Responsabile
+1790|Cameriere
+1791|Torna alla cassa
+1792|Bar
+1793|Storico cassa
+1794|Dati del bar
+1795|Dipendenti
+1796|Tipo di attività
+1797|Laboratorio di riparazione
+1798|Bar (cassa al banco)
+1799|Viene creato con un menù di esempio e IVA al 10%. I suoi dipendenti entrano direttamente nella cassa.
+1800|Nuova categoria
+1801|Solo il responsabile può modificare il menù.
+1802|Cerca prodotto…
+1803|Senza categoria
+1804|Ancora nessun prodotto.
+1805|Non in vendita
+1806|In vendita (appare in cassa)
+1807|Sei sicuro?
+1808|Togli dal menù
+1809|Colore dei pulsanti
+1810|Visibile in cassa
+1811|Il prezzo non è valido.
+1812|Prezzi IVA inclusa ({0}%). Le modifiche si vedono subito in cassa.
+1813|Modifica categoria
+1814|Registro dell’orario: entrata e uscita di ogni dipendente.
+1815|Ora non hai timbrato
+1816|Questo mese
+1817|Mese scorso
+1818|Scarica per Excel
+1819|Ore
+1820|Nota
+1821|Nessuna timbratura in queste date.
+1822|Presente
+1823|Correggi
+1824|La correzione viene registrata con il tuo nome.
+1825|Senza uscita (ancora presente)
+1826|Es.: ha dimenticato di timbrare l’uscita
+1827|Sei presente dalle {0}
+1828|Oggi hai lavorato {0}
+1829|Corretto da {0}
+1830|Correggi la timbratura di {0}
+1831|{0} h {1} min
+1832|fichajes_{0}_{1}.csv
+1833|Corretto da
+1834|Timbra l’uscita
+1835|Timbra l’entrata
+1836|Dipendenti, dati dello scontrino, cassa e fatturazione.
+1837|Solo il responsabile può entrare qui.
+1838|Nuovi dipendenti, password e chi è responsabile o cameriere.
+1839|Aperture, chiusure, ammanchi e movimenti di cassa.
+1840|Tutte le vendite
+1841|Cerca una vendita, ristampa o invia lo scontrino per email.
+1842|Fatture emesse (ogni vendita genera la sua fattura semplificata).
+1843|Nome, codice fiscale, indirizzo, logo, IVA e testo dello scontrino.
+1844|Invio delle fatture all’Agenzia delle Entrate.
+1845|Rapporti di vendita
+1846|Importi IVA inclusa. Le vendite annullate non sono conteggiate.
+1847|Solo il responsabile può vedere i rapporti.
+1848|Ieri
+1849|Questa settimana
+1850|Totale venduto
+1851|Scontrino medio
+1852|Per metodo di pagamento
+1853|Per dipendente
+1854|Per ora
+1855|Per giorno
+1856|Prodotti venduti
+1857|Nessuna vendita in queste date.
+1858|Nessun dato.
+1859|IVA ({0})
+1860|{0} vendite
+1861|Rapporto vendite dal {0} al {1}
+1862|ventas_{0}_{1}.csv
+1863|width:@((valor(f) / max * 100).ToString(
+1864|, System.Globalization.CultureInfo.InvariantCulture))%
+1865|Cassa chiusa — Apri la cassa
+1866|Cerca nel menù…
+1867|Nessun prodotto.
+1868|Scontrino
+1869|Svuota
+1870|Tocca un prodotto per aggiungerlo.
+1871|Togli uno
+1872|Aggiungi uno
+1873|Incassa
+1874|Esatto
+1875|Resto
+1876|Conferma incasso
+1877|Incassato!
+1878|Denaro in cassa all’inizio (fondo cassa)
+1879|Fondo cassa iniziale
+1880|Bizum e altri
+1881|Contanti che dovrebbero esserci
+1882|Contanti contati
+1883|Differenza
+1884|Ancora nessuna vendita oggi.
+1885|Annullare?
+1886|Cassa aperta.
+1887|Cassa chiusa.
+1888|Cassa aperta · {0}
+1889|Presente dalle {0} · Timbra l’uscita
+1890|IVA {0}% inclusa
+1891|Scontrino ({0})
+1892|Mancano {0}
+1893|La cassa è chiusa. Aprila prima di incassare.
+1894|)}&formato=ticket_80mm
+1895|Il fondo cassa non può essere negativo.
+1896|Vendite di oggi
+1897|Le mie vendite di oggi
+1898|Tecnici e bar
+1899|Accesso dipendenti
+1900|Accesso bar
+1901|&dia={0}
+1902|Il nome della categoria è obbligatorio (max. 100 caratteri).
+1903|Colore non valido.
+1904|Categoria non trovata.
+1905|La categoria ha ancora prodotti: eliminali o spostali in un’altra prima.
+1906|Categoria eliminata.
+1907|Il nome del prodotto è obbligatorio (max. 200 caratteri).
+1908|Prodotto tolto dal menù.
+1909|Dati non validi.
+1910|Ordine salvato.
+1911|Metodo di pagamento non valido.
+1912|Lo scontrino è vuoto.
+1913|Quantità non valida.
+1914|Qualche prodotto non è più nel menù. Ricarica la pagina.
+1915|Il denaro consegnato non copre il totale.
+1916|Vendita annullata.
+1917|Vendita non trovata.
+1918|Hai già timbrato l’entrata.
+1919|Non hai timbrato l’entrata.
+1920|Intervallo di date non valido.
+1921|L’uscita non può essere precedente all’entrata.
+1922|Non si può timbrare nel futuro.
+1923|La nota è troppo lunga (max. 300 caratteri).
+1924|Questo dipendente ha già un’altra timbratura senza uscita.
+1925|Timbratura non trovata.
+1926|Timbratura corretta.
+1927|Tipo di attività non valido.
+1928|Incassato.
+1929|Entrata timbrata.
+1930|Uscita timbrata.
+1931|Categoria salvata.
+1932|Prodotto salvato.
+1933|IVA
+1934|Listini
+1935|Valuta e IVA
+1936|Importa / esporta
+1937|Un listino è un'altra lista di prezzi: per esempio «Terrazza», «Happy hour» o «Da asporto». Alla cassa il cameriere sceglie il listino. Ciò che non ha un prezzo nel listino si paga al prezzo del menù.
+1938|Nuovo listino
+1939|Nome del listino
+1940|Colore
+1941|Utilizzabile alla cassa
+1942|Elimina listino
+1943|Cambia tutti i prezzi insieme
+1944|Menù
+1945|Uguale
+1946|Lascia la casella vuota per usare il prezzo del menù.
+1947|Alza o abbassa i prezzi del menù
+1948|Valuta
+1949|IVA inclusa nei prezzi (%)
+1950|Spagna, ristorazione: 10 %. Marocco (TVA), ristorazione: 10 %.
+1951|La valuta appare alla cassa, negli scontrini e nelle fatture. I prezzi non vengono convertiti: controllali dopo averla cambiata.
+1952|Esporta il menù
+1953|Scarica il menù con prezzi e listini. Si apre con Excel: modificalo e ricaricalo.
+1954|Scarica menù (CSV)
+1955|Importa prodotti
+1956|La prima riga contiene i titoli. I prodotti esistenti (stesso nome) vengono aggiornati; i nuovi aggiunti. Ogni colonna in più è un listino.
+1957|Scegli file CSV
+1958|…o incolla qui le righe (si possono copiare da Excel)
+1959|Controlla
+1960|Importa
+1961|Dal cellulare puoi scattarla con la fotocamera. JPG, PNG o WebP.
+1962|Prezzo in ogni listino (vuoto = prezzo del menù)
+1963|Icona (se non ha foto)
+1964|Percentuale
+1965|Arrotonda a
+1966|Calcola dal prezzo del menù
+1967|Esempio: +10 % porta un caffè da 1,20 a 1,30 (arrotondando a 0,05). Con un numero negativo si abbassano.
+1968|Il file è troppo grande (max 2 MB).
+1969|{0} prodotti nuovi, {1} aggiornati, {2} categorie nuove, {3} listini nuovi.
+1970|{0} righe con errori (non importate):
+1971|Prezzo del menù ({0})
+1972|{0} prezzi cambiati.
+1973|menu_{0}.csv
+1974|Scrivi prima il nome del prodotto.
+1975|Impossibile caricare la foto.
+1976|Importato:
+1977|Verrà importato:
+1978|Carica foto
+1979|Cambia foto
+1980|Per listino
+1981|Listino
+1982|Foto rimossa.
+1983|Il nome del listino è obbligatorio (max 60 caratteri).
+1984|Esiste già un listino con quel nome.
+1985|Listino non trovato.
+1986|Listino eliminato.
+1987|Prezzi salvati.
+1988|Percentuale non valida (tra -90 % e +500 %).
+1989|Arrotondamento non valido.
+1990|Valuta non valida.
+1991|L'IVA deve essere tra 0 e 30 %.
+1992|Impostazioni salvate.
+1993|Icona non valida.
+1994|Quel listino non è più disponibile. Ricarica la pagina.
+1995|Il file è vuoto.
+1996|La prima riga deve contenere i titoli delle colonne: Categoria;Prodotto;Prezzo.
+1997|Il nome del listino «{0}…» è troppo lungo (max 60 caratteri).
+1998|Al massimo {0} prodotti per file.
+1999|Riga {0}: manca il nome del prodotto.
+2000|Riga {0}: il nome è troppo lungo (max 200).
+2001|Riga {0} ({1}): il prezzo «{2}» non è valido.
+2002|Riga {0}: la categoria è troppo lunga (max 100).
+2003|Riga {0} ({1}): il prezzo «{2}» di {3} non è valido.
+2004|Non ci sono prodotti sotto i titoli.
+2005|Euro
+2006|Dirham marocchino
+2007|Dollaro statunitense
+2008|Sterlina
+2009|Franco svizzero
+2010|Dinaro algerino
+2011|Dinaro tunisino
+2012|Sterlina egiziana
+2013|Riyal saudita
+2014|Dirham degli Emirati
+2015|Franco CFA
+2016|Peso messicano
+2017|Id
+2018|Tocca un prodotto o una categoria per cambiarne la foto o l’icona.
+2019|Salva icona
+2020|Icona salvata.
+2021|Fine modifica foto
+2022|Cambia foto
+2023|Cucina
+2024|Opzioni e menù
+2025|Impostazioni
+2026|Applicarlo da solo in un orario (happy hour)
+2027|Da
+2028|In quell'orario la cassa lo sceglie da sola; il cameriere può comunque cambiarlo.
+2029|Le opzioni vengono chieste quando si ordina un prodotto: tipo di latte, misura, extra… Ogni opzione può avere un supplemento. Un menù è un prodotto con opzioni obbligatorie (per esempio «Menù colazione»: scegli bevanda e toast).
+2030|Nuovo gruppo di opzioni
+2031|Nome del gruppo
+2032|Es.: Latte, Misura, Extra
+2033|Obbligatorio (bisogna scegliere)
+2034|Se ne possono scegliere diverse
+2035|Opzioni e supplemento
+2036|Prodotti che lo chiedono
+2037|Chiedere la mancia al pagamento
+2038|La mancia è separata dalla vendita (senza IVA) e il rapporto la divide in base alle ore timbrate.
+2039|Carta fedeltà: timbri per un regalo
+2040|Es.: 10 = il decimo caffè gratis. 0 = senza carta. Quali prodotti danno un timbro si sceglie in ogni prodotto.
+2041|Si prepara in cucina (appare nello schermo della cucina)
+2042|Dà un timbro sulla carta fedeltà
+2043|Opzioni chieste quando lo si ordina
+2044|Ricetta (quanto usa di ogni ingrediente)
+2045|+ Aggiungi ingrediente…
+2046|Costo: {0} · Margine: {1} %
+2047|Lun
+2048|Mar
+2049|Mer
+2050|Gio
+2051|Ven
+2052|Sab
+2053|Dom
+2054|Carta fedeltà
+2055|La carta è disattivata: attivala in Carta e prezzi → Impostazioni.
+2056|Telefono o nome del cliente
+2057|Timbri
+2058|Nessun cliente.
+2059|Regali
+2060|Ha un regalo
+2061|Ogni {0} timbri, un regalo. I clienti si registrano al pagamento, con il telefono.
+2062|Le comande arrivano da sole dalla cassa. Tocca «Pronto» quando è preparato e «Consegnato» quando è servito.
+2063|Avviso sonoro
+2064|Niente in attesa in cucina.
+2065|Pronto!
+2066|Torna in attesa
+2067|{0} in attesa
+2068|{0} pronte
+2069|Tavoli e QR
+2070|I tavoli del locale e il codice QR del menù per ogni tavolo.
+2071|Ingredienti e magazzino
+2072|Acquisti, scarti, inventari, avvisi di minimo e margine di ogni prodotto.
+2073|Clienti, timbri e regali.
+2074|Schermo delle comande per la cucina.
+2075|Costo ingredienti
+2076|Mance
+2077|Separate dalle vendite
+2078|Ripartizione delle mance (in base alle ore timbrate)
+2079|Nessuno ha timbrato in queste date: non si può ripartire per ore.
+2080|Margine lordo: {0}
+2081|I tavoli del locale e il codice QR di ognuno: il cliente lo scansiona e vede il menù con foto e prezzi nella sua lingua.
+2082|Stampa i QR
+2083|Crea più tavoli
+2084|Quanti
+2085|Zona
+2086|Sala, Terrazza…
+2087|Crea
+2088|Menù per i clienti
+2089|Questo link (e il suo QR) mostra il menù senza tavolo: per la porta, i social o Google.
+2090|Non ci sono ancora tavoli.
+2091|Occupato
+2092|Nuovo tavolo
+2093|Aggiungi
+2094|Codici QR
+2095|Scansiona per vedere il menù
+2096|Tavolo
+2097|{0}/menu/{1}
+2098|Ogni vendita scala gli ingredienti della ricetta del prodotto (la ricetta si imposta in Carta e prezzi, in ogni prodotto).
+2099|Nuovo ingrediente
+2100|Minimo (avviso)
+2101|Non ci sono ancora ingredienti.
+2102|Ingrediente
+2103|Costo
+2104|Sotto il minimo
+2105|Acquisto (entrata)
+2106|Scarto (buttato o rotto)
+2107|Inventario (quello che c'è davvero)
+2108|Margine di ogni prodotto
+2109|Aggiungi la ricetta ai prodotti per vedere quanto ti costano e quanto guadagni.
+2110|Prezzo senza IVA
+2111|Ultimi movimenti
+2112|Nessun movimento.
+2113|Costo per unità ({0})
+2114|ora {0} {1}
+2115|Nuovo costo per unità ({0}, facoltativo)
+2116|Scarto
+2117|Inventario
+2118|Quantità contata
+2119|Banco
+2120|Tavoli
+2121|Tavoli e conti aperti
+2122|Conto senza tavolo
+2123|Crea tavoli
+2124|Conti senza tavolo
+2125|Con opzioni
+2126|Nota per la cucina
+2127|Invia in cucina
+2128|Pagare separatamente
+2129|Separa
+2130|Dividi tra
+2131|a persona
+2132|Mancia
+2133|Senza mancia
+2134|Arrotonda
+2135|Altro
+2136|Regalare:
+2137|Nel conto non c'è niente che si possa regalare.
+2138|Registra
+2139|Obbligatorio
+2140|(puoi sceglierne diverse)
+2141|Nota (facoltativa)
+2142|Es.: senza pomodoro, ben cotto…
+2143|Nome del conto
+2144|Es.: Giovanni (banco)
+2145|Apri conto
+2146|Senza tavolo
+2147|Annulla conto
+2148|Il conto è già pagato o chiuso.
+2149|{0} ingredienti sotto il minimo
+2150|{0} pz.
+2151|+ {0} di mancia = {1}
+2152|{0} timbri
+2153|Mancia: {0}
+2154|{0} ha {1} timbri
+2155|Aggiungi · {0}
+2156|Mance in contanti: {0}. Mettile da parte prima di contare.
+2157|Ci sono {0} conti aperti non pagati.
+2158|{0} min
+2159|, nombres)})
+2160|Inviato in cucina
+2161|Per la cucina
+2162|Totale scelto
+2163|Continua con il conto
+2164|Torna ai tavoli
+2165|Questo menù non è disponibile.
+2166|Prezzi IVA inclusa.
+2167|Chiedi al nostro personale.
+2168|&ingrediente={0}
+2169|L'orario del listino non è valido.
+2170|Scegli almeno un giorno.
+2171|I timbri per un regalo devono essere tra 0 e 100.
+2172|Gruppo non trovato.
+2173|Gruppo eliminato.
+2174|Tavolo non trovato.
+2175|Tavoli creati.
+2176|Tavolo eliminato.
+2177|Quel conto non è più aperto.
+2178|Conto modificato.
+2179|Aggiunto.
+2180|Modificato.
+2181|Quella riga non è più nel conto.
+2182|Solo il responsabile può annullare un conto con consumazioni.
+2183|Comanda aggiornata.
+2184|Comanda non trovata.
+2185|Solo il responsabile può modificare i dati di un cliente.
+2186|Cliente eliminato.
+2187|Ingrediente non trovato.
+2188|Ingrediente eliminato.
+2189|Ricetta salvata.
+2190|Menù non trovato.
+2191|Pensata per il Marocco: menù marocchino in francese e arabo, prezzi in dirham (DH), IVA al 10 %, ora di Casablanca e pagamento in contanti o con carta. I suoi dipendenti entrano direttamente nella cassa.
+2192|Metodi di pagamento
+2193|In Marocco si paga in contanti o con carta (POS). Bizum esiste solo in Spagna.
+2194|Ora del locale
+2195|Quella del server
+2196|Gli orari di vendite, timbrature, cucina e happy hour seguono quest'ora (il Marocco cambia ora durante il Ramadan; si regola da sola).
+2197|ICE (Identifiant Commun de l'Entreprise)
+2198|Codice fiscale dell'azienda
+2199|Appare in cima a ogni scontrino.
+2200|Nome in arabo (facoltativo)
+2201|Nome in arabo
+2202|Scegli almeno un metodo di pagamento.
+2203|Fuso orario non valido.
+2204|L'identificativo fiscale è troppo lungo.
+2205|Il nome in arabo è troppo lungo.
+2206|Compaiono anche nello scontrino, sotto l’ICE.
+2207|Banco, da asporto e tavoli
+2208|Da asporto
+2209|Entrata o uscita di denaro
+2210|Entrata / uscita
+2211|Vendite in contanti
+2212|Entrate di denaro
+2213|Uscite di denaro
+2214|Contato
+2215|Es.: acquisto di menta, resto dalla banca…
+2216|IVA {0} %
+2217|Importo non valido.
+2218|Scrivi il motivo.
+2219|Entrata di denaro registrata.
+2220|Uscita di denaro registrata.
+2221|N° di autorizzazione del POS (facoltativo)
+2222|Riferimento del pagamento (facoltativo)
+2223|Scrivi il totale
+2224|Conta banconote e monete
+2225|Banconote
+2226|Monete
+2227|Da asporto ({0})
+2228|Il riferimento del pagamento è troppo lungo.
+2229|Modalità chiara
+2230|Modalità scura
+2231|Modalità automatica
+2232|Stampa sulla stampante di scontrini
+2233|Collega la stampante di scontrini
+2234|Questo browser non può stampare direttamente. Usa Chrome o Edge e apri il programma in https o sul computer stesso (localhost).
+2235|Scegli come è collegata la stampante. Va fatto solo la prima volta: il browser la ricorda.
+2236|Porta seriale (COM)
+2237|Scarica lo scontrino (.bin)
+2238|Scontrino inviato alla stampante.
+2239|Impossibile preparare lo scontrino.
+2240|Windows tiene occupata la stampante USB con il suo driver. Collegala tramite «Porta seriale (COM)» (installa la porta virtuale del produttore) o passa il driver a WinUSB con Zadig.
+2241|Quel dispositivo USB non è una stampante di scontrini.
+2242|Il browser non ha concesso il permesso di usare la stampante.
+2243|Impossibile stampare: {0}
+2244|Stampante scontrini
+2245|USB
+2246|Fattura sulla stampante di scontrini

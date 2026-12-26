@@ -1726,3 +1726,467 @@
 1780|La photo de la fenêtre de bienvenue n’est pas valide.
 1781|Le lien de la fenêtre de bienvenue doit commencer par https://
 1782|La fenêtre de bienvenue se termine avant de commencer : vérifiez les dates.
+1783|Caisse café
+1784|Vendre
+1785|Pointages
+1786|Carte et prix
+1787|Rapports
+1788|Mon profil
+1789|Responsable
+1790|Serveur
+1791|Retour à la caisse
+1792|Café
+1793|Historique de caisse
+1794|Informations du café
+1795|Employés
+1796|Type d’activité
+1797|Atelier de réparation
+1798|Café (caisse au comptoir)
+1799|Il est créé avec une carte d’exemple et une TVA de 10 %. Ses employés arrivent directement à la caisse.
+1800|Nouvelle catégorie
+1801|Seul le responsable peut modifier la carte.
+1802|Rechercher un produit…
+1803|Sans catégorie
+1804|Pas encore de produits.
+1805|Pas en vente
+1806|En vente (visible à la caisse)
+1807|Vous êtes sûr ?
+1808|Retirer de la carte
+1809|Couleur des boutons
+1810|Visible à la caisse
+1811|Le prix n’est pas valide.
+1812|Prix TVA comprise ({0} %). Les changements apparaissent tout de suite à la caisse.
+1813|Modifier la catégorie
+1814|Registre du temps de travail : arrivée et départ de chaque employé.
+1815|Vous n’êtes pas pointé en ce moment
+1816|Ce mois-ci
+1817|Mois dernier
+1818|Télécharger pour Excel
+1819|Heures
+1820|Note
+1821|Aucun pointage à ces dates.
+1822|Présent
+1823|Corriger
+1824|La correction est enregistrée à votre nom.
+1825|Sans départ (toujours présent)
+1826|Ex. : a oublié de pointer le départ
+1827|Vous êtes présent depuis {0}
+1828|Aujourd’hui vous avez travaillé {0}
+1829|Corrigé par {0}
+1830|Corriger le pointage de {0}
+1831|{0} h {1} min
+1832|fichajes_{0}_{1}.csv
+1833|Corrigé par
+1834|Pointer le départ
+1835|Pointer l’arrivée
+1836|Employés, données du ticket, caisse et facturation.
+1837|Seul le responsable peut accéder ici.
+1838|Nouveaux employés, mots de passe et qui est responsable ou serveur.
+1839|Ouvertures, clôtures, écarts et mouvements de caisse.
+1840|Toutes les ventes
+1841|Rechercher une vente, réimprimer ou envoyer le ticket par e-mail.
+1842|Factures émises (chaque vente génère sa facture simplifiée).
+1843|Nom, NIF, adresse, logo, TVA et texte du ticket.
+1844|Envoi des factures à l’administration fiscale.
+1845|Rapports de ventes
+1846|Montants TVA comprise. Les ventes annulées ne sont pas comptées.
+1847|Seul le responsable peut voir les rapports.
+1848|Hier
+1849|Cette semaine
+1850|Total vendu
+1851|Ticket moyen
+1852|Par mode de paiement
+1853|Par employé
+1854|Par heure
+1855|Par jour
+1856|Produits vendus
+1857|Aucune vente à ces dates.
+1858|Aucune donnée.
+1859|TVA ({0})
+1860|{0} ventes
+1861|Rapport de ventes du {0} au {1}
+1862|ventas_{0}_{1}.csv
+1863|width:@((valor(f) / max * 100).ToString(
+1864|, System.Globalization.CultureInfo.InvariantCulture))%
+1865|Caisse fermée — Ouvrir la caisse
+1866|Rechercher dans la carte…
+1867|Aucun produit.
+1868|Ticket
+1869|Vider
+1870|Touchez un produit pour l’ajouter.
+1871|Retirer un
+1872|Ajouter un
+1873|Encaisser
+1874|Exact
+1875|Monnaie
+1876|Confirmer l’encaissement
+1877|Encaissé !
+1878|Argent en caisse au départ (fond de caisse)
+1879|Fond de caisse
+1880|Bizum et autres
+1881|Espèces attendues
+1882|Espèces comptées
+1883|Écart
+1884|Pas encore de ventes aujourd’hui.
+1885|Annuler ?
+1886|Caisse ouverte.
+1887|Caisse fermée.
+1888|Caisse ouverte · {0}
+1889|Présent depuis {0} · Pointer le départ
+1890|TVA {0} % comprise
+1891|Ticket ({0})
+1892|Il manque {0}
+1893|La caisse est fermée. Ouvrez-la avant d’encaisser.
+1894|)}&formato=ticket_80mm
+1895|Le fond de caisse ne peut pas être négatif.
+1896|Ventes du jour
+1897|Mes ventes du jour
+1898|Techniciens et café
+1899|Accès employés
+1900|Accès café
+1901|&dia={0}
+1902|Le nom de la catégorie est obligatoire (100 caractères max.).
+1903|Couleur non valide.
+1904|Catégorie introuvable.
+1905|La catégorie contient encore des produits : supprimez-les ou déplacez-les d’abord.
+1906|Catégorie supprimée.
+1907|Le nom du produit est obligatoire (200 caractères max.).
+1908|Produit retiré de la carte.
+1909|Données non valides.
+1910|Ordre enregistré.
+1911|Mode de paiement non valide.
+1912|Le ticket est vide.
+1913|Quantité non valide.
+1914|Un produit n’est plus sur la carte. Rechargez la page.
+1915|L’argent remis ne couvre pas le total.
+1916|Vente annulée.
+1917|Vente introuvable.
+1918|Vous avez déjà pointé l’arrivée.
+1919|Vous n’avez pas pointé l’arrivée.
+1920|Plage de dates non valide.
+1921|Le départ ne peut pas être antérieur à l’arrivée.
+1922|Impossible de pointer dans le futur.
+1923|La note est trop longue (300 caractères max.).
+1924|Cet employé a déjà un autre pointage sans départ.
+1925|Pointage introuvable.
+1926|Pointage corrigé.
+1927|Type d’activité non valide.
+1928|Encaissé.
+1929|Arrivée pointée.
+1930|Départ pointé.
+1931|Catégorie enregistrée.
+1932|Produit enregistré.
+1933|TVA
+1934|Tarifs
+1935|Devise et TVA
+1936|Importer / exporter
+1937|Un tarif est une autre liste de prix : par exemple « Terrasse », « Happy hour » ou « À emporter ». À la caisse, le serveur choisit le tarif. Ce qui n’a pas de prix dans le tarif est facturé au prix de la carte.
+1938|Nouveau tarif
+1939|Nom du tarif
+1940|Couleur
+1941|Utilisable à la caisse
+1942|Supprimer le tarif
+1943|Modifier tous les prix d’un coup
+1944|Carte
+1945|Identique
+1946|Laissez la case vide pour facturer le prix de la carte.
+1947|Augmenter ou baisser les prix de la carte
+1948|Devise
+1949|TVA incluse dans les prix (%)
+1950|Espagne, restauration : 10 %. Maroc (TVA), restauration : 10 %.
+1951|La devise apparaît à la caisse, sur les tickets et les factures. Les prix ne sont pas convertis automatiquement : vérifiez-les après le changement.
+1952|Exporter la carte
+1953|Téléchargez la carte avec ses prix et tarifs. Elle s’ouvre avec Excel : modifiez-la puis importez-la de nouveau.
+1954|Télécharger la carte (CSV)
+1955|Importer des produits
+1956|La première ligne contient les titres. Les produits existants (même nom) sont mis à jour ; les nouveaux sont ajoutés. Chaque colonne en plus est un tarif.
+1957|Choisir un fichier CSV
+1958|…ou collez les lignes ici (vous pouvez les copier depuis Excel)
+1959|Vérifier
+1960|Importer
+1961|Sur mobile, vous pouvez la prendre avec l’appareil photo. JPG, PNG ou WebP.
+1962|Prix dans chaque tarif (vide = prix de la carte)
+1963|Icône (s’il n’y a pas de photo)
+1964|Pourcentage
+1965|Arrondir à
+1966|Calculer à partir du prix de la carte
+1967|Exemple : +10 % fait passer un café de 1,20 à 1,30 (arrondi à 0,05). Avec un nombre négatif, les prix baissent.
+1968|Le fichier est trop volumineux (max. 2 Mo).
+1969|{0} nouveaux produits, {1} mis à jour, {2} nouvelles catégories, {3} nouveaux tarifs.
+1970|{0} lignes avec des erreurs (non importées) :
+1971|Prix de la carte ({0})
+1972|{0} prix modifiés.
+1973|carte_{0}.csv
+1974|Saisissez d’abord le nom du produit.
+1975|Impossible d’envoyer la photo.
+1976|Importé :
+1977|Sera importé :
+1978|Ajouter une photo
+1979|Changer la photo
+1980|Par tarif
+1981|Tarif
+1982|Photo supprimée.
+1983|Le nom du tarif est obligatoire (60 caractères max.).
+1984|Un tarif porte déjà ce nom.
+1985|Tarif introuvable.
+1986|Tarif supprimé.
+1987|Prix enregistrés.
+1988|Le pourcentage n’est pas valide (entre -90 % et +500 %).
+1989|Arrondi non valide.
+1990|Devise non valide.
+1991|La TVA doit être comprise entre 0 et 30 %.
+1992|Réglages enregistrés.
+1993|L’icône n’est pas valide.
+1994|Ce tarif n’est plus disponible. Rechargez la page.
+1995|Le fichier est vide.
+1996|La première ligne doit contenir les titres des colonnes : Catégorie;Produit;Prix.
+1997|Le nom du tarif « {0}… » est trop long (60 caractères max.).
+1998|{0} produits maximum par fichier.
+1999|Ligne {0} : le nom du produit manque.
+2000|Ligne {0} : le nom est trop long (200 max.).
+2001|Ligne {0} ({1}) : le prix « {2} » n’est pas valide.
+2002|Ligne {0} : la catégorie est trop longue (100 max.).
+2003|Ligne {0} ({1}) : le prix « {2} » de {3} n’est pas valide.
+2004|Aucun produit sous les titres.
+2005|Euro
+2006|Dirham marocain
+2007|Dollar américain
+2008|Livre sterling
+2009|Franc suisse
+2010|Dinar algérien
+2011|Dinar tunisien
+2012|Livre égyptienne
+2013|Riyal saoudien
+2014|Dirham des Émirats
+2015|Franc CFA
+2016|Peso mexicain
+2017|Id
+2018|Touchez un produit ou une catégorie pour changer sa photo ou son icône.
+2019|Enregistrer l’icône
+2020|Icône enregistrée.
+2021|Terminer les photos
+2022|Changer les photos
+2023|Cuisine
+2024|Options et menus
+2025|Réglages
+2026|L'appliquer automatiquement à certaines heures (happy hour)
+2027|De
+2028|Pendant ces heures, la caisse la choisit seule ; le serveur peut quand même la changer.
+2029|Les options sont demandées en commandant un produit : type de lait, taille, suppléments… Chaque option peut avoir un supplément. Un menu est un produit avec des options obligatoires (par exemple « Menu petit-déjeuner » : choisir boisson et tartine).
+2030|Nouveau groupe d'options
+2031|Nom du groupe
+2032|Ex. : Lait, Taille, Suppléments
+2033|Obligatoire (il faut choisir)
+2034|Plusieurs choix possibles
+2035|Options et supplément
+2036|Produits qui le demandent
+2037|Demander un pourboire à l'encaissement
+2038|Le pourboire est séparé de la vente (sans TVA) et le rapport le répartit selon les heures pointées.
+2039|Carte de fidélité : tampons pour un cadeau
+2040|Ex. : 10 = le dixième café offert. 0 = sans carte. Les produits qui donnent un tampon se choisissent sur chaque produit.
+2041|Préparé en cuisine (apparaît sur l'écran de cuisine)
+2042|Donne un tampon sur la carte de fidélité
+2043|Options demandées en le commandant
+2044|Recette (ce qu'il consomme de chaque ingrédient)
+2045|+ Ajouter un ingrédient…
+2046|Coût : {0} · Marge : {1} %
+2047|Lun
+2048|Mar
+2049|Mer
+2050|Jeu
+2051|Ven
+2052|Sam
+2053|Dim
+2054|Carte de fidélité
+2055|La carte est désactivée : activez-la dans Carte et prix → Réglages.
+2056|Téléphone ou nom du client
+2057|Tampons
+2058|Aucun client.
+2059|Cadeaux
+2060|A un cadeau
+2061|Tous les {0} tampons, un cadeau. Les clients s'inscrivent à l'encaissement, avec leur téléphone.
+2062|Les commandes arrivent seules depuis la caisse. Touchez « Prêt » quand c'est préparé et « Servi » une fois servi.
+2063|Alerte sonore
+2064|Rien en attente en cuisine.
+2065|Prêt !
+2066|Remettre en attente
+2067|{0} en attente
+2068|{0} prêtes
+2069|Tables et QR
+2070|Les tables du local et le code QR de la carte pour chaque table.
+2071|Ingrédients et stock
+2072|Achats, pertes, inventaires, alertes de minimum et marge de chaque produit.
+2073|Clients, tampons et cadeaux.
+2074|Écran des commandes pour la cuisine.
+2075|Coût des ingrédients
+2076|Pourboires
+2077|En dehors des ventes
+2078|Répartition des pourboires (selon les heures pointées)
+2079|Personne n'a pointé à ces dates : impossible de répartir par heures.
+2080|Marge brute : {0}
+2081|Les tables du local et le code QR de chacune : le client le scanne et voit la carte avec photos et prix dans sa langue.
+2082|Imprimer les QR
+2083|Créer plusieurs tables
+2084|Combien
+2085|Zone
+2086|Salle, Terrasse…
+2087|Créer
+2088|Carte pour les clients
+2089|Ce lien (et son QR) montre la carte sans table : pour la porte, les réseaux ou Google.
+2090|Il n'y a pas encore de tables.
+2091|Occupée
+2092|Nouvelle table
+2093|Ajouter
+2094|Codes QR
+2095|Scannez pour voir la carte
+2096|Table
+2097|{0}/menu/{1}
+2098|Chaque vente déduit les ingrédients de la recette du produit (la recette se règle dans Carte et prix, sur chaque produit).
+2099|Nouvel ingrédient
+2100|Minimum (alerte)
+2101|Il n'y a pas encore d'ingrédients.
+2102|Ingrédient
+2103|Coût
+2104|Sous le minimum
+2105|Achat (entrée)
+2106|Perte (jeté ou cassé)
+2107|Inventaire (ce qu'il y a vraiment)
+2108|Marge de chaque produit
+2109|Ajoutez la recette aux produits pour voir ce qu'ils vous coûtent et ce que vous gagnez.
+2110|Prix HT
+2111|Derniers mouvements
+2112|Aucun mouvement.
+2113|Coût par unité ({0})
+2114|actuellement {0} {1}
+2115|Nouveau coût par unité ({0}, facultatif)
+2116|Perte
+2117|Inventaire
+2118|Quantité comptée
+2119|Comptoir
+2120|Tables
+2121|Tables et additions ouvertes
+2122|Addition sans table
+2123|Créer des tables
+2124|Additions sans table
+2125|Avec options
+2126|Note pour la cuisine
+2127|Envoyer en cuisine
+2128|Payer séparément
+2129|Séparer
+2130|Diviser entre
+2131|par personne
+2132|Pourboire
+2133|Sans pourboire
+2134|Arrondir
+2135|Autre
+2136|Offrir :
+2137|Rien sur le ticket ne peut être offert.
+2138|Inscrire
+2139|Obligatoire
+2140|(plusieurs choix possibles)
+2141|Note (facultatif)
+2142|Ex. : sans tomate, bien cuit…
+2143|Nom de l'addition
+2144|Ex. : Jean (comptoir)
+2145|Ouvrir une addition
+2146|Sans table
+2147|Annuler l'addition
+2148|L'addition est déjà payée ou fermée.
+2149|{0} ingrédients sous le minimum
+2150|{0} unités
+2151|+ {0} de pourboire = {1}
+2152|{0} tampons
+2153|Pourboire : {0}
+2154|{0} a {1} tampons
+2155|Ajouter · {0}
+2156|Pourboires en espèces : {0}. Mettez-les de côté avant de compter.
+2157|Il y a {0} additions ouvertes non payées.
+2158|{0} min
+2159|, nombres)})
+2160|Envoyé en cuisine
+2161|Pour la cuisine
+2162|Total choisi
+2163|Continuer l'addition
+2164|Retour aux tables
+2165|Cette carte n'est pas disponible.
+2166|Prix TVA comprise.
+2167|Demandez à notre personnel.
+2168|&ingrediente={0}
+2169|L'horaire du tarif n'est pas valide.
+2170|Choisissez au moins un jour.
+2171|Les tampons pour un cadeau doivent être entre 0 et 100.
+2172|Groupe introuvable.
+2173|Groupe supprimé.
+2174|Table introuvable.
+2175|Tables créées.
+2176|Table supprimée.
+2177|Cette addition n'est plus ouverte.
+2178|Addition modifiée.
+2179|Ajouté.
+2180|Modifié.
+2181|Cette ligne n'est plus sur l'addition.
+2182|Seul le responsable peut annuler une addition avec des consommations.
+2183|Commande mise à jour.
+2184|Commande introuvable.
+2185|Seul le responsable peut modifier les données d'un client.
+2186|Client supprimé.
+2187|Ingrédient introuvable.
+2188|Ingrédient supprimé.
+2189|Recette enregistrée.
+2190|Carte introuvable.
+2191|Pensée pour le Maroc : carte marocaine en français et en arabe, prix en dirhams (DH), TVA de 10 %, heure de Casablanca et paiement en espèces ou par carte. Ses employés arrivent directement sur la caisse.
+2192|Moyens de paiement
+2193|Au Maroc, on paie en espèces ou par carte (TPE). Bizum n'existe qu'en Espagne.
+2194|Heure du local
+2195|Celle du serveur
+2196|Les heures des ventes, des pointages, de la cuisine et de l'happy hour suivent cette heure (le Maroc change d'heure pendant le Ramadan ; c'est automatique).
+2197|ICE (Identifiant Commun de l'Entreprise)
+2198|Identifiant fiscal de l'entreprise
+2199|Apparaît en haut de chaque ticket.
+2200|Nom en arabe (facultatif)
+2201|Nom en arabe
+2202|Choisissez au moins un moyen de paiement.
+2203|Fuseau horaire non valide.
+2204|L'identifiant fiscal est trop long.
+2205|Le nom en arabe est trop long.
+2206|Ils figurent aussi sur le ticket, sous l’ICE.
+2207|Comptoir, à emporter et tables
+2208|À emporter
+2209|Entrée ou sortie d’argent
+2210|Entrée / sortie
+2211|Ventes en espèces
+2212|Entrées d’argent
+2213|Sorties d’argent
+2214|Compté
+2215|Ex. : achat de menthe, monnaie de la banque…
+2216|TVA {0} %
+2217|Montant non valide.
+2218|Indiquez le motif.
+2219|Entrée d’argent enregistrée.
+2220|Sortie d’argent enregistrée.
+2221|N° d’autorisation du TPE (facultatif)
+2222|Référence du paiement (facultatif)
+2223|Saisir le total
+2224|Compter billets et pièces
+2225|Billets
+2226|Pièces
+2227|À emporter ({0})
+2228|La référence du paiement est trop longue.
+2229|Mode clair
+2230|Mode sombre
+2231|Mode automatique
+2232|Imprimer sur l'imprimante à tickets
+2233|Connecter l'imprimante à tickets
+2234|Ce navigateur ne peut pas imprimer directement. Utilisez Chrome ou Edge, et ouvrez le programme en https ou sur l'ordinateur lui-même (localhost).
+2235|Choisissez comment l'imprimante est connectée. Il suffit de le faire la première fois : le navigateur s'en souvient.
+2236|Port série (COM)
+2237|Télécharger le ticket (.bin)
+2238|Ticket envoyé à l'imprimante.
+2239|Impossible de préparer le ticket.
+2240|Windows bloque l'imprimante USB avec son pilote. Connectez-la par « Port série (COM) » (installez le port virtuel du fabricant) ou passez son pilote en WinUSB avec Zadig.
+2241|Ce périphérique USB n'est pas une imprimante à tickets.
+2242|Le navigateur n'a pas autorisé l'utilisation de l'imprimante.
+2243|Impossible d'imprimer : {0}
+2244|Imprimante tickets
+2245|USB
+2246|Facture sur l'imprimante à tickets

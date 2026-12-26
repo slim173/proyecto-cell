@@ -1781,3 +1781,467 @@
 1780|La foto de la ventana de bienvenida no es válida.
 1781|El enlace de la ventana de bienvenida debe empezar por https://
 1782|La ventana de bienvenida termina antes de empezar: revisa las fechas.
+1783|TPV Cafetería
+1784|Vender
+1785|Fichajes
+1786|Carta y precios
+1787|Informes
+1788|Mi perfil
+1789|Encargado
+1790|Camarero
+1791|Volver al TPV
+1792|Cafetería
+1793|Historial de caja
+1794|Datos de la cafetería
+1795|Empleados
+1796|Tipo de negocio
+1797|Taller de reparación
+1798|Cafetería (TPV de mostrador)
+1799|Se crea con una carta de ejemplo e IVA del 10 %. Sus empleados entran directamente al TPV.
+1800|Nueva categoría
+1801|Solo el encargado puede cambiar la carta.
+1802|Buscar producto…
+1803|Sin categoría
+1804|Sin productos todavía.
+1805|No se vende
+1806|Se vende (sale en el TPV)
+1807|¿Seguro?
+1808|Quitar de la carta
+1809|Color de los botones
+1810|Visible en el TPV
+1811|El precio no es válido.
+1812|Precios con IVA incluido ({0} %). Los cambios se ven al momento en el TPV.
+1813|Editar categoría
+1814|Registro de jornada: entrada y salida de cada empleado.
+1815|Ahora no estás fichado
+1816|Este mes
+1817|Mes pasado
+1818|Descargar para Excel
+1819|Horas
+1820|Nota
+1821|No hay fichajes en estas fechas.
+1822|Dentro
+1823|Corregir
+1824|La corrección queda anotada con tu nombre.
+1825|Sin salida (sigue dentro)
+1826|Ej: olvidó fichar la salida
+1827|Estás dentro desde las {0}
+1828|Hoy llevas {0}
+1829|Corregido por {0}
+1830|Corregir fichaje de {0}
+1831|{0} h {1} min
+1832|fichajes_{0}_{1}.csv
+1833|Corregido por
+1834|Fichar salida
+1835|Fichar entrada
+1836|Empleados, datos del ticket, caja y facturación.
+1837|Solo el encargado puede entrar aquí.
+1838|Altas, contraseñas y quién es encargado o camarero.
+1839|Aperturas, cierres, descuadres y movimientos de caja.
+1840|Todas las ventas
+1841|Buscar una venta, reimprimir o enviar el ticket por email.
+1842|Facturas emitidas (cada venta genera su factura simplificada).
+1843|Nombre, NIF, dirección, logo, IVA y texto del ticket.
+1844|Envío de las facturas a Hacienda.
+1845|Informes de ventas
+1846|Importes con IVA incluido. No cuentan las ventas anuladas.
+1847|Solo el encargado puede ver los informes.
+1848|Ayer
+1849|Esta semana
+1850|Total vendido
+1851|Ticket medio
+1852|Por forma de pago
+1853|Por empleado
+1854|Por hora
+1855|Por día
+1856|Productos vendidos
+1857|No hay ventas en estas fechas.
+1858|Sin datos.
+1859|IVA ({0})
+1860|{0} ventas
+1861|Informe de ventas del {0} al {1}
+1862|ventas_{0}_{1}.csv
+1863|width:@((valor(f) / max * 100).ToString(
+1864|, System.Globalization.CultureInfo.InvariantCulture))%
+1865|Caja cerrada — Abrir caja
+1866|Buscar en la carta…
+1867|No hay productos.
+1868|Ticket
+1869|Vaciar
+1870|Toca un producto para añadirlo.
+1871|Quitar uno
+1872|Añadir uno
+1873|Cobrar
+1874|Exacto
+1875|Cambio
+1876|Confirmar cobro
+1877|¡Cobrado!
+1878|Dinero en caja al empezar (fondo)
+1879|Fondo inicial
+1880|Bizum y otros
+1881|Debe haber en efectivo
+1882|Efectivo contado
+1883|Diferencia
+1884|Todavía no hay ventas hoy.
+1885|¿Anular?
+1886|Caja abierta.
+1887|Caja cerrada.
+1888|Caja abierta · {0}
+1889|Dentro desde {0} · Fichar salida
+1890|IVA {0} % incluido
+1891|Ticket ({0})
+1892|Faltan {0}
+1893|La caja está cerrada. Ábrela antes de cobrar.
+1894|)}&formato=ticket_80mm
+1895|El fondo no puede ser negativo.
+1896|Ventas de hoy
+1897|Mis ventas de hoy
+1898|Técnicos y cafetería
+1899|Acceso empleados
+1900|Acceso cafetería
+1901|&dia={0}
+1902|El nombre de la categoría es obligatorio (máx. 100 caracteres).
+1903|Color no válido.
+1904|Categoría no encontrada.
+1905|La categoría todavía tiene productos: bórralos o muévelos a otra antes.
+1906|Categoría borrada.
+1907|El nombre del producto es obligatorio (máx. 200 caracteres).
+1908|Producto quitado de la carta.
+1909|Datos no válidos.
+1910|Orden guardado.
+1911|Forma de pago no válida.
+1912|El ticket está vacío.
+1913|Cantidad no válida.
+1914|Algún producto ya no está en la carta. Recarga la página.
+1915|El dinero entregado no llega al total.
+1916|Venta anulada.
+1917|Venta no encontrada.
+1918|Ya has fichado la entrada.
+1919|No has fichado la entrada.
+1920|Rango de fechas no válido.
+1921|La salida no puede ser anterior a la entrada.
+1922|No se puede fichar en el futuro.
+1923|La nota es demasiado larga (máx. 300 caracteres).
+1924|Ese empleado ya tiene otro fichaje sin salida.
+1925|Fichaje no encontrado.
+1926|Fichaje corregido.
+1927|Tipo de negocio no válido.
+1928|Cobrado.
+1929|Entrada fichada.
+1930|Salida fichada.
+1931|Categoría guardada.
+1932|Producto guardado.
+1933|IVA
+1934|Tarifas
+1935|Moneda e IVA
+1936|Importar / exportar
+1937|Una tarifa es otra lista de precios: por ejemplo «Terraza», «Happy hour» o «Para llevar». En el TPV el camarero elige con qué tarifa cobra. Lo que no tenga precio en la tarifa se cobra al precio de la carta.
+1938|Nueva tarifa
+1939|Nombre de la tarifa
+1940|Color
+1941|Se puede usar en el TPV
+1942|Borrar tarifa
+1943|Cambiar todos los precios a la vez
+1944|Carta
+1945|Igual
+1946|Deja la casilla vacía para cobrarlo al precio de la carta.
+1947|Subir o bajar los precios de la carta
+1948|Moneda
+1949|IVA de los precios (%)
+1950|En España, hostelería: 10 %. En Marruecos (TVA), restauración: 10 %.
+1951|La moneda sale en el TPV, en los tickets y en las facturas. Los precios no se convierten solos: revísalos después de cambiarla.
+1952|Exportar la carta
+1953|Descarga la carta con sus precios y tarifas. Se abre con Excel: cámbiala allí y vuelve a subirla.
+1954|Descargar carta (CSV)
+1955|Importar productos
+1956|La primera fila lleva los títulos. Los productos que ya existan (mismo nombre) se actualizan; los nuevos se añaden. Cada columna de más es una tarifa.
+1957|Elegir archivo CSV
+1958|…o pega aquí las filas (también se pueden copiar de Excel)
+1959|Revisar
+1960|Importar
+1961|Desde el móvil puedes hacerla con la cámara. JPG, PNG o WebP.
+1962|Precio en cada tarifa (vacío = el de la carta)
+1963|Icono (si no tiene foto)
+1964|Porcentaje
+1965|Redondear a
+1966|Calcular desde el precio de la carta
+1967|Ejemplo: +10 % sube un café de 1,20 a 1,30 (redondeando a 0,05). Con un número negativo se bajan.
+1968|El archivo es demasiado grande (máx. 2 MB).
+1969|{0} productos nuevos, {1} actualizados, {2} categorías nuevas, {3} tarifas nuevas.
+1970|{0} filas con errores (no se importan):
+1971|Precio de la carta ({0})
+1972|{0} precios cambiados.
+1973|carta_{0}.csv
+1974|Escribe primero el nombre del producto.
+1975|No se pudo subir la foto.
+1976|Importado:
+1977|Se va a importar:
+1978|Subir foto
+1979|Cambiar foto
+1980|Por tarifa
+1981|Tarifa
+1982|Foto quitada.
+1983|El nombre de la tarifa es obligatorio (máx. 60 caracteres).
+1984|Ya hay una tarifa con ese nombre.
+1985|Tarifa no encontrada.
+1986|Tarifa borrada.
+1987|Precios guardados.
+1988|El porcentaje no es válido (entre -90 % y +500 %).
+1989|Redondeo no válido.
+1990|Moneda no válida.
+1991|El IVA tiene que estar entre 0 y 30 %.
+1992|Ajustes guardados.
+1993|El icono no es válido.
+1994|Esa tarifa ya no está disponible. Recarga la página.
+1995|El archivo está vacío.
+1996|La primera fila tiene que llevar los títulos de las columnas: Categoría;Producto;Precio.
+1997|El nombre de la tarifa «{0}…» es demasiado largo (máx. 60 caracteres).
+1998|Como mucho {0} productos por archivo.
+1999|Línea {0}: falta el nombre del producto.
+2000|Línea {0}: el nombre es demasiado largo (máx. 200).
+2001|Línea {0} ({1}): el precio «{2}» no es válido.
+2002|Línea {0}: la categoría es demasiado larga (máx. 100).
+2003|Línea {0} ({1}): el precio «{2}» de {3} no es válido.
+2004|No hay ningún producto debajo de los títulos.
+2005|Euro
+2006|Dirham marroquí
+2007|Dólar estadounidense
+2008|Libra esterlina
+2009|Franco suizo
+2010|Dinar argelino
+2011|Dinar tunecino
+2012|Libra egipcia
+2013|Riyal saudí
+2014|Dírham de los Emiratos
+2015|Franco CFA
+2016|Peso mexicano
+2017|Id
+2018|Toca un producto o una categoría para cambiar su foto o su icono.
+2019|Guardar icono
+2020|Icono guardado.
+2021|Terminar de cambiar fotos
+2022|Cambiar fotos
+2023|Cocina
+2024|Opciones y menús
+2025|Ajustes
+2026|Aplicarla sola en un horario (happy hour)
+2027|De
+2028|En ese horario el TPV la elige sola; el camarero puede cambiarla igualmente.
+2029|Las opciones se preguntan al pedir un producto: tipo de leche, tamaño, extras… Cada opción puede tener suplemento. Un menú es un producto con opciones obligatorias (por ejemplo «Menú desayuno»: elige bebida y tostada).
+2030|Nuevo grupo de opciones
+2031|Nombre del grupo
+2032|Ej.: Leche, Tamaño, Extras
+2033|Obligatorio (hay que elegir)
+2034|Se pueden elegir varias
+2035|Opciones y suplemento
+2036|Productos que lo preguntan
+2037|Preguntar propina al cobrar
+2038|La propina va aparte de la venta (sin IVA) y en el informe se reparte según las horas fichadas.
+2039|Tarjeta de fidelidad: sellos para un regalo
+2040|Ej.: 10 = el décimo café gratis. 0 = sin tarjeta. Qué productos suman sello se elige en cada producto.
+2041|Se prepara en cocina (sale en la pantalla de cocina)
+2042|Suma un sello en la tarjeta de fidelidad
+2043|Opciones que se preguntan al pedirlo
+2044|Receta (lo que gasta de cada ingrediente)
+2045|+ Añadir ingrediente…
+2046|Coste: {0} · Margen: {1} %
+2047|Lun
+2048|Mar
+2049|Mié
+2050|Jue
+2051|Vie
+2052|Sáb
+2053|Dom
+2054|Tarjeta de fidelidad
+2055|La tarjeta está desactivada: actívala en Carta y precios → Ajustes.
+2056|Teléfono o nombre del cliente
+2057|Sellos
+2058|No hay clientes.
+2059|Regalos
+2060|Tiene regalo
+2061|Cada {0} sellos, un regalo. Los clientes se dan de alta al cobrar, con su teléfono.
+2062|Las comandas llegan solas desde el TPV. Toca «Listo» cuando esté preparado y «Entregado» al servirlo.
+2063|Aviso con sonido
+2064|No hay nada pendiente en cocina.
+2065|¡Listo!
+2066|Volver a pendiente
+2067|{0} pendientes
+2068|{0} listas
+2069|Mesas y QR
+2070|Mesas del local y el código QR de la carta para cada mesa.
+2071|Ingredientes y stock
+2072|Compras, mermas, recuentos, avisos de mínimo y margen de cada producto.
+2073|Clientes, sellos y regalos.
+2074|Pantalla de comandas para la cocina.
+2075|Coste de ingredientes
+2076|Propinas
+2077|Aparte de las ventas
+2078|Reparto de propinas (según horas fichadas)
+2079|Nadie ha fichado en estas fechas: no se puede repartir por horas.
+2080|Margen bruto: {0}
+2081|Las mesas del local y el código QR de cada una: el cliente lo escanea y ve la carta con fotos y precios en su idioma.
+2082|Imprimir los QR
+2083|Crear varias mesas
+2084|Cuántas
+2085|Zona
+2086|Sala, Terraza…
+2087|Crear
+2088|Carta para los clientes
+2089|Este enlace (y su QR) enseña la carta sin mesa: para la puerta, las redes o Google.
+2090|Todavía no hay mesas.
+2091|Ocupada
+2092|Nueva mesa
+2093|Añadir
+2094|Códigos QR
+2095|Escanea para ver la carta
+2096|Mesa
+2097|{0}/menu/{1}
+2098|Cada venta descuenta los ingredientes de la receta del producto (la receta se pone en Carta y precios, en cada producto).
+2099|Nuevo ingrediente
+2100|Mínimo (aviso)
+2101|Todavía no hay ingredientes.
+2102|Ingrediente
+2103|Coste
+2104|Bajo mínimo
+2105|Compra (entrada)
+2106|Merma (se ha tirado o roto)
+2107|Recuento (lo que hay de verdad)
+2108|Margen de cada producto
+2109|Pon la receta a los productos para ver lo que te cuestan y lo que ganas.
+2110|Precio sin IVA
+2111|Últimos movimientos
+2112|Sin movimientos.
+2113|Coste por unidad ({0})
+2114|ahora {0} {1}
+2115|Nuevo coste por unidad ({0}, opcional)
+2116|Merma
+2117|Recuento
+2118|Cantidad contada
+2119|Barra
+2120|Mesas
+2121|Mesas y cuentas abiertas
+2122|Cuenta sin mesa
+2123|Crear mesas
+2124|Cuentas sin mesa
+2125|Con opciones
+2126|Nota para cocina
+2127|Enviar a cocina
+2128|Pagar por separado
+2129|Separar
+2130|Dividir entre
+2131|por persona
+2132|Propina
+2133|Sin propina
+2134|Redondear
+2135|Otra
+2136|Regalar:
+2137|No hay en el ticket nada que se pueda regalar.
+2138|Dar de alta
+2139|Obligatorio
+2140|(puedes elegir varias)
+2141|Nota (opcional)
+2142|Ej.: sin tomate, poco hecho…
+2143|Nombre de la cuenta
+2144|Ej.: Juan (barra)
+2145|Abrir cuenta
+2146|Sin mesa
+2147|Anular cuenta
+2148|La cuenta ya está cobrada o cerrada.
+2149|{0} ingredientes bajo mínimo
+2150|{0} uds.
+2151|+ {0} de propina = {1}
+2152|{0} sellos
+2153|Propina: {0}
+2154|{0} tiene {1} sellos
+2155|Añadir · {0}
+2156|Propinas en efectivo: {0}. Sácalas aparte antes de contar.
+2157|Hay {0} cuentas abiertas sin cobrar.
+2158|{0} min
+2159|, nombres)})
+2160|Enviado a cocina
+2161|Para cocina
+2162|Total elegido
+2163|Seguir con la cuenta
+2164|Volver a las mesas
+2165|Esta carta no está disponible.
+2166|Precios con IVA incluido.
+2167|Pide a nuestro personal.
+2168|&ingrediente={0}
+2169|El horario de la tarifa no es válido.
+2170|Elige al menos un día.
+2171|Los sellos para un regalo tienen que estar entre 0 y 100.
+2172|Grupo no encontrado.
+2173|Grupo borrado.
+2174|Mesa no encontrada.
+2175|Mesas creadas.
+2176|Mesa borrada.
+2177|Esa cuenta ya no está abierta.
+2178|Cuenta cambiada.
+2179|Añadido.
+2180|Cambiado.
+2181|Esa línea ya no está en la cuenta.
+2182|Solo el encargado puede anular una cuenta con consumiciones.
+2183|Comanda actualizada.
+2184|Comanda no encontrada.
+2185|Solo el encargado puede cambiar los datos de un cliente.
+2186|Cliente borrado.
+2187|Ingrediente no encontrado.
+2188|Ingrediente borrado.
+2189|Receta guardada.
+2190|Carta no encontrada.
+2191|Pensada para Marruecos: carta marroquí en francés y árabe, precios en dírhams (DH), TVA del 10 %, hora de Casablanca y cobro en efectivo o con tarjeta. Sus empleados entran directamente al TPV.
+2192|Formas de pago
+2193|En Marruecos se cobra en efectivo o con tarjeta (TPE). Bizum solo existe en España.
+2194|Hora del local
+2195|La del servidor
+2196|Las horas de las ventas, los fichajes, la cocina y el happy hour van con esta hora (Marruecos cambia la hora en Ramadán; se ajusta sola).
+2197|ICE (Identifiant Commun de l'Entreprise)
+2198|NIF / CIF de la empresa
+2199|Sale en la cabecera de cada ticket.
+2200|Nombre en árabe (opcional)
+2201|Nombre árabe
+2202|Elige al menos una forma de pago.
+2203|Zona horaria no válida.
+2204|El identificador fiscal es demasiado largo.
+2205|El nombre en árabe es demasiado largo.
+2206|También salen en el ticket, debajo del ICE.
+2207|Barra, para llevar y mesas
+2208|Para llevar
+2209|Entrada o salida de dinero
+2210|Entrada / salida
+2211|Ventas en efectivo
+2212|Entradas de dinero
+2213|Salidas de dinero
+2214|Contado
+2215|Ej.: compra de hierbabuena, cambio del banco…
+2216|IVA {0} %
+2217|Importe no válido.
+2218|Escribe el motivo.
+2219|Entrada de dinero apuntada.
+2220|Salida de dinero apuntada.
+2221|Nº de autorización del datáfono (opcional)
+2222|Referencia del pago (opcional)
+2223|Escribir el total
+2224|Contar billetes y monedas
+2225|Billetes
+2226|Monedas
+2227|Para llevar ({0})
+2228|La referencia del pago es demasiado larga.
+2229|Modo claro
+2230|Modo oscuro
+2231|Modo automático
+2232|Imprimir en la ticketera
+2233|Conectar la ticketera
+2234|Este navegador no puede imprimir directamente. Usa Chrome o Edge, y abre el programa con https o en el propio ordenador (localhost).
+2235|Elige cómo está conectada la impresora. Solo hay que hacerlo la primera vez: el navegador la recuerda.
+2236|Puerto serie (COM)
+2237|Descargar el ticket (.bin)
+2238|Ticket enviado a la ticketera.
+2239|No se pudo preparar el ticket.
+2240|Windows tiene la impresora USB ocupada con su driver. Conéctala por «Puerto serie (COM)» (instala el puerto virtual del fabricante) o cambia su driver a WinUSB con Zadig.
+2241|Ese dispositivo USB no es una impresora de tickets.
+2242|El navegador no ha dado permiso para usar la impresora.
+2243|No se pudo imprimir: {0}
+2244|Ticketera
+2245|USB
+2246|Factura en la ticketera

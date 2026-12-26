@@ -23,7 +23,10 @@ public static class ImagenWeb
     };
 
     /// <summary>Devuelve la imagen lista para guardar, o null si no es una imagen válida.</summary>
-    public static (byte[] Datos, string Tipo)? Preparar(byte[] original)
+    public static (byte[] Datos, string Tipo)? Preparar(byte[] original) => Preparar(original, LadoMax, BytesSinTocar);
+
+    /// <summary>Igual, con otro tamaño máximo (las fotos de la carta son pequeñas).</summary>
+    public static (byte[] Datos, string Tipo)? Preparar(byte[] original, int ladoMax, long bytesSinTocar)
     {
         if (Tipo(original) is not { } tipo) return null;
         try
@@ -33,13 +36,13 @@ public static class ImagenWeb
             var origen  = codec.EncodedOrigin;
             var lado    = Math.Max(codec.Info.Width, codec.Info.Height);
             if (lado <= 0) return null;
-            if (origen == SKEncodedOrigin.TopLeft && lado <= LadoMax && original.Length <= BytesSinTocar)
+            if (origen == SKEncodedOrigin.TopLeft && lado <= ladoMax && original.Length <= bytesSinTocar)
                 return (original, tipo);
 
             using var leida = SKBitmap.Decode(codec);
             if (leida == null) return null;
             using var derecha = Orientar(leida, origen);
-            var escala = Math.Min(1.0, (double)LadoMax / Math.Max(derecha.Width, derecha.Height));
+            var escala = Math.Min(1.0, (double)ladoMax / Math.Max(derecha.Width, derecha.Height));
             var ancho  = Math.Max(1, (int)Math.Round(derecha.Width * escala));
             var alto   = Math.Max(1, (int)Math.Round(derecha.Height * escala));
             using var final = escala < 1.0

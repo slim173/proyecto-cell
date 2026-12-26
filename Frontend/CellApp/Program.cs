@@ -63,6 +63,7 @@ builder.Services.AddScoped<EmpresaApiService>();
 builder.Services.AddScoped<VerifactuApiService>();
 builder.Services.AddScoped<GarantiaApiService>();
 builder.Services.AddScoped<CajaApiService>();
+builder.Services.AddScoped<CafeApiService>();
 builder.Services.AddScoped<CitaApiService>();
 builder.Services.AddScoped<EmpresaTenantApiService>();
 builder.Services.AddScoped<AppStateService>();

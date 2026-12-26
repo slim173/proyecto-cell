@@ -1,0 +1,118 @@
+@page "/cafe/cocina"
+@layout CafeLayout
+@inject CafeApiService Svc
+@inject NotificacionService Notif
+@inject IJSRuntime JS
+@implements IDisposable
+
+<PageTitle>@L["Cocina"]</PageTitle>
+
+<div class="cafe-cab">
+    <div>
+        <h4 class="mb-0 cafe-titulo"><i class="fas fa-fire me-2"></i>@L["Cocina"]</h4>
+        <small class="text-muted">@L["Las comandas llegan solas desde el TPV. Toca «Listo» cuando esté preparado y «Entregado» al servirlo."]</small>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <span class="coc-cont pend">@L.F("{0} pendientes", Pendientes.Count())</span>
+        <span class="coc-cont listo">@L.F("{0} listas", _comandas.Count(c => c.Estado == "listo"))</span>
+        <button class="btn btn-sm @(_sonido ? "btn-success" : "btn-outline-secondary")" @onclick="AlternarSonido" title="@L["Aviso con sonido"]">
+            <i class="fas @(_sonido ? "fa-volume-up" : "fa-volume-mute")"></i>
+        </button>
+    </div>
+</div>
+
+@if (_cargando)
+{
+    <LoadingSpinner />
+}
+else if (_comandas.Count == 0)
+{
+    <div class="tpv-vacio"><i class="fas fa-check-circle fa-3x mb-2 d-block text-success"></i>@L["No hay nada pendiente en cocina."]</div>
+}
+else
+{
+    <div class="coc-grid">
+        @foreach (var c in _comandas.OrderBy(c => Orden(c.Estado)).ThenByDescending(c => c.Estado == "entregado" ? c.Minutos * -1 : c.Minutos))
+        {
+            <div class="coc-comanda @c.Estado @(Urgencia(c)) @(_nuevas.Contains(c.Id) ? "nueva" : "")">
+                <div class="coc-cab">
+                    <b>@c.Origen</b>
+                    <span class="coc-tiempo"><i class="far fa-clock me-1"></i>@c.Minutos min</span>
+                </div>
+                <ul class="coc-lineas">
+                    @foreach (var l in c.Lineas)
+                    {
+                        <li>
+                            <span class="coc-cant">@l.Cantidad×</span>
+                            <span>@l.Descripcion
+                                @if (!string.IsNullOrEmpty(l.Nota)) { <span class="coc-nota"><i class="fas fa-sticky-note me-1"></i>@l.Nota</span> }
+                            </span>
+                        </li>
+                    }
+                </ul>
+                <div class="coc-pie">
+                    <small class="text-muted">@c.Usuario</small>
+                    @switch (c.Estado)
+                    {
+                        case "pendiente":
+                            <button class="btn btn-success" @onclick='() => Cambiar(c, "listo")'><i class="fas fa-check me-1"></i>@L["¡Listo!"]</button>
+                            break;
+                        case "listo":
+                            <button class="btn btn-outline-secondary btn-sm" @onclick='() => Cambiar(c, "pendiente")' title="@L["Volver a pendiente"]"><i class="fas fa-undo"></i></button>
+                            <button class="btn btn-primary" @onclick='() => Cambiar(c, "entregado")'><i class="fas fa-concierge-bell me-1"></i>@L["Entregado"]</button>
+                            break;
+                        default:
+                            <button class="btn btn-link btn-sm" @onclick='() => Cambiar(c, "listo")'>@L["Deshacer"]</button>
+                            break;
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    List<CafeComandaDto> _comandas = new();
+    readonly HashSet<int> _vistas = new(), _nuevas = new();
+    bool _cargando = true, _sonido;
+    System.Threading.Timer? _timer;
+
+    IEnumerable<CafeComandaDto> Pendientes => _comandas.Where(c => c.Estado == "pendiente");
+
+    static int Orden(string e) => e switch { "pendiente" => 0, "listo" => 1, _ => 2 };
+    static string Urgencia(CafeComandaDto c) => c.Estado != "pendiente" ? "" : c.Minutos >= 20 ? "muy-tarde" : c.Minutos >= 10 ? "tarde" : "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Cargar(primera: true);
+        _cargando = false;
+        _timer = new System.Threading.Timer(_ => InvokeAsync(async () => { await Cargar(false); StateHasChanged(); }), null, 5000, 5000);
+    }
+
+    async Task Cargar(bool primera)
+    {
+        var r = await Svc.GetComandasAsync();
+        if (!r.ok || r.data == null) return;
+        _comandas = r.data;
+        _nuevas.Clear();
+        foreach (var c in _comandas.Where(c => c.Estado == "pendiente"))
+            if (_vistas.Add(c.Id) && !primera) _nuevas.Add(c.Id);
+        if (_nuevas.Count > 0 && _sonido)
+            try { await JS.InvokeVoidAsync("cafeAviso"); } catch { /* sin sonido */ }
+    }
+
+    async Task Cambiar(CafeComandaDto c, string estado)
+    {
+        var (ok, msg, _) = await Svc.EstadoComandaAsync(c.Id, estado);
+        if (!ok) Notif.Error(L.T(msg));
+        await Cargar(false);
+    }
+
+    async Task AlternarSonido()
+    {
+        _sonido = !_sonido;
+        if (_sonido) try { await JS.InvokeVoidAsync("cafeAviso"); } catch { /* el navegador puede bloquearlo */ }
+    }
+
+    public void Dispose() => _timer?.Dispose();
+}

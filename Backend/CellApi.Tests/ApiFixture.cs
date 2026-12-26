@@ -5,6 +5,10 @@ using Dapper;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Npgsql;
 
+// Cada ApiFixture arranca la API con su propia base de datos, pero la conexión se pasa por variables de
+// entorno del proceso: dos clases de pruebas a la vez se pisarían.
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
+
 namespace CellApi.Tests;
 
 /// <summary>

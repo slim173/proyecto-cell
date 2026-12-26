@@ -25,6 +25,8 @@ public class AuthResponseDto
     // Idiomas: el del usuario (null = el de la empresa) y el de su empresa
     public string?  Idioma        { get; set; }
     public string   IdiomaEmpresa { get; set; } = "es";
+    /// <summary>Tipo de negocio de su empresa: "taller" o "cafeteria".</summary>
+    public string   TipoEmpresa   { get; set; } = "taller";
 }
 
 public class UsuarioAdminDto

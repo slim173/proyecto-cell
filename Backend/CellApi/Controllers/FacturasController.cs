@@ -1,6 +1,7 @@
 using static CellApi.Services.Textos;
 using CellApi.DTOs;
 using CellApi.Security;
+using CellApi.Repositories;
 using CellApi.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -88,6 +89,19 @@ public class FacturasController : ControllerBase
             _log.LogError(ex, "Error generando el PDF de la factura {Id}", id);
             return StatusCode(500, "No se pudo generar el PDF.");
         }
+    }
+
+    /// <summary>Ticket ESC/POS para imprimir directamente en la ticketera.</summary>
+    [HttpGet("{id:int}/escpos")]
+    public async Task<IActionResult> Escpos(int id, [FromServices] EscPosService escpos, [FromServices] IReparacionRepository reparaciones)
+    {
+        try
+        {
+            var factura = await _service.GetConLineasAsync(id);
+            var orden   = factura.ReparacionId is int rid ? (await reparaciones.GetByIdAsync(rid))?.NumeroOrden : null;
+            return File(await escpos.FacturaAsync(factura, orden), "application/octet-stream");
+        }
+        catch (KeyNotFoundException ex) { return NotFound(ApiResponse.Fail(ex.Message)); }
     }
 
     [HttpPost("{id:int}/enviar-email")]

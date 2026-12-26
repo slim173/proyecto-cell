@@ -53,6 +53,7 @@ public class PdfService : IPdfService
         Dictionary<string, string> config, FacturaDto factura,
         string pie, byte[]? logo)
     {
+        var mon = Monedas.De(config).Simbolo;
         var ivaFactor = 1m + factura.PorcentajeIva / 100m;
 
         return Document.Create(container =>
@@ -141,8 +142,8 @@ public class PdfService : IPdfService
                             static IContainer R(IContainer c, string bg) => c.Background(bg).Padding(5);
                             table.Cell().Element(c => R(c, bg)).Text(linea.Descripcion);
                             table.Cell().Element(c => R(c, bg)).AlignCenter().Text(linea.Cantidad.ToString());
-                            table.Cell().Element(c => R(c, bg)).AlignRight().Text($"{pvpUnit:F2} €");
-                            table.Cell().Element(c => R(c, bg)).AlignRight().Text($"{pvpTot:F2} €");
+                            table.Cell().Element(c => R(c, bg)).AlignRight().Text($"{pvpUnit:F2} {mon}");
+                            table.Cell().Element(c => R(c, bg)).AlignRight().Text($"{pvpTot:F2} {mon}");
                         }
                     });
 
@@ -151,12 +152,12 @@ public class PdfService : IPdfService
                     {
                         t.ColumnsDefinition(c => { c.RelativeColumn(3); c.RelativeColumn(2); });
                         t.Cell().Padding(3).Text(T("Base imponible:")).FontSize(9);
-                        t.Cell().Padding(3).AlignRight().Text($"{factura.BaseImponible:F2} €").FontSize(9);
+                        t.Cell().Padding(3).AlignRight().Text($"{factura.BaseImponible:F2} {mon}").FontSize(9);
                         t.Cell().Padding(3).Text(T($"IVA ({factura.PorcentajeIva:0}%):")).FontSize(9);
-                        t.Cell().Padding(3).AlignRight().Text($"{factura.ImporteIva:F2} €").FontSize(9);
+                        t.Cell().Padding(3).AlignRight().Text($"{factura.ImporteIva:F2} {mon}").FontSize(9);
                         t.Cell().ColumnSpan(2).LineHorizontal(1).LineColor(Colors.Blue.Darken2);
                         t.Cell().Padding(3).Text(T("TOTAL (IVA incluido):")).Bold();
-                        t.Cell().Padding(3).AlignRight().Text($"{factura.Total:F2} €").Bold().FontSize(12);
+                        t.Cell().Padding(3).AlignRight().Text($"{factura.Total:F2} {mon}").Bold().FontSize(12);
                     });
 
                     if (!string.IsNullOrWhiteSpace(factura.Observaciones))
@@ -219,6 +220,7 @@ public class PdfService : IPdfService
         Dictionary<string, string> config, FacturaDto factura,
         float anchoPapelMm, string pie, byte[]? logo)
     {
+        var mon = Monedas.De(config).Simbolo;
         var empresaNombre = config.GetValueOrDefault("empresa_nombre",   "CellShop");
         var empresaTel    = config.GetValueOrDefault("empresa_telefono", "");
         var empresaEmail  = config.GetValueOrDefault("empresa_email",    "");
@@ -304,12 +306,12 @@ public class PdfService : IPdfService
                         col.Item().Row(r =>
                         {
                             r.RelativeItem().Text(linea.Descripcion).FontSize(fs);
-                            r.AutoItem().AlignRight().Text($"{pvpTot:F2} €").FontSize(fs);
+                            r.AutoItem().AlignRight().Text($"{pvpTot:F2} {mon}").FontSize(fs);
                         });
                         if (linea.Cantidad != 1)
                         {
                             var pvpUnit = Math.Round(linea.PrecioUnitario * ivaFactor, 2);
-                            col.Item().Text($"  {linea.Cantidad} × {pvpUnit:F2} €")
+                            col.Item().Text($"  {linea.Cantidad} × {pvpUnit:F2} {mon}")
                                .FontSize(fsTiny).FontColor(Colors.Grey.Darken1);
                         }
                     }
@@ -320,18 +322,18 @@ public class PdfService : IPdfService
                     col.Item().Row(r =>
                     {
                         r.RelativeItem().Text(T("Base imponible:")).FontSize(fsTiny);
-                        r.AutoItem().AlignRight().Text($"{factura.BaseImponible:F2} €").FontSize(fsTiny);
+                        r.AutoItem().AlignRight().Text($"{factura.BaseImponible:F2} {mon}").FontSize(fsTiny);
                     });
                     col.Item().Row(r =>
                     {
                         r.RelativeItem().Text(T($"IVA {factura.PorcentajeIva:0}%:")).FontSize(fsTiny);
-                        r.AutoItem().AlignRight().Text($"{factura.ImporteIva:F2} €").FontSize(fsTiny);
+                        r.AutoItem().AlignRight().Text($"{factura.ImporteIva:F2} {mon}").FontSize(fsTiny);
                     });
                     col.Item().PaddingVertical(1).LineHorizontal(0.5f).LineColor(Colors.Black);
                     col.Item().Row(r =>
                     {
                         r.RelativeItem().Text(T("TOTAL (IVA incl.):")).Bold().FontSize(fsMed);
-                        r.AutoItem().AlignRight().Text($"{factura.Total:F2} €").Bold().FontSize(fsMed);
+                        r.AutoItem().AlignRight().Text($"{factura.Total:F2} {mon}").Bold().FontSize(fsMed);
                     });
 
                     if (!string.IsNullOrWhiteSpace(factura.Observaciones))
@@ -519,7 +521,7 @@ public class PdfService : IPdfService
         var lineaTel       = string.IsNullOrEmpty(tel) ? "" : T($"Tel: {tel}");
         var lineaContacto  = string.Join(" · ", new[]
         {
-            email, string.IsNullOrEmpty(cif) ? "" : T($"CIF: {cif}")
+            email, string.IsNullOrEmpty(cif) ? "" : EtiquetaCif(config, cif)
         }.Where(x => !string.IsNullOrWhiteSpace(x)));
 
         var equipo = $"{rep.Marca} {rep.Modelo}".Trim();
@@ -1004,12 +1006,153 @@ public class PdfService : IPdfService
         var pie     = config.GetValueOrDefault("factura_pie_texto", "");
         var logo    = await GetLogoAsync(config);
 
+        // Ventas de mostrador (cafetería): el cliente genérico no se imprime
+        if (config.GetValueOrDefault("cliente_mostrador_id", "") == venta.ClienteId.ToString())
+        {
+            venta.ClienteNombre    = null;
+            venta.ClienteApellidos = null;
+        }
+
+        // Ventas del TPV de cafetería: ticket con el diseño del TPV (servicio, desglose de TVA, propina, cobro y cambio)
+        var esCafe = !string.IsNullOrEmpty(venta.Consumo);
         return formato switch
         {
+            "ticket_80mm" when esCafe => GenerarTicketCafeTermica(config, venta, 80f, pie, logo),
+            "ticket_58mm" when esCafe => GenerarTicketCafeTermica(config, venta, 58f, pie, logo),
             "ticket_80mm" => GenerarTicketVentaTermica(config, venta, 80f, pie, logo),
             "ticket_58mm" => GenerarTicketVentaTermica(config, venta, 58f, pie, logo),
             _             => GenerarTicketVentaA4(config, venta, pie, logo)
         };
+    }
+
+    /// <summary>
+    /// Ticket térmico del TPV de cafetería, igual que el de la app: cabecera con los identificadores fiscales,
+    /// nº y hora, dónde se sirve, líneas (opciones debajo), tabla de TVA, total, propina aparte y cobro con el cambio.
+    /// </summary>
+    private byte[] GenerarTicketCafeTermica(Dictionary<string, string> config, VentaDto venta,
+        float anchoPapelMm, string pie, byte[]? logo)
+    {
+        var mon     = Monedas.De(config).Simbolo;
+        string D(decimal d) => Textos.Rtl ? $"\u2066{d:N2} {mon}\u2069" : $"{d:N2} {mon}";
+        var nombre  = config.GetValueOrDefault("empresa_nombre", "CellShop");
+        var direc   = config.GetValueOrDefault("empresa_direccion", "").Trim();
+        var ciudad  = config.GetValueOrDefault("empresa_ciudad", "").Trim();
+        var tel     = config.GetValueOrDefault("empresa_telefono", "").Trim();
+        var nif     = config.GetValueOrDefault("empresa_cif", "").Trim();
+        var etiq    = PerfilPais.EtiquetaFiscal(config.GetValueOrDefault("empresa_pais"));
+        var ids     = string.Join(" · ", new[] { nif.Length > 0 ? $"{etiq}: {nif}" : "", PerfilPais.OtrosIdentificadores(config) }.Where(x => x.Length > 0));
+        var servido = venta.Consumo switch
+        {
+            "llevar" => T("Para llevar"),
+            "mesa"   => string.IsNullOrWhiteSpace(venta.Mesa) ? T("En mesa") : venta.Mesa!,
+            _        => string.IsNullOrWhiteSpace(venta.Mesa) ? T("En la barra") : venta.Mesa!,
+        };
+        var propina = venta.Propina ?? 0;
+        var metodo  = string.IsNullOrWhiteSpace(venta.MetodoPago) ? "" : T(venta.MetodoPago);
+        if (metodo.Length > 0) metodo = char.ToUpper(metodo[0]) + metodo[1..];
+        var cambio  = venta.Entregado is decimal ent ? ent - venta.Total - propina : 0;
+
+        float fs = anchoPapelMm >= 70 ? 8.5f : 7.5f, fsP = fs - 1.5f, fsG = fs + 3.5f;
+        var gris = Colors.Grey.Darken2;
+
+        // «Café crème (Avoine, Peu sucré)» → nombre arriba y opciones debajo (si el nombre del producto ya lleva paréntesis, se respeta)
+        static (string Nombre, string? Opciones) Partir(VentaDetalleDto l)
+        {
+            var d = l.Descripcion;
+            var n = l.ProductoNombre;
+            if (!string.IsNullOrEmpty(n) && d.Length > n.Length + 3 && d.StartsWith(n + " (", StringComparison.Ordinal) && d.EndsWith(')'))
+                return (n, d[(n.Length + 2)..^1]);
+            return (d, null);
+        }
+
+        var urlPub = config.GetValueOrDefault("empresa_url_publica", "").TrimEnd('/');
+        float alto = 50f + (logo != null ? 16f : 0f) + (direc.Length > 0 || ciudad.Length > 0 ? 4f : 0f) + (tel.Length > 0 ? 4f : 0f)
+                   + (ids.Length > 0 ? 8f : 0f) + venta.Detalles.Sum(d => Partir(d).Opciones != null ? 8.5f : 5f)
+                   + (propina > 0 ? 5f : 0f) + (venta.Entregado != null ? 4.5f : 0f) + (venta.NumeroFactura != null ? 4f : 0f)
+                   + (urlPub.Length > 0 ? 30f : 0f) + 10f;
+
+        void Raya(ColumnDescriptor c) => c.Item().PaddingVertical(2).LineHorizontal(0.6f).LineColor(Colors.Grey.Medium);
+        void Fila(ColumnDescriptor c, string izq, string der, float tam, bool negrita = false, string? color = null)
+        {
+            c.Item().Row(r =>
+            {
+                var a = r.RelativeItem().Text(izq).FontSize(tam);
+                var b = r.AutoItem().AlignRight().Text(der).FontSize(tam);
+                if (negrita) { a.Bold(); b.Bold(); }
+                if (color != null) { a.FontColor(color); b.FontColor(color); }
+            });
+        }
+
+        return Document.Create(container =>
+        {
+            container.Page(page =>
+            {
+                if (Textos.Rtl) page.ContentFromRightToLeft();
+                page.Size(anchoPapelMm, alto, Unit.Millimetre);
+                page.Margin(3.5f, Unit.Millimetre);
+                page.DefaultTextStyle(x => Fuente(x).FontSize(fs));
+
+                page.Content().Column(col =>
+                {
+                    if (logo != null)
+                        col.Item().PaddingBottom(2).AlignCenter().Width(Math.Min(anchoPapelMm * 0.35f, 20), Unit.Millimetre).Image(logo);
+                    col.Item().AlignCenter().Text(nombre).Bold().FontSize(fsG);
+                    if (direc.Length > 0 || ciudad.Length > 0)
+                        col.Item().AlignCenter().Text(string.Join(", ", new[] { direc, ciudad }.Where(x => x.Length > 0))).FontSize(fsP);
+                    if (tel.Length > 0) col.Item().AlignCenter().Text(Textos.F("Tel.: {0}", tel)).FontSize(fsP);
+                    if (ids.Length > 0) col.Item().AlignCenter().Text(ids).FontSize(fsP);
+
+                    Raya(col);
+                    Fila(col, Textos.F("Nº {0}", venta.NumeroVenta), venta.Fecha.ToString("dd/MM/yyyy HH:mm"), fs);
+                    Fila(col, T("Servido"), servido, fs, negrita: true);
+                    Raya(col);
+
+                    foreach (var d in venta.Detalles)
+                    {
+                        var (n, ops) = Partir(d);
+                        var importe = d.ImporteConIva ?? Math.Round(d.Subtotal * (1 + venta.PorcentajeIva / 100), 2);
+                        Fila(col, $"{d.Cantidad:0.##} × {n}", D(importe), fs);
+                        if (ops != null) col.Item().PaddingLeft(4, Unit.Millimetre).Text(ops).FontSize(fsP).FontColor(gris);
+                    }
+
+                    Raya(col);
+                    col.Item().Table(t =>
+                    {
+                        t.ColumnsDefinition(c => { c.RelativeColumn(0.8f); c.RelativeColumn(); c.RelativeColumn(); c.RelativeColumn(); });
+                        foreach (var h in new[] { T("Tipo IVA"), T("Base"), T("IVA"), "TTC" })
+                            t.Cell().AlignRight().Text(h).FontSize(fsP).Bold();
+                        t.Cell().AlignRight().Text($"{venta.PorcentajeIva:0.##} %").FontSize(fsP);
+                        t.Cell().AlignRight().Text(D(venta.BaseImponible)).FontSize(fsP);
+                        t.Cell().AlignRight().Text(D(venta.ImporteIva)).FontSize(fsP);
+                        t.Cell().AlignRight().Text(D(venta.Total)).FontSize(fsP);
+                    });
+                    col.Item().PaddingTop(2);
+                    Fila(col, T("Total sin IVA"), D(venta.BaseImponible), fs, color: gris);
+                    Fila(col, T("IVA"), D(venta.ImporteIva), fs, color: gris);
+                    col.Item().PaddingTop(1);
+                    Fila(col, T("TOTAL CON IVA"), D(venta.Total), fsG - 1, negrita: true);
+                    if (propina > 0) Fila(col, T("Propina (sin IVA)"), D(propina), fs);
+
+                    Raya(col);
+                    if (metodo.Length > 0)
+                        Fila(col, metodo + (string.IsNullOrEmpty(venta.ReferenciaPago) ? "" : " · " + venta.ReferenciaPago), D(venta.Total + propina), fs, negrita: true);
+                    if (venta.Entregado is decimal entregado)
+                        Fila(col, Textos.F("Entregado {0}", D(entregado)), Textos.F("Cambio {0}", D(Math.Max(0, cambio))), fsP, color: gris);
+                    if (!string.IsNullOrEmpty(venta.NumeroFactura))
+                        col.Item().Text(Textos.F("Factura: {0}", venta.NumeroFactura)).FontSize(fsP).FontColor(gris);
+
+                    Raya(col);
+                    col.Item().AlignCenter().Text(string.IsNullOrWhiteSpace(pie) ? T("Gracias por su visita") : pie).FontSize(fsP).Italic();
+
+                    if (urlPub.Length > 0)
+                    {
+                        var qr = $"{urlPub}/api/ventas/{venta.Id}/pdf?t={_enlaces.Crear(EnlacesPublicos.Venta, venta.Id)}";
+                        col.Item().PaddingTop(3).AlignCenter().Width(20, Unit.Millimetre).Image(GenerarQrPng(qr, 120));
+                        col.Item().AlignCenter().Text(T("Ver ticket digital")).FontSize(fsP);
+                    }
+                });
+            });
+        }).GeneratePdf();
     }
 
     /// <summary>Web de la tienda (Empresa → Web) con https:// delante y una versión corta para imprimir.</summary>
@@ -1024,6 +1167,7 @@ public class PdfService : IPdfService
     private byte[] GenerarTicketVentaA4(
         Dictionary<string, string> config, VentaDto venta, string pie, byte[]? logo)
     {
+        var mon = Monedas.De(config).Simbolo;
         // Mismo estilo que el resguardo de reparación: número y total se ven de un vistazo,
         // y un QR lleva a la web de la tienda.
         var marca = Colors.Blue.Darken2;
@@ -1040,7 +1184,7 @@ public class PdfService : IPdfService
         var email  = config.GetValueOrDefault("empresa_email",     "");
         var lineaDireccion = string.Join(" · ", new[] { direc, $"{cp} {ciudad}".Trim() }.Where(x => !string.IsNullOrWhiteSpace(x)));
         var lineaTel       = string.IsNullOrEmpty(tel) ? "" : T($"Tel: {tel}");
-        var lineaContacto  = string.Join(" · ", new[] { email, string.IsNullOrEmpty(cif) ? "" : T($"CIF: {cif}") }
+        var lineaContacto  = string.Join(" · ", new[] { email, string.IsNullOrEmpty(cif) ? "" : EtiquetaCif(config, cif) }
                                 .Where(x => !string.IsNullOrWhiteSpace(x)));
 
         var (web, webCorta) = WebTienda(config);
@@ -1139,8 +1283,8 @@ public class PdfService : IPdfService
                             IContainer R(IContainer x) => x.Background(bg).BorderBottom(0.5f).BorderColor(borde).PaddingVertical(6).PaddingHorizontal(8);
                             table.Cell().Element(R).Text(d.Descripcion);
                             table.Cell().Element(R).AlignCenter().Text(d.Cantidad.ToString());
-                            table.Cell().Element(R).AlignRight().Text($"{d.PrecioUnitario:N2} €");
-                            table.Cell().Element(R).AlignRight().Text($"{d.Subtotal:N2} €").Bold();
+                            table.Cell().Element(R).AlignRight().Text($"{d.PrecioUnitario:N2} {mon}");
+                            table.Cell().Element(R).AlignRight().Text($"{d.Subtotal:N2} {mon}").Bold();
                         }
                     });
 
@@ -1160,13 +1304,13 @@ public class PdfService : IPdfService
                                 l.RelativeItem().Text(etiqueta).FontColor(gris);
                                 l.AutoItem().Text(valor);
                             });
-                            if (venta.Descuento > 0) Linea(T("Descuento:"), $"-{venta.Descuento:N2} €");
-                            Linea(T("Base imponible:"), $"{venta.BaseImponible:N2} €");
-                            Linea(T($"IVA ({venta.PorcentajeIva:0}%):"), $"{venta.ImporteIva:N2} €");
+                            if (venta.Descuento > 0) Linea(T("Descuento:"), $"-{venta.Descuento:N2} {mon}");
+                            Linea(T("Base imponible:"), $"{venta.BaseImponible:N2} {mon}");
+                            Linea(T($"IVA ({venta.PorcentajeIva:0}%):"), $"{venta.ImporteIva:N2} {mon}");
                             c.Item().PaddingTop(4).Background(suave).PaddingVertical(8).PaddingHorizontal(10).Row(l =>
                             {
                                 l.RelativeItem().AlignMiddle().Text(T("TOTAL (IVA incl.):").TrimEnd(':')).Bold().FontSize(12);
-                                l.AutoItem().Text($"{venta.Total:N2} €").Bold().FontSize(20).FontColor(marca);
+                                l.AutoItem().Text($"{venta.Total:N2} {mon}").Bold().FontSize(20).FontColor(marca);
                             });
                         });
                     });
@@ -1217,13 +1361,24 @@ public class PdfService : IPdfService
         }).GeneratePdf();
     }
 
+    /// <summary>Identificador fiscal de la empresa: «ICE: …» en Marruecos, «CIF: …» (traducido) en el resto.</summary>
+    private static string EtiquetaCif(Dictionary<string, string> config, string cif) =>
+        PerfilPais.EtiquetaFiscal(config.GetValueOrDefault("empresa_pais")) == "ICE" ? $"ICE: {cif}" : T($"CIF: {cif}");
+
     private byte[] GenerarTicketVentaTermica(
         Dictionary<string, string> config, VentaDto venta,
         float anchoPapelMm, string pie, byte[]? logo)
     {
+        var mon = Monedas.De(config).Simbolo;
         var empresaNombre = config.GetValueOrDefault("empresa_nombre",   "CellShop");
         var empresaTel    = config.GetValueOrDefault("empresa_telefono", "");
         var empresaEmail  = config.GetValueOrDefault("empresa_email",    "");
+        // El NIF del emisor es obligatorio en la factura simplificada
+        var empresaNif    = config.GetValueOrDefault("empresa_cif",      "").Trim();
+        // En Marruecos el identificador que va en el ticket es el ICE
+        var etiquetaNif   = PerfilPais.EtiquetaFiscal(config.GetValueOrDefault("empresa_pais"));
+        var otrosIds      = PerfilPais.OtrosIdentificadores(config);   // IF · RC · TP
+        var consumo       = venta.Consumo switch { "llevar" => T("Para llevar"), "mesa" => T("En mesa"), "barra" => T("En la barra"), _ => "" };
         float fs    = anchoPapelMm >= 70 ? 8f : 7f;
         float fsBig = fs + 2;
         float fsMed = fs + 1;
@@ -1236,6 +1391,10 @@ public class PdfService : IPdfService
             + (venta.Descuento > 0 ? 4f : 0f)
             + (logo != null ? 14f : 0f)
             + (!string.IsNullOrEmpty(empresaTel) ? 4f : 0f)
+            + (!string.IsNullOrEmpty(empresaNif) ? 4f : 0f)
+            + (otrosIds.Length > 0 ? 8f : 0f)
+            + (consumo.Length > 0 ? 5f : 0f)
+            + (!string.IsNullOrEmpty(venta.ReferenciaPago) ? 4f : 0f)
             + (!string.IsNullOrEmpty(empresaEmail) ? 4f : 0f)
             + (!string.IsNullOrEmpty(venta.ClienteNombreCompleto) ? 14f : 0f)
             + venta.Detalles.Count * 7f
@@ -1268,6 +1427,10 @@ public class PdfService : IPdfService
                     }
 
                     col.Item().AlignCenter().Text(empresaNombre).Bold().FontSize(fsBig);
+                    if (!string.IsNullOrEmpty(empresaNif))
+                        col.Item().AlignCenter().Text($"{etiquetaNif}: {empresaNif}").FontSize(fsTiny);
+                    if (otrosIds.Length > 0)
+                        col.Item().AlignCenter().Text(otrosIds).FontSize(fsTiny);
                     if (!string.IsNullOrEmpty(empresaTel))
                         col.Item().AlignCenter().Text(empresaTel).FontSize(fsTiny);
                     if (!string.IsNullOrEmpty(empresaEmail))
@@ -1277,6 +1440,8 @@ public class PdfService : IPdfService
                     col.Item().AlignCenter().Text(T("TICKET DE VENTA")).Bold().FontSize(fsMed);
                     col.Item().AlignCenter().Text(venta.NumeroVenta).Bold().FontSize(fsBig);
                     col.Item().AlignCenter().Text(venta.Fecha.ToString("dd/MM/yyyy  HH:mm")).FontSize(fsTiny);
+                    if (consumo.Length > 0)
+                        col.Item().AlignCenter().Text(consumo.ToUpper()).Bold().FontSize(fs);
 
                     if (!string.IsNullOrEmpty(venta.ClienteNombreCompleto))
                     {
@@ -1293,10 +1458,13 @@ public class PdfService : IPdfService
                         col.Item().Row(r =>
                         {
                             r.RelativeItem().Text(d.Descripcion).FontSize(fs);
-                            r.AutoItem().AlignRight().Text($"{d.Subtotal:F2} €").FontSize(fs);
+                            r.AutoItem().AlignRight().Text($"{d.ImporteConIva ?? d.Subtotal:F2} {mon}").FontSize(fs);
                         });
+                        // Con IVA incluido (cafetería) el precio por unidad es el de la carta
+                        var unidad = d.ImporteConIva is decimal conIva && d.Cantidad != 0
+                            ? Math.Round(conIva / d.Cantidad, 2) : d.PrecioUnitario;
                         if (d.Cantidad != 1)
-                            col.Item().Text($"  {d.Cantidad} × {d.PrecioUnitario:F2} €")
+                            col.Item().Text($"  {d.Cantidad} × {unidad:F2} {mon}")
                                .FontSize(fsTiny).FontColor(Colors.Grey.Darken1);
                     }
 
@@ -1305,27 +1473,29 @@ public class PdfService : IPdfService
                         col.Item().Row(r =>
                         {
                             r.RelativeItem().Text(T("Descuento:")).FontSize(fsTiny);
-                            r.AutoItem().AlignRight().Text($"-{venta.Descuento:F2} €").FontSize(fsTiny);
+                            r.AutoItem().AlignRight().Text($"-{venta.Descuento:F2} {mon}").FontSize(fsTiny);
                         });
                     col.Item().Row(r =>
                     {
                         r.RelativeItem().Text(T("Base imponible:")).FontSize(fsTiny);
-                        r.AutoItem().AlignRight().Text($"{venta.BaseImponible:F2} €").FontSize(fsTiny);
+                        r.AutoItem().AlignRight().Text($"{venta.BaseImponible:F2} {mon}").FontSize(fsTiny);
                     });
                     col.Item().Row(r =>
                     {
                         r.RelativeItem().Text(T($"IVA {venta.PorcentajeIva:0}%:")).FontSize(fsTiny);
-                        r.AutoItem().AlignRight().Text($"{venta.ImporteIva:F2} €").FontSize(fsTiny);
+                        r.AutoItem().AlignRight().Text($"{venta.ImporteIva:F2} {mon}").FontSize(fsTiny);
                     });
                     col.Item().PaddingVertical(1).LineHorizontal(0.5f).LineColor(Colors.Black);
                     col.Item().Row(r =>
                     {
                         r.RelativeItem().Text(T("TOTAL:")).Bold().FontSize(fsMed);
-                        r.AutoItem().AlignRight().Text($"{venta.Total:F2} €").Bold().FontSize(fsMed);
+                        r.AutoItem().AlignRight().Text($"{venta.Total:F2} {mon}").Bold().FontSize(fsMed);
                     });
 
                     if (!string.IsNullOrEmpty(venta.MetodoPago))
-                        col.Item().Text(T($"Pago: {venta.MetodoPago}")).FontSize(fsTiny);
+                        col.Item().Text(Textos.F("Pago: {0}", T(venta.MetodoPago))).FontSize(fsTiny);
+                    if (!string.IsNullOrEmpty(venta.ReferenciaPago))
+                        col.Item().Text(Textos.F("Ref. tarjeta: {0}", venta.ReferenciaPago)).FontSize(fsTiny);
                     if (!string.IsNullOrEmpty(venta.NumeroFactura))
                         col.Item().Text(T($"Factura: {venta.NumeroFactura}")).FontSize(fsTiny);
                     if (!string.IsNullOrEmpty(venta.Observaciones))
@@ -1489,7 +1659,7 @@ public class PdfService : IPdfService
             {
                 c.Item().Text(empresaNombre).Bold().FontSize(18).FontColor(Colors.Blue.Darken2);
                 if (!string.IsNullOrEmpty(empresaCif))
-                    c.Item().Text(T($"CIF: {empresaCif}")).FontSize(9);
+                    c.Item().Text(EtiquetaCif(config, empresaCif)).FontSize(9);
                 if (!string.IsNullOrEmpty(empresaDirec))
                     c.Item().Text(empresaDirec).FontSize(9);
                 if (!string.IsNullOrEmpty(empresaCp) || !string.IsNullOrEmpty(empresaCiudad))
@@ -1556,14 +1726,14 @@ public class PdfService : IPdfService
     }
 
     /// <summary>QR de cotejo en la AEAT, solo para facturas registradas en VeriFactu.</summary>
-    private byte[]? QrVerifactu(Dictionary<string, string> config, FacturaDto f)
-    {
-        if (string.IsNullOrEmpty(f.VerifactuNif)) return null;
-        var url = CellApi.Verifactu.VerifactuFormato.UrlQr(
+    private byte[]? QrVerifactu(Dictionary<string, string> config, FacturaDto f) =>
+        UrlQrVerifactu(config, f) is { } url ? GenerarQrPng(url, 300) : null;
+
+    /// <summary>Dirección de cotejo del QR tributario (null si la factura no está en VeriFactu).</summary>
+    public static string? UrlQrVerifactu(Dictionary<string, string> config, FacturaDto f) =>
+        string.IsNullOrEmpty(f.VerifactuNif) ? null : CellApi.Verifactu.VerifactuFormato.UrlQr(
             CellApi.Verifactu.VerifactuRepository.EsProduccion(config),
             f.VerifactuNif, f.NumeroFactura, f.FechaEmision, f.Total);
-        return GenerarQrPng(url, 300);
-    }
 
     public byte[] GenerarQrPng(string contenido, int px)
     {

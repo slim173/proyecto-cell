@@ -1,0 +1,272 @@
+@page "/cafe/fichajes"
+@layout CafeLayout
+@rendermode InteractiveServer
+@inject CafeApiService Svc
+@inject UsuarioApiService UsuarioSvc
+@inject AuthStateService AuthState
+@inject NotificacionService Notif
+@inject IJSRuntime JS
+
+<PageTitle>@L["Fichajes"]</PageTitle>
+
+<div class="cafe-cab">
+    <div>
+        <h4 class="mb-0"><i class="fas fa-user-clock me-2"></i>@L["Fichajes"]</h4>
+        <small class="text-muted">@L["Registro de jornada: entrada y salida de cada empleado."]</small>
+    </div>
+</div>
+
+@* ── Mi fichaje ── *@
+<div class="fich-yo">
+    @if (_estado == null)
+    {
+        <LoadingSpinner />
+    }
+    else
+    {
+        <div class="fich-yo-info">
+            <div class="fich-yo-estado @(_estado.Dentro ? "dentro" : "")">
+                <i class="fas @(_estado.Dentro ? "fa-user-check" : "fa-user-slash")"></i>
+                @if (_estado.Dentro)
+                {
+                    <span>@L.F("Estás dentro desde las {0}", _estado.Abierto!.Entrada.ToString("HH:mm"))</span>
+                }
+                else
+                {
+                    <span>@L["Ahora no estás fichado"]</span>
+                }
+            </div>
+            <div class="text-muted">@L.F("Hoy llevas {0}", Horas(_estado.MinutosHoy))</div>
+        </div>
+        <button class="btn btn-lg @(_estado.Dentro ? "btn-danger" : "btn-success") fich-boton" @onclick="Fichar" disabled="@_enviando">
+            <i class="fas @(_estado.Dentro ? "fa-sign-out-alt" : "fa-sign-in-alt") me-2"></i>
+            @L.T(_estado.Dentro ? "Fichar salida" : "Fichar entrada")
+        </button>
+    }
+</div>
+
+@* ── Registro ── *@
+<div class="cafe-filtros">
+    <div>
+        <label class="form-label small">@L["Desde"]</label>
+        <input type="date" class="form-control" @bind="_desde" @bind:after="Cargar" />
+    </div>
+    <div>
+        <label class="form-label small">@L["Hasta"]</label>
+        <input type="date" class="form-control" @bind="_hasta" @bind:after="Cargar" />
+    </div>
+    @if (AuthState.IsAdmin)
+    {
+        <div>
+            <label class="form-label small">@L["Empleado"]</label>
+            <select class="form-select" @bind="_usuario" @bind:after="Cargar">
+                <option value="">@L["Todos"]</option>
+                @foreach (var u in _usuarios)
+                {
+                    <option value="@u.Username">@u.Nombre</option>
+                }
+            </select>
+        </div>
+    }
+    <div class="d-flex gap-2 align-items-end">
+        <button class="btn btn-outline-secondary" @onclick="() => Rango(0)">@L["Este mes"]</button>
+        <button class="btn btn-outline-secondary" @onclick="() => Rango(-1)">@L["Mes pasado"]</button>
+        <button class="btn btn-outline-success" @onclick="Exportar" disabled="@(_fichajes.Count == 0)" title="@L["Descargar para Excel"]">
+            <i class="fas fa-file-csv"></i>
+        </button>
+    </div>
+</div>
+
+@if (_cargando)
+{
+    <LoadingSpinner />
+}
+else
+{
+    @if (_fichajes.Count > 0)
+    {
+        <div class="fich-totales">
+            @foreach (var g in _fichajes.GroupBy(f => f.Usuario).OrderByDescending(g => g.Sum(f => f.Minutos)))
+            {
+                <div class="fich-total">
+                    <b>@g.First().Nombre</b>
+                    <span>@Horas(g.Sum(f => f.Minutos))</span>
+                    <small class="text-muted">@L.F("{0} días", g.Select(f => f.Entrada.Date).Distinct().Count())</small>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="cafe-tabla-wrap">
+        <table class="table cafe-tabla align-middle">
+            <thead>
+                <tr>
+                    <th>@L["Empleado"]</th>
+                    <th>@L["Día"]</th>
+                    <th>@L["Entrada"]</th>
+                    <th>@L["Salida"]</th>
+                    <th class="text-end">@L["Horas"]</th>
+                    <th>@L["Nota"]</th>
+                    @if (AuthState.IsAdmin) { <th></th> }
+                </tr>
+            </thead>
+            <tbody>
+                @if (_fichajes.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">@L["No hay fichajes en estas fechas."]</td></tr>
+                }
+                @foreach (var f in _fichajes)
+                {
+                    <tr>
+                        <td>@f.Nombre</td>
+                        <td>@f.Entrada.ToString("ddd dd/MM", L.Cultura)</td>
+                        <td>@f.Entrada.ToString("HH:mm")</td>
+                        <td>
+                            @if (f.Salida is DateTime s)
+                            {
+                                @(s.Date == f.Entrada.Date ? s.ToString("HH:mm") : s.ToString("dd/MM HH:mm"))
+                            }
+                            else
+                            {
+                                <span class="badge bg-success">@L["Dentro"]</span>
+                            }
+                        </td>
+                        <td class="text-end fw-semibold">@Horas(f.Minutos)</td>
+                        <td class="small">
+                            @f.Nota
+                            @if (!string.IsNullOrEmpty(f.ModificadoPor))
+                            {
+                                <span class="badge bg-warning text-dark ms-1" title="@L.F("Corregido por {0}", f.ModificadoPor)">
+                                    <i class="fas fa-pen"></i>
+                                </span>
+                            }
+                        </td>
+                        @if (AuthState.IsAdmin)
+                        {
+                            <td class="text-end">
+                                <button class="btn btn-sm btn-light" @onclick="() => Editar(f)" title="@L["Corregir"]"><i class="fas fa-pen"></i></button>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (_editando != null)
+{
+    <div class="tpv-modal-fondo" @onclick="() => _editando = null"></div>
+    <div class="tpv-modal" role="dialog">
+        <h4 class="tpv-modal-tit">@L.F("Corregir fichaje de {0}", _editando.Nombre)</h4>
+        <p class="small text-muted">@L["La corrección queda anotada con tu nombre."]</p>
+        <label class="form-label">@L["Entrada"]</label>
+        <input type="datetime-local" class="form-control form-control-lg mb-3" @bind="_edEntrada" />
+        <label class="form-label">@L["Salida"]</label>
+        <input type="datetime-local" class="form-control form-control-lg mb-1" @bind="_edSalida" />
+        <button class="btn btn-link btn-sm p-0 mb-3" @onclick="() => _edSalida = null">@L["Sin salida (sigue dentro)"]</button>
+        <label class="form-label d-block">@L["Motivo"]</label>
+        <input class="form-control" maxlength="300" placeholder="@L["Ej: olvidó fichar la salida"]" @bind="_edNota" />
+        @if (!string.IsNullOrEmpty(_error)) { <div class="alert alert-danger mt-3 mb-0 py-2">@L.T(_error)</div> }
+        <div class="tpv-modal-botones">
+            <button class="btn btn-outline-secondary btn-lg" @onclick="() => _editando = null">@L["Cancelar"]</button>
+            <button class="btn btn-primary btn-lg flex-grow-1" @onclick="GuardarEdicion" disabled="@_enviando">@L["Guardar"]</button>
+        </div>
+    </div>
+}
+
+@code {
+    FichajeEstadoDto? _estado;
+    List<FichajeDto> _fichajes = new();
+    List<UsuarioAdminDto> _usuarios = new();
+    DateTime _desde = new(DateTime.Today.Year, DateTime.Today.Month, 1), _hasta = DateTime.Today;
+    string _usuario = "", _error = "";
+    bool _cargando = true, _enviando;
+
+    FichajeDto? _editando;
+    DateTime _edEntrada;
+    DateTime? _edSalida;
+    string? _edNota;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState.IsAdmin)
+        {
+            var u = await UsuarioSvc.GetAllAsync();
+            if (u.ok) _usuarios = u.data.Where(x => x.Activo).OrderBy(x => x.Nombre).ToList();
+        }
+        await Task.WhenAll(CargarEstado(), Cargar());
+    }
+
+    async Task CargarEstado()
+    {
+        var r = await Svc.GetFichajeAsync();
+        if (r.ok) _estado = r.data;
+    }
+
+    async Task Cargar()
+    {
+        _cargando = true;
+        if (_hasta < _desde) _hasta = _desde;
+        var r = await Svc.GetFichajesAsync(_desde, _hasta, AuthState.IsAdmin ? _usuario : null);
+        _fichajes = r.data ?? new();
+        if (!r.ok) Notif.Error(L.T(r.msg));
+        _cargando = false;
+    }
+
+    async Task Rango(int meses)
+    {
+        var inicio = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(meses);
+        _desde = inicio;
+        _hasta = meses == 0 ? DateTime.Today : inicio.AddMonths(1).AddDays(-1);
+        await Cargar();
+    }
+
+    async Task Fichar()
+    {
+        if (_estado == null) return;
+        _enviando = true;
+        var (ok, msg, _) = await Svc.FicharAsync(!_estado.Dentro);
+        _enviando = false;
+        if (ok) Notif.Success(L.T(msg)); else Notif.Error(L.T(msg));
+        await Task.WhenAll(CargarEstado(), Cargar());
+    }
+
+    void Editar(FichajeDto f)
+    {
+        _editando = f;
+        _edEntrada = f.Entrada;
+        _edSalida = f.Salida;
+        _edNota = f.Nota;
+        _error = "";
+    }
+
+    async Task GuardarEdicion()
+    {
+        if (_editando == null) return;
+        _enviando = true;
+        var (ok, msg, _) = await Svc.EditarFichajeAsync(_editando.Id,
+            new FichajeEditDto { Entrada = _edEntrada, Salida = _edSalida, Nota = _edNota });
+        _enviando = false;
+        if (!ok) { _error = msg; return; }
+        Notif.Success(L.T(msg));
+        _editando = null;
+        await Task.WhenAll(CargarEstado(), Cargar());
+    }
+
+    string Horas(int minutos) => $"{minutos / 60} h {minutos % 60:00} min";
+
+    async Task Exportar()
+    {
+        static string C(string? s) => "\"" + (s ?? "").Replace("\"", "\"\"") + "\"";
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine(string.Join(";", new[] { "Empleado", "Usuario", "Día", "Entrada", "Salida", "Horas", "Nota", "Corregido por" }
+            .Select(t => C(L[t]))));
+        foreach (var f in _fichajes.OrderBy(f => f.Entrada))
+            sb.AppendLine(string.Join(";",
+                C(f.Nombre), C(f.Usuario), C(f.Entrada.ToString("yyyy-MM-dd")), C(f.Entrada.ToString("HH:mm")),
+                C(f.Salida?.ToString("yyyy-MM-dd HH:mm")), C((f.Minutos / 60m).ToString("0.00", L.Cultura)),
+                C(f.Nota), C(f.ModificadoPor)));
+        await JS.InvokeVoidAsync("descargarCsv", sb.ToString(), $"fichajes_{_desde:yyyyMMdd}_{_hasta:yyyyMMdd}.csv");
+    }
+}

@@ -52,6 +52,15 @@ public class TenantProvisioningService : ITenantProvisioningService
             return (false, "País no válido.", null);
         if (!Textos.Disponibles.Contains(idioma))
             return (false, "Idioma no disponible.", null);
+        var tipo = string.IsNullOrWhiteSpace(dto.Tipo) ? "taller" : dto.Tipo.Trim().ToLowerInvariant();
+        if (tipo is not ("taller" or "cafeteria"))
+            return (false, "Tipo de negocio no válido.", null);
+        // El TPV de cafetería está pensado para Marruecos: si no se dice el país, es Marruecos (y en francés)
+        if (tipo == "cafeteria" && pais == null)
+        {
+            pais = PerfilPais.Marruecos.Pais;
+            if (string.IsNullOrWhiteSpace(dto.Idioma)) idioma = "fr";
+        }
         if (await _empresaRepo.ExisteNombreAsync(nombre))
             return (false, $"Ya existe una empresa llamada «{nombre}».", null);
 
@@ -80,6 +89,8 @@ public class TenantProvisioningService : ITenantProvisioningService
                 await connTenant.ExecuteAsync(
                     "UPDATE configuracion SET valor = @Email WHERE clave = 'empresa_email' AND COALESCE(valor, '') = ''",
                     new { Email = emailEmpresa });
+            if (tipo == "cafeteria")
+                await CartaCafeteria.SembrarAsync(connTenant, pais);
             _log.LogInformation("[Tenant] Tablas migradas en schema '{Schema}'", schema);
 
             // ── 3. Registrar empresa en tabla maestra (public) ────
@@ -92,6 +103,7 @@ public class TenantProvisioningService : ITenantProvisioningService
                 EmailContacto = emailEmpresa,
                 Activa        = true,
                 FechaCreacion = DateTime.UtcNow,
+                Tipo          = tipo,
             };
             empresa.Id = await _empresaRepo.CreateAsync(empresa);
             _log.LogInformation("[Tenant] Empresa '{Nombre}' registrada id={Id}", nombre, empresa.Id);
@@ -106,7 +118,11 @@ public class TenantProvisioningService : ITenantProvisioningService
                 new
                 {
                     // usuarios.nombre admite 100 caracteres; el de la empresa, 200
-                    Nombre    = "Administrador " + (nombre.Length > 86 ? nombre[..86] : nombre),
+                    Nombre    = idioma switch
+                    {
+                        "fr" => "Administrateur ", "en" => "Administrator ", "it" => "Amministratore ", "ar" => "مدير ",
+                        _    => "Administrador ",
+                    } + (nombre.Length > 84 ? nombre[..84] : nombre),
                     Username  = username,
                     Email     = adminEmail,
                     Hash      = hash,
@@ -123,6 +139,7 @@ public class TenantProvisioningService : ITenantProvisioningService
                 EmailContacto = empresa.EmailContacto,
                 Activa        = empresa.Activa,
                 FechaCreacion = empresa.FechaCreacion,
+                Tipo          = empresa.Tipo,
             });
         }
         catch (Exception ex)

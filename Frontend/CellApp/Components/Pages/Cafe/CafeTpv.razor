@@ -1,0 +1,1561 @@
+@page "/cafe"
+@layout CafeLayout
+@rendermode InteractiveServer
+@inject CafeApiService Svc
+@inject CajaApiService CajaSvc
+@inject AuthStateService AuthState
+@inject NotificacionService Notif
+@inject IConfiguration Config
+@implements IDisposable
+
+<PageTitle>@L["TPV Cafetería"]</PageTitle>
+
+@* ── Estado: caja, fichaje, barra/mesas ── *@
+<div class="tpv-estado">
+    @if (_caja == null)
+    {
+        <button class="tpv-chip tpv-chip-mal" @onclick="() => _modal = Modal.AbrirCaja" disabled="@_cargando">
+            <i class="fas fa-lock"></i>@L["Caja cerrada — Abrir caja"]
+        </button>
+    }
+    else
+    {
+        <span class="tpv-chip tpv-chip-ok"><i class="fas fa-cash-register"></i>@L.F("Caja abierta · {0}", Dinero(_caja.TotalVentas - Entradas + Salidas))</span>
+        <button class="tpv-chip" @onclick="AbrirMovimiento" title="@L["Entrada o salida de dinero"]"><i class="fas fa-exchange-alt"></i><span class="tpv-chip-txt">@L["Entrada / salida"]</span></button>
+        @if (AuthState.IsAdmin)
+        {
+            <button class="tpv-chip" @onclick="AbrirCierre"><i class="fas fa-door-closed"></i>@L["Cerrar caja"]</button>
+        }
+    }
+
+    @if (_fichaje?.Dentro == true)
+    {
+        <button class="tpv-chip tpv-chip-ok" @onclick="() => Fichar(false)" disabled="@_fichando">
+            <i class="fas fa-user-check"></i>@L.F("Dentro desde {0} · Fichar salida", _fichaje.Abierto!.Entrada.ToString("HH:mm"))
+        </button>
+    }
+    else if (_fichaje != null)
+    {
+        <button class="tpv-chip tpv-chip-aviso" @onclick="() => Fichar(true)" disabled="@_fichando">
+            <i class="fas fa-user-clock"></i>@L["Fichar entrada"]
+        </button>
+    }
+
+    @if (AuthState.IsAdmin && (_carta?.AvisosStock ?? 0) > 0)
+    {
+        <a class="tpv-chip tpv-chip-aviso" href="/cafe/stock"><i class="fas fa-exclamation-triangle"></i>@L.F("{0} ingredientes bajo mínimo", _carta!.AvisosStock)</a>
+    }
+
+    <span class="ms-auto"></span>
+    @if (AuthState.IsAdmin && _carta != null)
+    {
+        <button class="tpv-chip tpv-chip-fotos @(_modoFotos ? "activo" : "")" @onclick="() => _modoFotos = !_modoFotos" title="@L["Cambiar fotos"]">
+            <i class="fas @(_modoFotos ? "fa-check" : "fa-camera")"></i><span class="tpv-chip-txt">@L.T(_modoFotos ? "Terminar de cambiar fotos" : "Cambiar fotos")</span>
+        </button>
+    }
+    <button class="tpv-chip" @onclick="AbrirVentas" title="@L["Últimas ventas"]"><i class="fas fa-receipt"></i><span class="tpv-chip-txt">@L["Últimas ventas"]</span></button>
+</div>
+@if (_carta != null)
+{
+    <div class="tpv-vistas">
+        <button class="@(_vista == Vista.Barra && _cuenta == null && !_llevar ? "activa" : "")" @onclick="() => IrABarra(false)"><i class="fas fa-mug-hot"></i>@L["Barra"]</button>
+        <button class="@(_vista == Vista.Barra && _cuenta == null && _llevar ? "activa" : "")" @onclick="() => IrABarra(true)"><i class="fas fa-shopping-bag"></i>@L["Para llevar"]</button>
+        <button class="@(_vista == Vista.Mesas || _cuenta != null ? "activa" : "")" @onclick="IrAMesas">
+            <i class="fas fa-chair"></i>@L["Mesas"]
+            @if (_abiertas > 0) { <span class="tpv-vistas-n">@_abiertas</span> }
+        </button>
+    </div>
+}
+@if (_modoFotos)
+{
+    <div class="tpv-aviso-fotos"><i class="fas fa-hand-pointer me-2"></i>@L["Toca un producto o una categoría para cambiar su foto o su icono."]</div>
+}
+
+@if (_cargando)
+{
+    <LoadingSpinner />
+}
+else if (_carta == null)
+{
+    <div class="alert alert-danger">@L.T(_error)</div>
+}
+else if (_vista == Vista.Mesas && _cuenta == null)
+{
+    @* ── Mesas ── *@
+    <div class="tpv-mesas-cab">
+        <h5 class="mb-0"><i class="fas fa-chair me-2"></i>@L["Mesas y cuentas abiertas"]</h5>
+        <button class="btn btn-primary" @onclick="AbrirNuevaCuenta"><i class="fas fa-plus me-1"></i>@L["Cuenta sin mesa"]</button>
+    </div>
+    @if (_mesas == null)
+    {
+        <LoadingSpinner />
+    }
+    else
+    {
+        @if (_mesas.Count == 0)
+        {
+            <div class="tpv-vacio">
+                @L["Todavía no hay mesas."]
+                @if (AuthState.IsAdmin) { <a href="/cafe/mesas" class="ms-1">@L["Crear mesas"]</a> }
+            </div>
+        }
+        @foreach (var zona in _mesas.GroupBy(m => m.Zona ?? ""))
+        {
+            @if (zona.Key.Length > 0) { <div class="tpv-zona">@zona.Key</div> }
+            <div class="tpv-mesas">
+                @foreach (var m in zona)
+                {
+                    <button class="tpv-mesa @(m.CuentaId != null ? "ocupada" : "") @(EsTerraza(m) ? "terraza" : "")" @onclick="() => AbrirMesa(m)" disabled="@_enviando">
+                        <span class="tpv-mesa-nombre">@m.Nombre</span>
+                        @if (m.CuentaId != null)
+                        {
+                            <b>@Dinero(m.Total)</b>
+                            <small><i class="far fa-clock me-1"></i>@Minutos(m.Minutos) · @L.F("{0} uds.", m.Unidades)</small>
+                        }
+                        else
+                        {
+                            <small>@L["Libre"]</small>
+                        }
+                    </button>
+                }
+            </div>
+        }
+        var sinMesa = (_cuentas ?? new()).Where(cu => cu.MesaId == null).ToList();
+        @if (sinMesa.Count > 0)
+        {
+            <div class="tpv-zona">@L["Cuentas sin mesa"]</div>
+            <div class="tpv-mesas">
+                @foreach (var c in sinMesa)
+                {
+                    <button class="tpv-mesa ocupada cuenta" @onclick="() => AbrirCuenta(c.Id)">
+                        <span class="tpv-mesa-nombre">@c.Nombre</span>
+                        <b>@Dinero(c.Total)</b>
+                        <small><i class="far fa-clock me-1"></i>@Minutos(c.Minutos)</small>
+                    </button>
+                }
+            </div>
+        }
+    }
+}
+else
+{
+    <div class="tpv @(_modoFotos ? "modo-fotos" : "")">
+        @* ── Carta ── *@
+        <section class="tpv-carta">
+            <div class="tpv-buscar">
+                <i class="fas fa-search"></i>
+                <input type="search" placeholder="@L["Buscar en la carta…"]" @bind="_buscar" @bind:event="oninput" />
+            </div>
+            @if (_carta.Tarifas.Count > 0)
+            {
+                <div class="tpv-tarifas">
+                    <span class="tpv-tarifas-tit"><i class="fas fa-tags"></i>@L["Tarifa"]</span>
+                    <button class="tpv-tarifa @(_tarifa == null ? "activa" : "")" style="--tar:#475569" @onclick="() => ElegirTarifa(null)">@L["Carta"]</button>
+                    @foreach (var t in _carta.Tarifas)
+                    {
+                        <button class="tpv-tarifa @(_tarifa == t.Id ? "activa" : "")" style="--tar:@(t.Color ?? "#0d9488")"
+                                title="@(t.HoraDesde != null ? $"{t.HoraDesde}–{t.HoraHasta}" : "")" @onclick="() => ElegirTarifa(t.Id)">
+                            @if (t.HoraDesde != null) { <i class="far fa-clock me-1"></i> }@t.Nombre
+                        </button>
+                    }
+                </div>
+            }
+            <div class="tpv-cats">
+                <button class="tpv-cat @(_categoria == null ? "activa" : "")" style="--cat:#2f45c4" @onclick="() => _categoria = null"><i class="fas fa-th-large me-1"></i>@L["Todo"]</button>
+                @foreach (var c in _carta.Categorias)
+                {
+                    <button class="tpv-cat @(_categoria == c.Id ? "activa" : "")" style="--cat:@ColorDe(c.Id)"
+                            @onclick="() => TocarCategoria(c)">
+                        @if (!string.IsNullOrEmpty(c.Imagen))
+                        {
+                            <span class="tpv-cat-foto"><img src="@(_apiBase + c.Imagen)" alt="" loading="lazy" /></span>
+                        }
+                        else if (!string.IsNullOrEmpty(c.Icono))
+                        {
+                            <span class="tpv-cat-foto ico">@c.Icono</span>
+                        }
+                        else if (_modoFotos)
+                        {
+                            <span class="tpv-cat-foto ico"><i class="fas fa-camera"></i></span>
+                        }
+                        @NombreVer(c)
+                    </button>
+                }
+            </div>
+
+            <div class="tpv-productos">
+                @foreach (var p in ProductosVisibles)
+                {
+                    var n = CantidadEnTicket(p.Id);
+                    <button class="tpv-prod @(n > 0 ? "en-ticket" : "")" style="--cat:@ColorDe(p.CategoriaId)" @onclick="() => TocarProducto(p)">
+                        @if (n > 0) { <span class="tpv-prod-n">@n</span> }
+                        @if (_modoFotos) { <span class="tpv-prod-editar"><i class="fas fa-camera"></i></span> }
+                        else if (p.Grupos.Count > 0) { <span class="tpv-prod-opc" title="@L["Con opciones"]"><i class="fas fa-sliders-h"></i></span> }
+                        <span class="tpv-prod-foto">
+                            @if (!string.IsNullOrEmpty(p.Imagen))
+                            {
+                                <img src="@(_apiBase + p.Imagen)" alt="" loading="lazy" />
+                            }
+                            else
+                            {
+                                <span class="tpv-prod-ico">@(string.IsNullOrEmpty(p.Icono) ? Inicial(p.Nombre) : p.Icono)</span>
+                            }
+                        </span>
+                        <span class="tpv-prod-txt">
+                            <span class="tpv-prod-nombre">@NombreVer(p)</span>
+                            <span class="tpv-prod-precio">@Dinero(PrecioDe(p))</span>
+                        </span>
+                    </button>
+                }
+                @if (!ProductosVisibles.Any())
+                {
+                    <div class="tpv-vacio">@L["No hay productos."]</div>
+                }
+            </div>
+        </section>
+
+        @* ── Ticket (barra) o cuenta (mesa) ── *@
+        <section class="tpv-ticket @(_ticketAbierto ? "abierto" : "") @(_cuenta != null ? "es-cuenta" : "")">
+            <div class="tpv-ticket-cab">
+                @if (_cuenta != null)
+                {
+                    <button class="tpv-ticket-volver" @onclick="VolverAMesas" title="@L["Mesas"]"><i class="fas fa-arrow-left"></i></button>
+                    <h5 class="flex-grow-1 text-truncate" role="button" @onclick="AbrirOpcionesCuenta">
+                        <i class="fas @(_cuenta.MesaId != null ? "fa-chair" : "fa-user") me-2"></i>@_cuenta.Nombre
+                        @if (TarifaActual is { } tc) { <span class="tpv-ticket-tarifa" style="--tar:@(tc.Color ?? "#0d9488")">@tc.Nombre</span> }
+                        <i class="fas fa-ellipsis-h ms-2 small opacity-75"></i>
+                    </h5>
+                }
+                else
+                {
+                    <h5><i class="fas @(_llevar ? "fa-shopping-bag" : "fa-receipt") me-2"></i>@L.T(_llevar ? "Para llevar" : "Ticket")
+                        @if (TarifaActual is { } ta) { <span class="tpv-ticket-tarifa" style="--tar:@(ta.Color ?? "#0d9488")">@ta.Nombre</span> }
+                    </h5>
+                    @if (_lineas.Count > 0)
+                    {
+                        <button class="btn btn-sm btn-link text-danger" @onclick="Vaciar">@L["Vaciar"]</button>
+                    }
+                }
+                <button class="tpv-ticket-cerrar" @onclick="() => _ticketAbierto = false" title="@L["Cerrar"]"><i class="fas fa-times"></i></button>
+            </div>
+
+            <div class="tpv-lineas">
+                @if (!VLineas.Any())
+                {
+                    <div class="tpv-vacio"><i class="fas fa-mug-hot fa-2x mb-2 d-block"></i>@L["Toca un producto para añadirlo."]</div>
+                }
+                @foreach (var l in VLineas)
+                {
+                    <div class="tpv-linea @(_separar && l.IdCuenta is int sid && _sel.Contains(sid) ? "elegida" : "")">
+                        @if (_separar && l.IdCuenta is int idSel)
+                        {
+                            <input type="checkbox" class="form-check-input tpv-linea-check" checked="@_sel.Contains(idSel)" @onchange="() => AlternarSel(idSel)" />
+                        }
+                        <div class="tpv-linea-nombre">
+                            <b>@l.Descripcion</b>
+                            <small>
+                                @Dinero(l.Unitario)
+                                @if (l.ACocina)
+                                {
+                                    <span class="tpv-linea-cocina @(l.Enviada ? "enviada" : "")" title="@L.T(l.Enviada ? "Enviado a cocina" : "Para cocina")">
+                                        <i class="fas @(l.Enviada ? "fa-check" : "fa-fire")"></i>
+                                    </span>
+                                }
+                            </small>
+                            @if (!string.IsNullOrEmpty(l.Nota)) { <small class="tpv-linea-nota"><i class="fas fa-sticky-note me-1"></i>@l.Nota</small> }
+                        </div>
+                        @if (l.Local is { } loc && loc.Producto.ACocina)
+                        {
+                            <button class="tpv-linea-notabtn" title="@L["Nota para cocina"]" @onclick="() => AbrirNota(loc)"><i class="fas fa-pen"></i></button>
+                        }
+                        <div class="tpv-linea-cant">
+                            <button @onclick="() => Cambiar(l, -1)" title="@L["Quitar uno"]" disabled="@_enviando"><i class="fas @(l.Cantidad == 1 ? "fa-trash-alt" : "fa-minus")"></i></button>
+                            <span>@l.Cantidad</span>
+                            <button @onclick="() => Cambiar(l, +1)" title="@L["Añadir uno"]" disabled="@_enviando"><i class="fas fa-plus"></i></button>
+                        </div>
+                        <div class="tpv-linea-total">@Dinero(l.Total)</div>
+                    </div>
+                }
+            </div>
+
+            <div class="tpv-ticket-pie">
+                @if (_cuenta != null && _cuenta.Lineas.Count > 0)
+                {
+                    <div class="tpv-cuenta-acciones">
+                        @{ var nuevas = _cuenta.Lineas.Count(l => l.ACocina && !l.Enviada); }
+                        <button class="btn btn-warning flex-grow-1" @onclick="EnviarCocina" disabled="@(_enviando || nuevas == 0)">
+                            <i class="fas fa-fire me-1"></i>@L["Enviar a cocina"] @if (nuevas > 0) { <span class="badge bg-dark ms-1">@nuevas</span> }
+                        </button>
+                        <button class="btn @(_separar ? "btn-info" : "btn-outline-info")" @onclick="AlternarSeparar" title="@L["Pagar por separado"]">
+                            <i class="fas fa-cut me-1"></i>@L["Separar"]
+                        </button>
+                    </div>
+                }
+                <div class="tpv-desglose">
+                    <span>@L["Base imponible"] <b>@Dinero(BaseDe(Total))</b></span>
+                    <span>@L.F("IVA {0} %", _carta.Iva.ToString("0.##")) <b>@Dinero(Total - BaseDe(Total))</b></span>
+                </div>
+                <div class="tpv-total"><span>@L.T(_separar ? "Total elegido" : "Total")</span><b>@Dinero(Total)</b></div>
+                <button class="tpv-cobrar" disabled="@(!LineasACobrar.Any())" @onclick="AbrirCobro">
+                    <i class="fas fa-hand-holding-usd me-2"></i>@L["Cobrar"]
+                </button>
+            </div>
+        </section>
+    </div>
+
+    @* Barra inferior del móvil: abre el ticket *@
+    @if (!_ticketAbierto)
+    {
+        <button class="tpv-barra-movil" @onclick="() => _ticketAbierto = true">
+            <span><i class="fas @(_cuenta != null ? "fa-chair" : _llevar ? "fa-shopping-bag" : "fa-receipt") me-2"></i>@(_cuenta?.Nombre ?? L.F(_llevar ? "Para llevar ({0})" : "Ticket ({0})", _lineas.Sum(l => l.Cantidad)))</span>
+            <b>@Dinero(Total)</b>
+        </button>
+    }
+}
+
+@* ══════════ Ventanas ══════════ *@
+@if (_modal != Modal.Ninguno)
+{
+    <div class="tpv-modal-fondo" @onclick="CerrarModal"></div>
+    <div class="tpv-modal @(_modal is Modal.Cobro or Modal.Opciones or Modal.CerrarCaja ? "ancho" : "")" role="dialog">
+        @switch (_modal)
+        {
+            case Modal.Cobro:
+                <h4 class="tpv-modal-tit">@L["Cobrar"] @if (_cuenta != null) { <small class="text-muted ms-1">· @_cuenta.Nombre</small> }</h4>
+                <div class="tpv-cobro-total">@Dinero(TotalCobro)</div>
+                <div class="tpv-desglose centrado">
+                    <span>@L["Base imponible"] <b>@Dinero(BaseDe(TotalCobro))</b></span>
+                    <span>@L.F("IVA {0} %", _carta!.Iva.ToString("0.##")) <b>@Dinero(TotalCobro - BaseDe(TotalCobro))</b></span>
+                    @if (_cuenta == null && _llevar) { <span class="tpv-llevar"><i class="fas fa-shopping-bag me-1"></i>@L["Para llevar"]</span> }
+                </div>
+                @if (_propina > 0) { <div class="text-center text-muted mb-2">@L.F("+ {0} de propina = {1}", Dinero(_propina), Dinero(TotalCobro + _propina))</div> }
+                @if (_cuenta != null && !_separar)
+                {
+                    <div class="tpv-dividir">
+                        <span>@L["Dividir entre"]</span>
+                        <button @onclick="() => _personas = Math.Max(1, _personas - 1)">−</button>
+                        <b>@_personas</b>
+                        <button @onclick="() => _personas = Math.Min(30, _personas + 1)">+</button>
+                        @if (_personas > 1) { <span class="ms-2">= <b>@Dinero(Math.Ceiling(TotalCobro / _personas * 100) / 100)</b> @L["por persona"]</span> }
+                    </div>
+                }
+                <div class="tpv-metodos">
+                    @foreach (var (m, ico) in MetodosEmpresa)
+                    {
+                        <button class="tpv-metodo @(_metodo == m ? "activo" : "")" @onclick="() => ElegirMetodo(m)">
+                            <i class="@ico"></i>@L.T(NombreMetodo(m))
+                        </button>
+                    }
+                </div>
+
+                @if (_carta!.Propinas)
+                {
+                    <label class="form-label mt-3 mb-1"><i class="fas fa-heart me-1 text-danger"></i>@L["Propina"]</label>
+                    <div class="tpv-propinas">
+                        <button class="@(_propina == 0 ? "activo" : "")" @onclick="() => _propina = 0">@L["Sin propina"]</button>
+                        @foreach (var pct in new[] { 5, 10 })
+                        {
+                            var imp = Math.Round(TotalCobro * pct / 100, 2);
+                            <button class="@(_propina == imp && imp > 0 ? "activo" : "")" @onclick="() => _propina = imp">@pct % · @Dinero(imp)</button>
+                        }
+                        @{ var redondeo = Math.Ceiling(TotalCobro) - TotalCobro; }
+                        @if (redondeo > 0)
+                        {
+                            <button class="@(_propina == redondeo ? "activo" : "")" @onclick="() => _propina = redondeo">@L["Redondear"] · @Dinero(redondeo)</button>
+                        }
+                        <input class="form-control form-control-sm" type="number" step="0.10" min="0" inputmode="decimal" placeholder="@L["Otra"]"
+                               value="@(_propina > 0 ? _propina.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")"
+                               @onchange="e => _propina = LeerDecimal(e.Value?.ToString()) ?? 0" />
+                    </div>
+                }
+
+                @if (_metodo == "efectivo")
+                {
+                    <label class="form-label mt-3">@L["Entregado"]</label>
+                    <input class="form-control form-control-lg text-end" type="number" step="0.01" min="0" inputmode="decimal"
+                           @bind="_entregado" @bind:event="oninput" />
+                    <div class="tpv-billetes">
+                        <button @onclick="() => _entregado = APagar">@L["Exacto"]</button>
+                        @foreach (var b in _carta.Billetes.Where(b => b >= APagar).Take(4))
+                        {
+                            <button @onclick="() => _entregado = b">@Dinero(b)</button>
+                        }
+                    </div>
+                    @if (_entregado is decimal e && e >= APagar)
+                    {
+                        <div class="tpv-cambio">@L["Cambio"] <b>@Dinero(e - APagar)</b></div>
+                    }
+                    else if (_entregado is decimal e2 && e2 > 0)
+                    {
+                        <div class="tpv-cambio text-danger">@L.F("Faltan {0}", Dinero(APagar - e2))</div>
+                    }
+                }
+
+                @if (_metodo != "efectivo")
+                {
+                    <label class="form-label mt-3">@L.T(_metodo == "tarjeta" ? "Nº de autorización del datáfono (opcional)" : "Referencia del pago (opcional)")</label>
+                    <input class="form-control" maxlength="40" autocomplete="off" @bind="_referencia" />
+                }
+
+                @if (_carta.SellosRegalo > 0)
+                {
+                    <div class="tpv-fidelidad">
+                        <div class="tpv-fidelidad-tit"><i class="fas fa-stamp me-2"></i>@L["Tarjeta de fidelidad"]</div>
+                        @if (_cliente != null)
+                        {
+                            var enTarjeta = _cliente.Sellos >= _carta.SellosRegalo ? _carta.SellosRegalo : _cliente.Sellos;
+                            <div class="tpv-fidelidad-cli">
+                                <div class="flex-grow-1">
+                                    <b>@_cliente.Nombre</b> <small class="text-muted">@_cliente.Telefono</small>
+                                    <div class="tpv-sellos">
+                                        @for (var i = 0; i < _carta.SellosRegalo; i++)
+                                        {
+                                            <span class="@(i < enTarjeta ? "lleno" : "")">☕</span>
+                                        }
+                                        <small class="ms-1">@L.F("{0} sellos", _cliente.Sellos)</small>
+                                    </div>
+                                </div>
+                                <button class="btn btn-sm btn-link" @onclick="QuitarCliente">@L["Cambiar"]</button>
+                            </div>
+                            var puede = _cliente.Sellos / _carta.SellosRegalo - _regalos.Count;
+                            @if (_cliente.Sellos >= _carta.SellosRegalo)
+                            {
+                                <div class="tpv-regalos">
+                                    <span class="me-1"><i class="fas fa-gift me-1"></i>@L["Regalar:"]</span>
+                                    @foreach (var (pid, nombre) in Regalables)
+                                    {
+                                        var ya = _regalos.Count(r => r == pid);
+                                        <button class="@(ya > 0 ? "activo" : "")" disabled="@(ya == 0 && puede <= 0)" @onclick="() => AlternarRegalo(pid)">
+                                            🎁 @nombre @if (ya > 0) { <b>×@ya</b> }
+                                        </button>
+                                    }
+                                    @if (!Regalables.Any()) { <small class="text-muted">@L["No hay en el ticket nada que se pueda regalar."]</small> }
+                                </div>
+                            }
+                        }
+                        else if (_cliNuevo)
+                        {
+                            <div class="d-flex gap-2 flex-wrap">
+                                <input class="form-control" style="flex:1 1 140px" placeholder="@L["Nombre"]" maxlength="100" @bind="_cliNombre" />
+                                <input class="form-control" style="flex:1 1 140px" placeholder="@L["Teléfono"]" inputmode="tel" maxlength="20" @bind="_cliTel" />
+                                <button class="btn btn-success" @onclick="CrearCliente" disabled="@_enviando">@L["Dar de alta"]</button>
+                                <button class="btn btn-link" @onclick="() => _cliNuevo = false">@L["Cancelar"]</button>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="d-flex gap-2">
+                                <input class="form-control" type="search" placeholder="@L["Teléfono o nombre del cliente"]" @bind="_cliBuscar" @bind:event="oninput" @bind:after="BuscarCliente" />
+                                <button class="btn btn-outline-success text-nowrap" @onclick="NuevoCliente"><i class="fas fa-user-plus me-1"></i>@L["Nuevo"]</button>
+                            </div>
+                            @foreach (var cli in _cliResultados)
+                            {
+                                <button class="tpv-cli-res" @onclick="() => ElegirCliente(cli)">
+                                    <b>@cli.Nombre</b> <small>@cli.Telefono</small> <span class="ms-auto">☕ @cli.Sellos</span>
+                                </button>
+                            }
+                        }
+                    </div>
+                }
+
+                @if (!string.IsNullOrEmpty(_errorModal)) { <div class="alert alert-danger mt-3 mb-0 py-2">@L.T(_errorModal)</div> }
+                <div class="tpv-modal-botones">
+                    <button class="btn btn-outline-secondary btn-lg" @onclick="CerrarModal">@L["Cancelar"]</button>
+                    <button class="btn btn-success btn-lg flex-grow-1" @onclick="Cobrar" disabled="@(_enviando || !PuedeCobrar)">
+                        @if (_enviando) { <span class="spinner-border spinner-border-sm me-2"></span> }
+                        <i class="fas fa-check me-2"></i>@L["Confirmar cobro"]
+                    </button>
+                </div>
+                break;
+
+            case Modal.Cobrado:
+                <div class="text-center">
+                    <div class="tpv-ok"><i class="fas fa-check"></i></div>
+                    <h4 class="mb-1">@L["¡Cobrado!"]</h4>
+                    <div class="text-muted mb-2">@_ultimo!.NumeroVenta · @Dinero(_ultimo.Total)</div>
+                    @if (_ultimo.Propina > 0) { <div class="text-success mb-2"><i class="fas fa-heart me-1"></i>@L.F("Propina: {0}", Dinero(_ultimo.Propina))</div> }
+                    @if (_ultimo.Sellos is int sellos && _ultimoCliente != null)
+                    {
+                        <div class="tpv-cobrado-sellos"><i class="fas fa-stamp me-1"></i>@L.F("{0} tiene {1} sellos", _ultimoCliente, sellos)</div>
+                    }
+                    @if (_ultimo.Cambio > 0)
+                    {
+                        <div class="tpv-cambio grande">@L["Cambio"] <b>@Dinero(_ultimo.Cambio)</b></div>
+                    }
+                </div>
+                <div class="tpv-modal-botones">
+                    <a class="btn btn-outline-primary btn-lg" href="@TicketUrl(_ultimo.Id, _ultimo.TokenPublico)" target="_blank" rel="noopener">
+                        <i class="fas fa-print me-2"></i>@L["Ticket"]
+                    </a>
+                    <button class="btn btn-primary btn-lg flex-grow-1" @onclick="CerrarModal">
+                        <i class="fas fa-plus me-2"></i>@L.T(_cuenta != null ? "Seguir con la cuenta" : _vista == Vista.Mesas ? "Volver a las mesas" : "Nueva venta")
+                    </button>
+                </div>
+                break;
+
+            case Modal.Opciones:
+                var op = _opProd!;
+                <h4 class="tpv-modal-tit">@(string.IsNullOrEmpty(op.Icono) ? "" : op.Icono + " ")@NombreVer(op)</h4>
+                @foreach (var g in GruposDe(op))
+                {
+                    <div class="tpv-grupo">
+                        <div class="tpv-grupo-tit">
+                            @g.Nombre
+                            @if (g.Obligatorio) { <span class="badge bg-danger ms-1">@L["Obligatorio"]</span> }
+                            @if (g.Multiple) { <small class="text-muted ms-1">@L["(puedes elegir varias)"]</small> }
+                        </div>
+                        <div class="tpv-grupo-ops">
+                            @foreach (var o in g.Opciones.Where(o => o.Activo))
+                            {
+                                <button class="@(_opSel.Contains(o.Id) ? "activo" : "")" @onclick="() => AlternarOpcion(g, o)">
+                                    @o.Nombre @if (o.Precio > 0) { <small>+@Dinero(o.Precio)</small> }
+                                </button>
+                            }
+                        </div>
+                    </div>
+                }
+                <label class="form-label mt-2"><i class="fas fa-sticky-note me-1"></i>@L["Nota (opcional)"]</label>
+                <input class="form-control" maxlength="120" placeholder="@L["Ej.: sin tomate, poco hecho…"]" @bind="_opNota" />
+                <div class="tpv-dividir mt-3">
+                    <span>@L["Cantidad"]</span>
+                    <button @onclick="() => _opCantidad = Math.Max(1, _opCantidad - 1)">−</button>
+                    <b>@_opCantidad</b>
+                    <button @onclick="() => _opCantidad = Math.Min(99, _opCantidad + 1)">+</button>
+                </div>
+                @if (!string.IsNullOrEmpty(_errorModal)) { <div class="alert alert-danger mt-3 mb-0 py-2">@L.T(_errorModal)</div> }
+                <div class="tpv-modal-botones">
+                    <button class="btn btn-outline-secondary btn-lg" @onclick="CerrarModal">@L["Cancelar"]</button>
+                    <button class="btn btn-success btn-lg flex-grow-1" @onclick="ConfirmarOpciones" disabled="@(_enviando || FaltanObligatorias)">
+                        <i class="fas fa-plus me-2"></i>@L.F("Añadir · {0}", Dinero((PrecioDe(op) + PrecioOpciones(_opSel)) * _opCantidad))
+                    </button>
+                </div>
+                break;
+
+            case Modal.Nota:
+                <h4 class="tpv-modal-tit"><i class="fas fa-sticky-note me-2"></i>@L["Nota para cocina"]</h4>
+                <div class="text-muted mb-2">@_notaLinea?.Producto.Nombre</div>
+                <input class="form-control form-control-lg" maxlength="120" placeholder="@L["Ej.: sin tomate, poco hecho…"]" @bind="_notaTexto" />
+                <div class="tpv-modal-botones">
+                    <button class="btn btn-outline-secondary btn-lg" @onclick="CerrarModal">@L["Cancelar"]</button>
+                    <button class="btn btn-primary btn-lg flex-grow-1" @onclick="GuardarNota">@L["Guardar"]</button>
+                </div>
+                break;
+
+            case Modal.NuevaCuenta:
+                <h4 class="tpv-modal-tit"><i class="fas fa-user me-2"></i>@L["Cuenta sin mesa"]</h4>
+                <label class="form-label">@L["Nombre de la cuenta"]</label>
+                <input class="form-control form-control-lg" maxlength="60" placeholder="@L["Ej.: Juan (barra)"]" @bind="_nombreCuenta" />
+                @if (!string.IsNullOrEmpty(_errorModal)) { <div class="alert alert-danger mt-3 mb-0 py-2">@L.T(_errorModal)</div> }
+                <div class="tpv-modal-botones">
+                    <button class="btn btn-outline-secondary btn-lg" @onclick="CerrarModal">@L["Cancelar"]</button>
+                    <button class="btn btn-primary btn-lg flex-grow-1" @onclick="CrearCuentaSinMesa" disabled="@_enviando">@L["Abrir cuenta"]</button>
+                </div>
+                break;
+
+            case Modal.Cuenta:
+                <h4 class="tpv-modal-tit"><i class="fas fa-chair me-2"></i>@_cuenta?.Nombre</h4>
+                <label class="form-label">@L["Nombre de la cuenta"]</label>
+                <input class="form-control mb-3" maxlength="60" @bind="_nombreCuenta" />
+                <label class="form-label">@L["Mesa"]</label>
+                <select class="form-select mb-3" @bind="_mesaCuenta">
+                    <option value="0">@L["Sin mesa"]</option>
+                    @foreach (var m in (_mesas ?? new()).Where(m => m.CuentaId == null || m.CuentaId == _cuenta?.Id))
+                    {
+                        <option value="@m.Id">@m.Nombre</option>
+                    }
+                </select>
+                @if (!string.IsNullOrEmpty(_errorModal)) { <div class="alert alert-danger mt-3 mb-0 py-2">@L.T(_errorModal)</div> }
+                <div class="tpv-modal-botones">
+                    @if (_cuenta?.Lineas.Count == 0 || AuthState.IsAdmin)
+                    {
+                        @if (_anularCuenta)
+                        {
+                            <button class="btn btn-danger btn-lg" @onclick="AnularCuenta" disabled="@_enviando">@L["¿Seguro?"]</button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-outline-danger btn-lg" @onclick="() => _anularCuenta = true" title="@L["Anular cuenta"]"><i class="fas fa-trash-alt"></i></button>
+                        }
+                    }
+                    <button class="btn btn-outline-secondary btn-lg" @onclick="CerrarModal">@L["Cancelar"]</button>
+                    <button class="btn btn-primary btn-lg flex-grow-1" @onclick="GuardarCuenta" disabled="@_enviando">@L["Guardar"]</button>
+                </div>
+                break;
+
+            case Modal.AbrirCaja:
+                <h4 class="tpv-modal-tit"><i class="fas fa-cash-register me-2"></i>@L["Abrir caja"]</h4>
+                <label class="form-label">@L["Dinero en caja al empezar (fondo)"]</label>
+                <input class="form-control form-control-lg text-end" type="number" step="0.01" min="0" inputmode="decimal" @bind="_fondo" />
+                @if (!string.IsNullOrEmpty(_errorModal)) { <div class="alert alert-danger mt-3 mb-0 py-2">@L.T(_errorModal)</div> }
+                <div class="tpv-modal-botones">
+                    <button class="btn btn-outline-secondary btn-lg" @onclick="CerrarModal">@L["Cancelar"]</button>
+                    <button class="btn btn-success btn-lg flex-grow-1" @onclick="AbrirCaja" disabled="@_enviando">@L["Abrir caja"]</button>
+                </div>
+                break;
+
+            case Modal.CerrarCaja:
+                <h4 class="tpv-modal-tit"><i class="fas fa-door-closed me-2"></i>@L["Cerrar caja"]</h4>
+                <table class="table table-sm tpv-resumen">
+                    <tr><td>@L["Fondo inicial"]</td><td>@Dinero(_caja!.EfectivoApertura)</td></tr>
+                    <tr><td>@L["Ventas en efectivo"]</td><td>@Dinero(_caja.TotalEfectivo - Entradas + Salidas)</td></tr>
+                    @if (Entradas > 0) { <tr><td>@L["Entradas de dinero"]</td><td>+@Dinero(Entradas)</td></tr> }
+                    @if (Salidas > 0) { <tr><td>@L["Salidas de dinero"]</td><td>−@Dinero(Salidas)</td></tr> }
+                    <tr><td>@L["Tarjeta"]</td><td>@Dinero(_caja.TotalTarjeta)</td></tr>
+                    @if (_caja.TotalOtros != 0 || MetodosEmpresa.Any(x => x.Metodo == "bizum"))
+                    {
+                        <tr><td>@L[MetodosEmpresa.Any(x => x.Metodo == "bizum") ? "Bizum y otros" : "Otros"]</td><td>@Dinero(_caja.TotalOtros)</td></tr>
+                    }
+                    <tr class="fw-bold"><td>@L["Debe haber en efectivo"]</td><td>@Dinero(EfectivoEsperado)</td></tr>
+                </table>
+                @if (_propinasCaja > 0)
+                {
+                    <div class="alert alert-info py-2"><i class="fas fa-heart me-1"></i>@L.F("Propinas en efectivo: {0}. Sácalas aparte antes de contar.", Dinero(_propinasCaja))</div>
+                }
+                @if (_abiertas > 0)
+                {
+                    <div class="alert alert-warning py-2"><i class="fas fa-chair me-1"></i>@L.F("Hay {0} cuentas abiertas sin cobrar.", _abiertas)</div>
+                }
+                <div class="d-flex align-items-center justify-content-between">
+                    <label class="form-label mb-1">@L["Efectivo contado"]</label>
+                    <button class="btn btn-sm btn-link" @onclick="AlternarRecuento">
+                        <i class="fas @(_recuento ? "fa-keyboard" : "fa-coins") me-1"></i>@L.T(_recuento ? "Escribir el total" : "Contar billetes y monedas")
+                    </button>
+                </div>
+                @if (_recuento)
+                {
+                    <div class="tpv-recuento">
+                        @foreach (var (titulo, lista) in new[] { ("Billetes", Denominaciones.Billetes), ("Monedas", Denominaciones.Monedas) })
+                        {
+                            @if (lista.Length > 0)
+                            {
+                            <div class="tpv-recuento-col">
+                                <div class="tpv-recuento-tit">@L.T(titulo)</div>
+                                @foreach (var d in lista)
+                                {
+                                    <label class="tpv-recuento-fila">
+                                        <span>@ValorDenominacion(d)</span>
+                                        <input class="form-control text-center" type="number" min="0" step="1" inputmode="numeric"
+                                               value="@(_piezas.TryGetValue(d, out var n) && n > 0 ? n.ToString() : "")"
+                                               @oninput="e => CambiarPiezas(d, e.Value?.ToString())" />
+                                        <small>@(_piezas.TryGetValue(d, out var m) && m > 0 ? Dinero(m * d) : "")</small>
+                                    </label>
+                                }
+                            </div>
+                            }
+                        }
+                    </div>
+                    <div class="tpv-total mt-2"><span>@L["Contado"]</span><b>@Dinero(_contado ?? 0)</b></div>
+                }
+                else
+                {
+                    <input class="form-control form-control-lg text-end" type="number" step="0.01" min="0" inputmode="decimal"
+                           @bind="_contado" @bind:event="oninput" />
+                }
+                @if (_contado is decimal c)
+                {
+                    var dif = c - EfectivoEsperado;
+                    <div class="tpv-cambio @(dif == 0 ? "text-success" : "text-danger")">
+                        @L["Diferencia"] <b>@(dif > 0 ? "+" : "")@Dinero(dif)</b>
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(_errorModal)) { <div class="alert alert-danger mt-3 mb-0 py-2">@L.T(_errorModal)</div> }
+                <div class="tpv-modal-botones">
+                    <button class="btn btn-outline-secondary btn-lg" @onclick="CerrarModal">@L["Cancelar"]</button>
+                    <button class="btn btn-danger btn-lg flex-grow-1" @onclick="CerrarCaja" disabled="@(_enviando || _contado == null)">@L["Cerrar caja"]</button>
+                </div>
+                break;
+
+            case Modal.Movimiento:
+                <h4 class="tpv-modal-tit"><i class="fas fa-exchange-alt me-2"></i>@L["Entrada o salida de dinero"]</h4>
+                <div class="tpv-metodos">
+                    <button class="tpv-metodo @(_movTipo == "entrada" ? "activo" : "")" @onclick='() => _movTipo = "entrada"'><i class="fas fa-arrow-down"></i>@L["Entrada"]</button>
+                    <button class="tpv-metodo @(_movTipo == "salida" ? "activo" : "")" @onclick='() => _movTipo = "salida"'><i class="fas fa-arrow-up"></i>@L["Salida"]</button>
+                </div>
+                <label class="form-label mt-3">@L["Importe"]</label>
+                <input class="form-control form-control-lg text-end" type="number" step="0.01" min="0" inputmode="decimal" @bind="_movImporte" @bind:event="oninput" />
+                <label class="form-label mt-3">@L["Motivo"]</label>
+                <input class="form-control" maxlength="120" placeholder="@L["Ej.: compra de hierbabuena, cambio del banco…"]" @bind="_movConcepto" @bind:event="oninput" />
+                @if (_caja?.Movimientos.Any(m => m.Tipo is "entrada" or "salida") == true)
+                {
+                    <div class="tpv-movs">
+                        @foreach (var m in _caja.Movimientos.Where(m => m.Tipo is "entrada" or "salida").Reverse().Take(6))
+                        {
+                            <div><span class="@(m.Tipo == "salida" ? "text-danger" : "text-success")">@(m.Tipo == "salida" ? "−" : "+")@Dinero(m.Importe)</span> @m.Concepto</div>
+                        }
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(_errorModal)) { <div class="alert alert-danger mt-3 mb-0 py-2">@L.T(_errorModal)</div> }
+                <div class="tpv-modal-botones">
+                    <button class="btn btn-outline-secondary btn-lg" @onclick="CerrarModal">@L["Cancelar"]</button>
+                    <button class="btn btn-primary btn-lg flex-grow-1" @onclick="GuardarMovimiento" disabled="@(_enviando || _movImporte is not > 0 || string.IsNullOrWhiteSpace(_movConcepto))">@L["Guardar"]</button>
+                </div>
+                break;
+
+            case Modal.Ventas:
+                <h4 class="tpv-modal-tit"><i class="fas fa-receipt me-2"></i>@L.T(AuthState.IsAdmin ? "Ventas de hoy" : "Mis ventas de hoy")</h4>
+                @if (_ventas == null)
+                {
+                    <LoadingSpinner />
+                }
+                else if (_ventas.Count == 0)
+                {
+                    <div class="tpv-vacio">@L["Todavía no hay ventas hoy."]</div>
+                }
+                else
+                {
+                    <div class="tpv-ventas">
+                        @foreach (var v in _ventas)
+                        {
+                            <div class="tpv-venta @(v.Estado == "anulada" ? "anulada" : "")">
+                                <div class="flex-grow-1" style="min-width:0;">
+                                    <div class="d-flex gap-2 align-items-center">
+                                        <b>@v.Fecha.ToString("HH:mm")</b>
+                                        <span class="text-muted small">@v.NumeroVenta · @L.T(NombreMetodo(v.MetodoPago))@(string.IsNullOrEmpty(v.ReferenciaPago) ? "" : " " + v.ReferenciaPago) · @v.Usuario</span>
+                                        @if (v.Consumo == "llevar") { <span class="badge bg-warning text-dark"><i class="fas fa-shopping-bag me-1"></i>@L["Para llevar"]</span> }
+                                        @if (v.Estado == "anulada") { <span class="badge bg-danger">@L["Anulada"]</span> }
+                                    </div>
+                                    <div class="small text-truncate">@v.Lineas</div>
+                                </div>
+                                <b class="text-nowrap">@Dinero(v.Total)</b>
+                                <a class="btn btn-sm btn-outline-secondary" href="@TicketUrl(v.Id, v.TokenPublico)" target="_blank" rel="noopener" title="@L["Ticket"]">
+                                    <i class="fas fa-print"></i>
+                                </a>
+                                @if (AuthState.IsAdmin && v.Estado != "anulada")
+                                {
+                                    @if (_anular == v.Id)
+                                    {
+                                        <button class="btn btn-sm btn-danger" @onclick="() => Anular(v.Id)" disabled="@_enviando">@L["¿Anular?"]</button>
+                                    }
+                                    else
+                                    {
+                                        <button class="btn btn-sm btn-outline-danger" @onclick="() => _anular = v.Id" title="@L["Anular"]"><i class="fas fa-ban"></i></button>
+                                    }
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+                <div class="tpv-modal-botones">
+                    <button class="btn btn-outline-secondary btn-lg flex-grow-1" @onclick="CerrarModal">@L["Cerrar"]</button>
+                </div>
+                break;
+
+            case Modal.Foto:
+                <h4 class="tpv-modal-tit"><i class="fas fa-camera me-2"></i>@(_fotoProd?.Nombre ?? _fotoCat?.Nombre)</h4>
+                @if (_fotoProd != null)
+                {
+                    <CafeFoto Id="_fotoProd.Id" Imagen="@_fotoProd.Imagen" Icono="@_fotoIcono" Color="@ColorDe(_fotoProd.CategoriaId)" Cambiada="FotoCambiada" />
+                }
+                else if (_fotoCat != null)
+                {
+                    <CafeFoto Id="_fotoCat.Id" EsCategoria="true" Imagen="@_fotoCat.Imagen" Icono="@_fotoIcono" Color="@ColorDe(_fotoCat.Id)" Cambiada="FotoCambiada" />
+                }
+                <label class="form-label">@L["Icono (si no tiene foto)"]</label>
+                <div class="carta-iconos">
+                    @foreach (var ico in CafeIconos.Todos)
+                    {
+                        <button class="@(_fotoIcono == ico ? "activo" : "")" @onclick="() => _fotoIcono = ico">@ico</button>
+                    }
+                    <input class="form-control form-control-sm" style="width:70px" maxlength="8" placeholder="✏️" @bind="_fotoIcono" />
+                </div>
+                @if (!string.IsNullOrEmpty(_errorModal)) { <div class="alert alert-danger mt-3 mb-0 py-2">@L.T(_errorModal)</div> }
+                <div class="tpv-modal-botones">
+                    <button class="btn btn-outline-secondary btn-lg" @onclick="CerrarModal">@L["Cerrar"]</button>
+                    <button class="btn btn-primary btn-lg flex-grow-1" @onclick="GuardarIcono" disabled="@(_enviando || (_fotoIcono ?? "") == (IconoOriginal ?? ""))">
+                        <i class="fas fa-check me-2"></i>@L["Guardar icono"]
+                    </button>
+                </div>
+                break;
+        }
+    </div>
+}
+
+@code {
+    enum Modal { Ninguno, Cobro, Cobrado, AbrirCaja, CerrarCaja, Ventas, Foto, Opciones, Nota, NuevaCuenta, Cuenta, Movimiento }
+    enum Vista { Barra, Mesas }
+
+    sealed class Linea
+    {
+        public required CafeProductoDto Producto { get; init; }
+        public List<int> Opciones { get; init; } = new();
+        public string?   Nota     { get; set; }
+        public int       Cantidad { get; set; } = 1;
+    }
+
+    /// <summary>Línea tal como se ve en el ticket: de la barra (local) o de la cuenta de una mesa (servidor).</summary>
+    sealed record VLinea(string Descripcion, string? Nota, int Cantidad, decimal Unitario, decimal Total,
+                         bool ACocina, bool Enviada, int? IdCuenta, Linea? Local);
+
+    static readonly (string Metodo, string Icono)[] Metodos =
+        [("efectivo", "fas fa-money-bill-wave"), ("tarjeta", "fas fa-credit-card"), ("bizum", "fas fa-mobile-alt")];
+    /// <summary>Las formas de pago de la empresa (en Marruecos, efectivo y tarjeta).</summary>
+    IEnumerable<(string Metodo, string Icono)> MetodosEmpresa =>
+        _carta?.Metodos is { Count: > 0 } lista ? Metodos.Where(m => lista.Contains(m.Metodo)) : Metodos;
+
+    string MetodoPorDefecto => MetodosEmpresa.Select(m => m.Metodo).FirstOrDefault() ?? "efectivo";
+
+    /// <summary>Quien usa el TPV en árabe ve el nombre en árabe (si lo tiene).</summary>
+    string NombreVer(CafeProductoDto p)  => L.Codigo == "ar" && !string.IsNullOrWhiteSpace(p.NombreAr) ? p.NombreAr! : p.Nombre;
+    string NombreVer(CafeCategoriaDto c) => L.Codigo == "ar" && !string.IsNullOrWhiteSpace(c.NombreAr) ? c.NombreAr! : c.Nombre;
+
+    static readonly string[] Paleta = ["#8b5a2b", "#0ea5e9", "#f59e0b", "#16a34a", "#db2777", "#7c3aed", "#dc2626", "#0d9488"];
+
+    CafeCartaDto? _carta;
+    CajaSesionDto? _caja;
+    FichajeEstadoDto? _fichaje;
+    List<CafeVentaResumenDto>? _ventas;
+    CafeCobroResultadoDto? _ultimo;
+    string? _ultimoCliente;
+    readonly List<Linea> _lineas = new();
+
+    bool _cargando = true, _enviando, _fichando, _ticketAbierto, _modoFotos, _tarifaManual, _llevar, _recuento;
+    string _error = "", _errorModal = "", _buscar = "", _metodo = "efectivo";
+    string? _referencia;
+    // Entradas y salidas de caja
+    string _movTipo = "salida", _movConcepto = "";
+    decimal? _movImporte;
+    // Recuento por billetes y monedas al cerrar
+    readonly Dictionary<decimal, int> _piezas = new();
+    int? _categoria, _anular, _tarifa;
+    decimal? _entregado, _contado;
+    decimal _fondo, _propina, _propinasCaja;
+    Modal _modal;
+    string _apiBase = "";
+    System.Threading.Timer? _refresco, _refrescoRapido;
+
+    // Mesas y cuentas
+    Vista _vista = Vista.Barra;
+    List<CafeMesaDto>? _mesas;
+    List<CafeCuentaDto>? _cuentas;
+    CafeCuentaDto? _cuenta;
+    bool _separar, _anularCuenta;
+    readonly HashSet<int> _sel = new();
+    int _personas = 1, _mesaCuenta, _abiertas;
+    string _nombreCuenta = "";
+
+    // Opciones y notas
+    CafeProductoDto? _opProd;
+    readonly HashSet<int> _opSel = new();
+    string? _opNota;
+    int _opCantidad = 1;
+    Linea? _notaLinea;
+    string? _notaTexto;
+
+    // Fidelidad
+    string _cliBuscar = "", _cliNombre = "", _cliTel = "";
+    List<CafeClienteDto> _cliResultados = new();
+    CafeClienteDto? _cliente;
+    readonly List<int> _regalos = new();
+    bool _cliNuevo;
+
+    // Fotos
+    CafeProductoDto? _fotoProd;
+    CafeCategoriaDto? _fotoCat;
+    string? _fotoIcono;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _apiBase = (Config["ApiBaseUrl"] ?? "http://localhost:5000").TrimEnd('/');
+        var carta = await Svc.GetCartaAsync();
+        if (carta.ok) { _carta = carta.data; _tarifa = _carta?.TarifaAuto; } else _error = carta.msg;
+        await Task.WhenAll(CargarCaja(), CargarFichaje(), CargarMesas());
+        _cargando = false;
+
+        // Otros camareros cobran a la vez: caja y carta (happy hour) cada minuto; mesas y cuenta cada 8 s
+        _refresco = new System.Threading.Timer(_ => InvokeAsync(async () =>
+        {
+            if (_modal != Modal.Ninguno) return;
+            await CargarCaja();
+            if (_cuenta == null && _lineas.Count == 0) await RecargarCarta(aplicarHorario: true);
+            StateHasChanged();
+        }), null, 60_000, 60_000);
+        _refrescoRapido = new System.Threading.Timer(_ => InvokeAsync(async () =>
+        {
+            if (_modal != Modal.Ninguno || _enviando) return;
+            if (_cuenta != null) await RecargarCuenta();
+            else await CargarMesas();
+            StateHasChanged();
+        }), null, 8_000, 8_000);
+    }
+
+    async Task CargarCaja()
+    {
+        try { _caja = await CajaSvc.GetSesionActualAsync(); } catch { _caja = null; }
+    }
+
+    async Task CargarFichaje()
+    {
+        var r = await Svc.GetFichajeAsync();
+        if (r.ok) _fichaje = r.data;
+    }
+
+    async Task CargarMesas()
+    {
+        var rm = await Svc.GetMesasAsync();
+        var rc = await Svc.GetCuentasAsync();
+        if (rm.ok) _mesas = rm.data;
+        if (rc.ok) _cuentas = rc.data;
+        _abiertas = _cuentas?.Count ?? 0;
+    }
+
+    // ── Carta ──
+
+    IEnumerable<CafeProductoDto> ProductosVisibles
+    {
+        get
+        {
+            var lista = _carta!.Productos.AsEnumerable();
+            var texto = Normalizar(_buscar);
+            if (texto.Length > 0) return lista.Where(p => Normalizar(p.Nombre).Contains(texto) || Normalizar(p.NombreAr ?? "").Contains(texto));
+            return _categoria == null ? lista.OrderBy(p => OrdenCategoria(p.CategoriaId)).ThenBy(p => p.Orden)
+                                      : lista.Where(p => p.CategoriaId == _categoria);
+        }
+    }
+
+    int OrdenCategoria(int? id) => _carta!.Categorias.FindIndex(c => c.Id == id) is var i and >= 0 ? i : int.MaxValue;
+
+    string ColorDe(int? categoriaId)
+    {
+        var c = _carta?.Categorias.FirstOrDefault(x => x.Id == categoriaId);
+        if (c == null) return "#64748b";
+        return string.IsNullOrEmpty(c.Color) ? Paleta[Math.Abs(c.Id) % Paleta.Length] : c.Color;
+    }
+
+    static string Normalizar(string? s) =>
+        new string((s ?? "").Trim().ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD)
+            .Where(ch => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch) != System.Globalization.UnicodeCategory.NonSpacingMark)
+            .ToArray());
+
+    IEnumerable<CafeOpcionGrupoDto> GruposDe(CafeProductoDto p) =>
+        _carta!.Grupos.Where(g => p.Grupos.Contains(g.Id) && g.Opciones.Any(o => o.Activo));
+
+    decimal PrecioOpciones(IEnumerable<int> ids)
+    {
+        var set = ids.ToHashSet();
+        return _carta!.Grupos.SelectMany(g => g.Opciones).Where(o => set.Contains(o.Id)).Sum(o => o.Precio);
+    }
+
+    string Describir(CafeProductoDto p, IReadOnlyCollection<int> opciones)
+    {
+        if (opciones.Count == 0) return p.Nombre;
+        var nombres = _carta!.Grupos.OrderBy(g => g.Orden).SelectMany(g => g.Opciones.OrderBy(o => o.Orden))
+                             .Where(o => opciones.Contains(o.Id)).Select(o => o.Nombre);
+        return $"{p.Nombre} ({string.Join(", ", nombres)})";
+    }
+
+    // ── Ticket ──
+
+    IEnumerable<VLinea> VLineas => _cuenta != null
+        ? _cuenta.Lineas.Select(l => new VLinea(l.Descripcion, l.Nota, l.Cantidad, l.PrecioUnitario, l.Total, l.ACocina, l.Enviada, l.Id, null))
+        : _lineas.Select(l => new VLinea(Describir(l.Producto, l.Opciones), l.Nota, l.Cantidad, PrecioLinea(l),
+                                         PrecioLinea(l) * l.Cantidad, l.Producto.ACocina, false, null, l));
+
+    /// <summary>Lo que se cobra: todo, o en una cuenta separada solo las líneas marcadas.</summary>
+    IEnumerable<VLinea> LineasACobrar => _cuenta != null && _separar
+        ? VLineas.Where(l => l.IdCuenta is int id && _sel.Contains(id))
+        : VLineas;
+
+    decimal Total => LineasACobrar.Sum(l => l.Total);
+
+    CafeTarifaDto? TarifaActual => _tarifa == null ? null : _carta?.Tarifas.FirstOrDefault(t => t.Id == _tarifa);
+
+    /// <summary>Precio con la tarifa elegida (si no tiene precio propio, el de la carta).</summary>
+    decimal PrecioDe(CafeProductoDto p) =>
+        TarifaActual is { } t && t.Precios.TryGetValue(p.Id, out var precio) ? precio : p.Precio;
+
+    decimal PrecioLinea(Linea l) => PrecioDe(l.Producto) + PrecioOpciones(l.Opciones);
+
+    async Task ElegirTarifa(int? id)
+    {
+        _tarifa = id;
+        _tarifaManual = true;
+        if (_cuenta == null) return;
+        var (ok, msg, _) = await Svc.CambiarCuentaAsync(_cuenta.Id, new CafeCuentaCambioDto { Nombre = _cuenta.Nombre, MesaId = _cuenta.MesaId, TarifaId = id });
+        if (!ok) Notif.Error(L.T(msg));
+        await RecargarCuenta();
+    }
+
+    static string Inicial(string nombre) => string.IsNullOrWhiteSpace(nombre) ? "?" : nombre.Trim()[..1].ToUpper();
+
+    int CantidadEnTicket(int productoId) => _cuenta != null
+        ? _cuenta.Lineas.Where(l => l.ProductoId == productoId).Sum(l => l.Cantidad)
+        : _lineas.Where(l => l.Producto.Id == productoId).Sum(l => l.Cantidad);
+
+    async Task TocarProducto(CafeProductoDto p)
+    {
+        if (_modoFotos)
+        {
+            _fotoProd = p; _fotoCat = null; _fotoIcono = p.Icono;
+            _errorModal = "";
+            _modal = Modal.Foto;
+            return;
+        }
+        // Con opciones (o algo de cocina en una mesa, para poder poner una nota) se pregunta antes
+        if (GruposDe(p).Any() || (_cuenta != null && p.ACocina))
+        {
+            _opProd = p;
+            _opSel.Clear();
+            foreach (var g in GruposDe(p).Where(g => g.Obligatorio && !g.Multiple))
+                if (g.Opciones.FirstOrDefault(o => o.Activo) is { } primera) _opSel.Add(primera.Id);
+            _opNota = null;
+            _opCantidad = 1;
+            _errorModal = "";
+            _modal = Modal.Opciones;
+            return;
+        }
+        await Anadir(p, [], null, 1);
+    }
+
+    void AlternarOpcion(CafeOpcionGrupoDto g, CafeOpcionDto o)
+    {
+        if (_opSel.Remove(o.Id)) return;
+        if (!g.Multiple) foreach (var otra in g.Opciones) _opSel.Remove(otra.Id);
+        _opSel.Add(o.Id);
+    }
+
+    bool FaltanObligatorias => _opProd != null && GruposDe(_opProd).Any(g => g.Obligatorio && !g.Opciones.Any(o => _opSel.Contains(o.Id)));
+
+    async Task ConfirmarOpciones()
+    {
+        if (_opProd == null || FaltanObligatorias) return;
+        if (await Anadir(_opProd, _opSel.OrderBy(i => i).ToList(), string.IsNullOrWhiteSpace(_opNota) ? null : _opNota.Trim(), _opCantidad))
+            CerrarModal();
+    }
+
+    async Task<bool> Anadir(CafeProductoDto p, List<int> opciones, string? nota, int cantidad)
+    {
+        if (_cuenta != null)
+        {
+            _enviando = true;
+            var (ok, msg, _) = await Svc.AnadirLineaAsync(_cuenta.Id, new CafeLineaDto { ProductoId = p.Id, Cantidad = cantidad, Opciones = opciones, Nota = nota });
+            _enviando = false;
+            if (!ok) { if (_modal == Modal.Opciones) _errorModal = msg; else Notif.Error(L.T(msg)); await RecargarCuenta(); return false; }
+            await RecargarCuenta();
+            return true;
+        }
+        var l = _lineas.FirstOrDefault(x => x.Producto.Id == p.Id && x.Opciones.SequenceEqual(opciones) && x.Nota == nota);
+        if (l == null) _lineas.Add(new Linea { Producto = p, Opciones = opciones, Nota = nota, Cantidad = cantidad });
+        else l.Cantidad = Math.Min(999, l.Cantidad + cantidad);
+        return true;
+    }
+
+    async Task Cambiar(VLinea v, int delta)
+    {
+        if (v.Local is { } l)
+        {
+            l.Cantidad = Math.Clamp(l.Cantidad + delta, 0, 999);
+            if (l.Cantidad == 0) _lineas.Remove(l);
+            return;
+        }
+        if (_cuenta == null || v.IdCuenta is not int id) return;
+        _enviando = true;
+        var (ok, msg, _) = await Svc.CantidadLineaAsync(_cuenta.Id, id, v.Cantidad + delta);
+        _enviando = false;
+        if (!ok) Notif.Error(L.T(msg));
+        if (v.Cantidad + delta <= 0) _sel.Remove(id);
+        await RecargarCuenta();
+    }
+
+    void Vaciar() { _lineas.Clear(); _tarifaManual = false; }
+
+    void AbrirNota(Linea l) { _notaLinea = l; _notaTexto = l.Nota; _modal = Modal.Nota; }
+
+    void GuardarNota()
+    {
+        if (_notaLinea != null) _notaLinea.Nota = string.IsNullOrWhiteSpace(_notaTexto) ? null : _notaTexto.Trim();
+        CerrarModal();
+    }
+
+    // ── Mesas y cuentas ──
+
+    void IrABarra(bool llevar)
+    {
+        _llevar = llevar;
+        _vista = Vista.Barra;
+        _cuenta = null;
+        _separar = false;
+        if (!_tarifaManual) _tarifa = _carta?.TarifaAuto;
+    }
+
+    async Task IrAMesas()
+    {
+        _vista = Vista.Mesas;
+        _cuenta = null;
+        _separar = false;
+        await CargarMesas();
+    }
+
+    Task VolverAMesas() => IrAMesas();
+
+    async Task AbrirMesa(CafeMesaDto m)
+    {
+        if (m.CuentaId is int id) { await AbrirCuenta(id); return; }
+        _enviando = true;
+        var (ok, msg, nueva) = await Svc.AbrirCuentaAsync(new CafeCuentaNuevaDto { MesaId = m.Id, TarifaId = _carta?.TarifaAuto });
+        _enviando = false;
+        if (!ok) { Notif.Error(L.T(msg)); return; }
+        await AbrirCuenta(nueva);
+    }
+
+    async Task AbrirCuenta(int id)
+    {
+        var r = await Svc.GetCuentaAsync(id);
+        if (!r.ok || r.data == null) { Notif.Error(L.T(r.msg)); await CargarMesas(); return; }
+        _cuenta = r.data;
+        _tarifa = _cuenta.TarifaId;
+        _separar = false;
+        _sel.Clear();
+        _categoria = null;
+        _buscar = "";
+    }
+
+    async Task RecargarCuenta()
+    {
+        if (_cuenta == null) return;
+        var r = await Svc.GetCuentaAsync(_cuenta.Id);
+        if (!r.ok || r.data == null)
+        {
+            Notif.Info(L["La cuenta ya está cobrada o cerrada."]);
+            await IrAMesas();
+            return;
+        }
+        _cuenta = r.data;
+        _tarifa = _cuenta.TarifaId;
+        _sel.RemoveWhere(id => _cuenta.Lineas.All(l => l.Id != id));
+    }
+
+    void AbrirNuevaCuenta() { _nombreCuenta = ""; _errorModal = ""; _modal = Modal.NuevaCuenta; }
+
+    async Task CrearCuentaSinMesa()
+    {
+        _enviando = true;
+        var (ok, msg, id) = await Svc.AbrirCuentaAsync(new CafeCuentaNuevaDto { Nombre = _nombreCuenta, TarifaId = _carta?.TarifaAuto });
+        _enviando = false;
+        if (!ok) { _errorModal = msg; return; }
+        CerrarModal();
+        await AbrirCuenta(id);
+    }
+
+    void AbrirOpcionesCuenta()
+    {
+        if (_cuenta == null) return;
+        _nombreCuenta = _cuenta.Nombre;
+        _mesaCuenta = _cuenta.MesaId ?? 0;
+        _anularCuenta = false;
+        _errorModal = "";
+        _modal = Modal.Cuenta;
+    }
+
+    async Task GuardarCuenta()
+    {
+        if (_cuenta == null) return;
+        var mesa = _mesaCuenta == 0 ? (int?)null : _mesaCuenta;
+        var nombre = mesa != _cuenta.MesaId && _nombreCuenta == _cuenta.Nombre && mesa != null ? null : _nombreCuenta;   // al cambiar de mesa toma su nombre
+        _enviando = true;
+        var (ok, msg, _) = await Svc.CambiarCuentaAsync(_cuenta.Id, new CafeCuentaCambioDto { Nombre = nombre, MesaId = mesa, TarifaId = _cuenta.TarifaId });
+        _enviando = false;
+        if (!ok) { _errorModal = msg; return; }
+        CerrarModal();
+        await RecargarCuenta();
+        await CargarMesas();
+    }
+
+    async Task AnularCuenta()
+    {
+        if (_cuenta == null) return;
+        _enviando = true;
+        var (ok, msg, _) = await Svc.AnularCuentaAsync(_cuenta.Id);
+        _enviando = false;
+        if (!ok) { _errorModal = msg; return; }
+        Notif.Success(L.T(msg));
+        CerrarModal();
+        await IrAMesas();
+    }
+
+    async Task EnviarCocina()
+    {
+        if (_cuenta == null) return;
+        _enviando = true;
+        var (ok, msg, _) = await Svc.EnviarCocinaAsync(_cuenta.Id);
+        _enviando = false;
+        if (ok) Notif.Success(L.T(msg)); else Notif.Error(L.T(msg));
+        await RecargarCuenta();
+    }
+
+    void AlternarSeparar() { _separar = !_separar; _sel.Clear(); }
+    void AlternarSel(int id) { if (!_sel.Remove(id)) _sel.Add(id); }
+
+    static bool EsTerraza(CafeMesaDto m) =>
+        (m.Zona + " " + m.Nombre).Contains("terra", StringComparison.OrdinalIgnoreCase) || (m.Zona ?? "").Contains("تراس");
+
+    static string Minutos(int m) => m < 60 ? $"{m} min" : $"{m / 60} h {m % 60:00}";
+
+    // ── Cobro ──
+
+    void AbrirCobro()
+    {
+        if (!LineasACobrar.Any()) return;
+        if (_caja == null)
+        {
+            _errorModal = "La caja está cerrada. Ábrela antes de cobrar.";
+            _modal = Modal.AbrirCaja;
+            return;
+        }
+        _metodo = MetodoPorDefecto;
+        _referencia = null;
+        _entregado = null;
+        _propina = 0;
+        _personas = 1;
+        _cliente = null;
+        _regalos.Clear();
+        _cliBuscar = "";
+        _cliResultados = new();
+        _cliNuevo = false;
+        _errorModal = "";
+        _modal = Modal.Cobro;
+    }
+
+    void ElegirMetodo(string m) { _metodo = m; _errorModal = ""; }
+
+    /// <summary>Productos del ticket que se pueden regalar con la tarjeta (suman sello).</summary>
+    IEnumerable<(int Id, string Nombre)> Regalables => _cuenta != null
+        ? _cuenta.Lineas.Where(l => l.Sella && LineasACobrar.Any(v => v.IdCuenta == l.Id))
+                        .Select(l => (l.ProductoId, _carta!.Productos.FirstOrDefault(p => p.Id == l.ProductoId)?.Nombre ?? l.Descripcion))
+                        .Distinct()
+        : _lineas.Where(l => l.Producto.Sella).Select(l => (l.Producto.Id, l.Producto.Nombre)).Distinct();
+
+    decimal DescuentoRegalos => _regalos.Sum(pid => _cuenta != null
+        ? _cuenta.Lineas.Where(l => l.ProductoId == pid && LineasACobrar.Any(v => v.IdCuenta == l.Id)).Select(l => l.PrecioUnitario).FirstOrDefault()
+        : _lineas.Where(l => l.Producto.Id == pid).Select(PrecioLinea).FirstOrDefault());
+
+    decimal TotalCobro => Math.Max(0, Total - DescuentoRegalos);
+    decimal APagar => TotalCobro + _propina;
+
+    bool PuedeCobrar => _propina >= 0 && (_metodo != "efectivo" || _entregado == null || _entregado >= APagar);
+
+    void AlternarRegalo(int pid)
+    {
+        if (_regalos.Contains(pid)) _regalos.Remove(pid);
+        else if (_cliente != null && _carta!.SellosRegalo > 0 && _cliente.Sellos / _carta.SellosRegalo > _regalos.Count) _regalos.Add(pid);
+    }
+
+    async Task BuscarCliente()
+    {
+        var t = _cliBuscar.Trim();
+        if (t.Length < 2) { _cliResultados = new(); return; }
+        var r = await Svc.BuscarClientesAsync(t, 6);
+        if (_cliBuscar.Trim() == t) _cliResultados = r.data ?? new();
+    }
+
+    void ElegirCliente(CafeClienteDto c) { _cliente = c; _regalos.Clear(); _cliResultados = new(); }
+    void QuitarCliente() { _cliente = null; _regalos.Clear(); }
+
+    void NuevoCliente()
+    {
+        _cliNuevo = true;
+        var t = _cliBuscar.Trim();
+        var digitos = new string(t.Where(char.IsDigit).ToArray());
+        _cliTel = digitos.Length >= 6 ? digitos : "";
+        _cliNombre = digitos.Length >= 6 ? "" : t;
+    }
+
+    async Task CrearCliente()
+    {
+        _enviando = true;
+        var (ok, msg, id) = await Svc.GuardarClienteAsync(new CafeClienteDto { Nombre = _cliNombre, Telefono = _cliTel });
+        _enviando = false;
+        if (!ok) { _errorModal = msg; return; }
+        _errorModal = "";
+        _cliNuevo = false;
+        _cliente = new CafeClienteDto { Id = id, Nombre = _cliNombre.Trim(), Telefono = _cliTel, Sellos = 0 };
+    }
+
+    async Task Cobrar()
+    {
+        _enviando = true;
+        _errorModal = "";
+        var dto = new CafeCobroDto
+        {
+            MetodoPago = _metodo,
+            Entregado  = _metodo == "efectivo" ? _entregado : null,
+            TarifaId   = _tarifa,
+            Propina    = _propina,
+            ClienteId  = _cliente?.Id,
+            Regalos    = _regalos.ToList(),
+            ParaLlevar = _cuenta == null && _llevar,
+            Referencia = _metodo == "efectivo" || string.IsNullOrWhiteSpace(_referencia) ? null : _referencia.Trim(),
+        };
+        (bool ok, string msg, CafeCobroResultadoDto? r) res;
+        if (_cuenta != null)
+        {
+            dto.LineaIds = _separar ? _sel.ToList() : null;
+            res = await Svc.CobrarCuentaAsync(_cuenta.Id, dto);
+        }
+        else
+        {
+            dto.Lineas = _lineas.Select(l => new CafeLineaDto { ProductoId = l.Producto.Id, Cantidad = l.Cantidad, Opciones = l.Opciones, Nota = l.Nota }).ToList();
+            res = await Svc.CobrarAsync(dto);
+        }
+        _enviando = false;
+        if (!res.ok || res.r == null)
+        {
+            _errorModal = res.msg;
+            if (res.msg.Contains("carta") || res.msg.Contains("tarifa") || res.msg.Contains("opci")) await RecargarCarta();
+            if (_cuenta != null) await RecargarCuenta();
+            return;
+        }
+        _ultimo = res.r;
+        _ultimoCliente = _cliente?.Nombre;
+        _ticketAbierto = false;
+        _modal = Modal.Cobrado;
+        if (_cuenta != null)
+        {
+            _separar = false;
+            _sel.Clear();
+            if (res.r.CuentaCerrada) { _cuenta = null; _vista = Vista.Mesas; await CargarMesas(); }
+            else await RecargarCuenta();
+        }
+        else
+        {
+            _lineas.Clear();
+            _tarifaManual = false;
+            _tarifa = _carta?.TarifaAuto;
+        }
+        await CargarCaja();
+    }
+
+    async Task RecargarCarta(bool aplicarHorario = false)
+    {
+        var carta = await Svc.GetCartaAsync();
+        if (!carta.ok || carta.data == null) return;
+        _carta = carta.data;
+        if (aplicarHorario && !_tarifaManual) _tarifa = _carta.TarifaAuto;
+        if (TarifaActual == null) _tarifa = null;
+        // Quita del ticket lo que ya no está en la carta y actualiza los precios
+        foreach (var l in _lineas.ToList())
+        {
+            var p = _carta.Productos.FirstOrDefault(x => x.Id == l.Producto.Id);
+            _lineas.Remove(l);
+            if (p != null) _lineas.Add(new Linea { Producto = p, Opciones = l.Opciones, Nota = l.Nota, Cantidad = l.Cantidad });
+        }
+    }
+
+    string TicketUrl(int id, string? token) =>
+        $"{_apiBase}/api/ventas/{id}/pdf?t={Uri.EscapeDataString(token ?? "")}&formato=ticket_80mm";
+
+    static decimal? LeerDecimal(string? v) =>
+        decimal.TryParse((v ?? "").Replace(',', '.'), System.Globalization.NumberStyles.Number,
+                         System.Globalization.CultureInfo.InvariantCulture, out var d) && d >= 0 ? Math.Round(d, 2) : null;
+
+    // ── Caja ──
+
+    async Task AbrirCaja()
+    {
+        if (_fondo < 0) { _errorModal = "El fondo no puede ser negativo."; return; }
+        _enviando = true;
+        var (ok, msg, _) = await CajaSvc.AbrirAsync(_fondo);
+        _enviando = false;
+        if (!ok) { _errorModal = msg; await CargarCaja(); return; }
+        Notif.Success(L["Caja abierta."]);
+        await CargarCaja();
+        CerrarModal();
+    }
+
+    async Task AbrirCierre()
+    {
+        await CargarCaja();
+        if (_caja == null) return;
+        _propinasCaja = (await Svc.PropinasCajaAsync()).data;
+        await CargarMesas();
+        _contado = null;
+        _recuento = false;
+        _piezas.Clear();
+        _errorModal = "";
+        _modal = Modal.CerrarCaja;
+    }
+
+    /// <summary>Lo que hay que tener en efectivo: fondo + ventas en efectivo + entradas − salidas (ya van en TotalEfectivo).</summary>
+    decimal EfectivoEsperado => _caja == null ? 0 : _caja.EfectivoApertura + _caja.TotalEfectivo;
+
+    decimal SumaMov(string tipo) => _caja?.Movimientos.Where(m => m.Tipo == tipo && (m.MetodoPago ?? "efectivo") == "efectivo").Sum(m => m.Importe) ?? 0;
+    decimal Entradas => SumaMov("entrada");
+    decimal Salidas  => SumaMov("salida");
+
+    /// <summary>Base imponible de un importe con IVA incluido.</summary>
+    decimal BaseDe(decimal conIva) => Math.Round(conIva / (1 + (_carta?.Iva ?? 0) / 100), 2);
+
+    // ── Recuento por billetes y monedas ──
+
+    (decimal[] Billetes, decimal[] Monedas) Denominaciones => (_carta?.Moneda ?? "EUR") switch
+    {
+        "MAD" => ([200, 100, 50, 20], [10, 5, 2, 1, 0.5m, 0.2m, 0.1m]),
+        "EUR" => ([500, 200, 100, 50, 20, 10, 5], [2, 1, 0.5m, 0.2m, 0.1m, 0.05m, 0.02m, 0.01m]),
+        "USD" => ([100, 50, 20, 10, 5, 1], [1, 0.25m, 0.1m, 0.05m, 0.01m]),
+        _     => ((_carta?.Billetes ?? new()).OrderByDescending(b => b).ToArray(), []),
+    };
+
+    /// <summary>«200 DH», «½ DH», «20 c»…</summary>
+    string ValorDenominacion(decimal d) =>
+        d >= 1 ? $"{d:0} {_carta?.Simbolo}" : d == 0.5m && _carta?.Moneda == "MAD" ? $"½ {_carta.Simbolo}" : $"{d * 100:0} c";
+
+    void AlternarRecuento()
+    {
+        _recuento = !_recuento;
+        if (_recuento) RecalcularContado();
+    }
+
+    void CambiarPiezas(decimal d, string? v)
+    {
+        _piezas[d] = int.TryParse(v, out var n) && n is >= 0 and <= 100000 ? n : 0;
+        RecalcularContado();
+    }
+
+    void RecalcularContado() => _contado = _piezas.Sum(p => p.Key * p.Value);
+
+    // ── Entradas y salidas de dinero ──
+
+    async Task AbrirMovimiento()
+    {
+        await CargarCaja();
+        if (_caja == null) return;
+        _movTipo = "salida";
+        _movImporte = null;
+        _movConcepto = "";
+        _errorModal = "";
+        _modal = Modal.Movimiento;
+    }
+
+    async Task GuardarMovimiento()
+    {
+        if (_caja == null || _movImporte is not decimal imp || imp <= 0) return;
+        if (imp > 1_000_000) { _errorModal = "Importe no válido."; return; }
+        var concepto = _movConcepto.Trim();
+        if (concepto.Length == 0) { _errorModal = "Escribe el motivo."; return; }
+        _enviando = true;
+        var (ok, msg) = await CajaSvc.AddMovimientoAsync(_caja.Id, _movTipo, concepto, Math.Round(imp, 2), "efectivo");
+        _enviando = false;
+        if (!ok) { _errorModal = msg; return; }
+        Notif.Success(L.T(_movTipo == "entrada" ? "Entrada de dinero apuntada." : "Salida de dinero apuntada."));
+        await CargarCaja();
+        CerrarModal();
+    }
+
+    async Task CerrarCaja()
+    {
+        if (_caja == null || _contado is not decimal contado) return;
+        _enviando = true;
+        var (ok, msg) = await CajaSvc.CerrarAsync(_caja.Id, contado);
+        _enviando = false;
+        if (!ok) { _errorModal = msg; return; }
+        Notif.Success(L["Caja cerrada."]);
+        await CargarCaja();
+        CerrarModal();
+    }
+
+    // ── Fichaje ──
+
+    async Task Fichar(bool entrada)
+    {
+        _fichando = true;
+        var (ok, msg, _) = await Svc.FicharAsync(entrada);
+        _fichando = false;
+        if (ok) Notif.Success(L.T(msg)); else Notif.Error(L.T(msg));
+        await CargarFichaje();
+    }
+
+    // ── Ventas del día ──
+
+    async Task AbrirVentas()
+    {
+        _ventas = null;
+        _anular = null;
+        _modal = Modal.Ventas;
+        var r = await Svc.GetVentasAsync(limite: 100);
+        _ventas = r.data ?? new();
+    }
+
+    async Task Anular(int id)
+    {
+        _enviando = true;
+        var (ok, msg, _) = await Svc.AnularAsync(id);
+        _enviando = false;
+        if (ok) Notif.Success(L.T(msg)); else Notif.Error(L.T(msg));
+        _anular = null;
+        _ventas = (await Svc.GetVentasAsync(limite: 100)).data ?? new();
+        await CargarCaja();
+    }
+
+    // ── Cambiar fotos (encargado) ──
+
+    void TocarCategoria(CafeCategoriaDto c)
+    {
+        _categoria = c.Id;
+        if (!_modoFotos) return;
+        _fotoCat = c; _fotoProd = null; _fotoIcono = c.Icono;
+        _errorModal = "";
+        _modal = Modal.Foto;
+    }
+
+    string? IconoOriginal => _fotoProd?.Icono ?? _fotoCat?.Icono;
+
+    async Task FotoCambiada(string? url)
+    {
+        if (_fotoProd != null) _fotoProd.Imagen = url;
+        if (_fotoCat != null) _fotoCat.Imagen = url;
+        await RecargarCarta();
+    }
+
+    async Task GuardarIcono()
+    {
+        var icono = string.IsNullOrWhiteSpace(_fotoIcono) ? null : _fotoIcono.Trim();
+        _enviando = true;
+        _errorModal = "";
+        (bool ok, string msg, int _) r;
+        if (_fotoProd != null)
+        {
+            var antes = _fotoProd.Icono;
+            _fotoProd.Icono = icono;
+            r = await Svc.GuardarProductoAsync(_fotoProd);
+            if (!r.ok) _fotoProd.Icono = antes;
+        }
+        else if (_fotoCat != null)
+        {
+            var antes = _fotoCat.Icono;
+            _fotoCat.Icono = icono;
+            r = await Svc.GuardarCategoriaAsync(_fotoCat);
+            if (!r.ok) _fotoCat.Icono = antes;
+        }
+        else { _enviando = false; return; }
+        _enviando = false;
+        if (!r.ok) { _errorModal = r.msg; return; }
+        Notif.Success(L["Icono guardado."]);
+        await RecargarCarta();
+        CerrarModal();
+    }
+
+    void CerrarModal()
+    {
+        _modal = Modal.Ninguno;
+        _errorModal = "";
+        _fotoProd = null;
+        _fotoCat = null;
+        _opProd = null;
+        _notaLinea = null;
+    }
+
+    static string NombreMetodo(string? m) => m switch
+    {
+        "tarjeta" => "Tarjeta",
+        "bizum"   => "Bizum",
+        _         => "Efectivo",
+    };
+
+    // En árabe se aísla el importe para que se lea «15,00 DH» y no «DH 15,00»
+    string Dinero(decimal d) => L.Codigo == "ar" ? "\u2066" + d.ToString("N2", L.Cultura) + " " + (_carta?.Simbolo ?? "€") + "\u2069" : d.ToString("N2", L.Cultura) + " " + (_carta?.Simbolo ?? "€");
+
+    public void Dispose()
+    {
+        _refresco?.Dispose();
+        _refrescoRapido?.Dispose();
+    }
+}

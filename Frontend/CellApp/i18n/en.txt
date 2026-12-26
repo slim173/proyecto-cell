@@ -1723,3 +1723,467 @@
 1780|The photo of the welcome window is not valid.
 1781|The link of the welcome window must start with https://
 1782|The welcome window ends before it starts: check the dates.
+1783|Café POS
+1784|Sell
+1785|Clock-ins
+1786|Menu and prices
+1787|Reports
+1788|My profile
+1789|Manager
+1790|Waiter
+1791|Back to the till
+1792|Café
+1793|Till history
+1794|Café details
+1795|Staff
+1796|Type of business
+1797|Repair shop
+1798|Café (counter POS)
+1799|It is created with a sample menu and 10% VAT. Its staff go straight to the till.
+1800|New category
+1801|Only the manager can change the menu.
+1802|Search product…
+1803|No category
+1804|No products yet.
+1805|Not for sale
+1806|For sale (shown on the till)
+1807|Are you sure?
+1808|Remove from the menu
+1809|Button colour
+1810|Visible on the till
+1811|The price is not valid.
+1812|Prices include VAT ({0}%). Changes show on the till straight away.
+1813|Edit category
+1814|Working hours record: each employee’s start and finish.
+1815|You are not clocked in now
+1816|This month
+1817|Last month
+1818|Download for Excel
+1819|Hours
+1820|Note
+1821|There are no clock-ins in these dates.
+1822|In
+1823|Correct
+1824|The correction is recorded with your name.
+1825|No finish time (still in)
+1826|E.g. forgot to clock out
+1827|You have been in since {0}
+1828|Today you have worked {0}
+1829|Corrected by {0}
+1830|Correct {0}’s clock-in
+1831|{0} h {1} min
+1832|fichajes_{0}_{1}.csv
+1833|Corrected by
+1834|Clock out
+1835|Clock in
+1836|Staff, receipt details, till and invoicing.
+1837|Only the manager can enter here.
+1838|New staff, passwords and who is manager or waiter.
+1839|Openings, closings, discrepancies and till movements.
+1840|All sales
+1841|Find a sale, reprint or email the receipt.
+1842|Invoices issued (each sale creates its simplified invoice).
+1843|Name, tax ID, address, logo, VAT and receipt text.
+1844|Sending invoices to the Tax Agency.
+1845|Sales reports
+1846|Amounts include VAT. Cancelled sales are not counted.
+1847|Only the manager can see the reports.
+1848|Yesterday
+1849|This week
+1850|Total sold
+1851|Average ticket
+1852|By payment method
+1853|By employee
+1854|By hour
+1855|By day
+1856|Products sold
+1857|There are no sales in these dates.
+1858|No data.
+1859|VAT ({0})
+1860|{0} sales
+1861|Sales report from {0} to {1}
+1862|ventas_{0}_{1}.csv
+1863|width:@((valor(f) / max * 100).ToString(
+1864|, System.Globalization.CultureInfo.InvariantCulture))%
+1865|Till closed — Open till
+1866|Search the menu…
+1867|No products.
+1868|Receipt
+1869|Clear
+1870|Tap a product to add it.
+1871|Remove one
+1872|Add one
+1873|Charge
+1874|Exact
+1875|Change
+1876|Confirm payment
+1877|Paid!
+1878|Money in the till at the start (float)
+1879|Opening float
+1880|Bizum and others
+1881|Cash there should be
+1882|Cash counted
+1883|Difference
+1884|No sales yet today.
+1885|Cancel it?
+1886|Till opened.
+1887|Till closed.
+1888|Till open · {0}
+1889|In since {0} · Clock out
+1890|VAT {0}% included
+1891|Receipt ({0})
+1892|{0} short
+1893|The till is closed. Open it before charging.
+1894|)}&formato=ticket_80mm
+1895|The float cannot be negative.
+1896|Today’s sales
+1897|My sales today
+1898|Technicians and café
+1899|Staff access
+1900|Café access
+1901|&dia={0}
+1902|The category name is required (max. 100 characters).
+1903|Invalid colour.
+1904|Category not found.
+1905|The category still has products: delete them or move them to another one first.
+1906|Category deleted.
+1907|The product name is required (max. 200 characters).
+1908|Product removed from the menu.
+1909|Invalid data.
+1910|Order saved.
+1911|Invalid payment method.
+1912|The receipt is empty.
+1913|Invalid quantity.
+1914|Some product is no longer on the menu. Reload the page.
+1915|The money given does not cover the total.
+1916|Sale cancelled.
+1917|Sale not found.
+1918|You have already clocked in.
+1919|You have not clocked in.
+1920|Invalid date range.
+1921|The finish cannot be before the start.
+1922|You cannot clock in the future.
+1923|The note is too long (max. 300 characters).
+1924|That employee already has another clock-in without a finish.
+1925|Clock-in not found.
+1926|Clock-in corrected.
+1927|Invalid type of business.
+1928|Paid.
+1929|Clocked in.
+1930|Clocked out.
+1931|Category saved.
+1932|Product saved.
+1933|VAT
+1934|Price lists
+1935|Currency and VAT
+1936|Import / export
+1937|A price list is another set of prices: for example “Terrace”, “Happy hour” or “Takeaway”. At the till the waiter chooses which price list to charge with. Anything without a price in the list is charged at the menu price.
+1938|New price list
+1939|Price list name
+1940|Colour
+1941|Can be used at the till
+1942|Delete price list
+1943|Change all prices at once
+1944|Menu
+1945|Same
+1946|Leave the box empty to charge the menu price.
+1947|Raise or lower menu prices
+1948|Currency
+1949|VAT included in prices (%)
+1950|Spain, hospitality: 10 %. Morocco (TVA), restaurants: 10 %.
+1951|The currency appears at the till, on receipts and on invoices. Prices are not converted automatically: check them after changing it.
+1952|Export the menu
+1953|Download the menu with its prices and price lists. It opens in Excel: edit it there and upload it again.
+1954|Download menu (CSV)
+1955|Import products
+1956|The first row holds the column titles. Existing products (same name) are updated; new ones are added. Each extra column is a price list.
+1957|Choose CSV file
+1958|…or paste the rows here (you can also copy them from Excel)
+1959|Check
+1960|Import
+1961|On a phone you can take it with the camera. JPG, PNG or WebP.
+1962|Price in each price list (empty = menu price)
+1963|Icon (if it has no photo)
+1964|Percentage
+1965|Round to
+1966|Calculate from the menu price
+1967|Example: +10 % raises a 1.20 coffee to 1.30 (rounding to 0.05). Use a negative number to lower them.
+1968|The file is too large (max. 2 MB).
+1969|{0} new products, {1} updated, {2} new categories, {3} new price lists.
+1970|{0} rows with errors (not imported):
+1971|Menu price ({0})
+1972|{0} prices changed.
+1973|menu_{0}.csv
+1974|Enter the product name first.
+1975|The photo could not be uploaded.
+1976|Imported:
+1977|About to import:
+1978|Upload photo
+1979|Change photo
+1980|By price list
+1981|Price list
+1982|Photo removed.
+1983|The price list name is required (max. 60 characters).
+1984|There is already a price list with that name.
+1985|Price list not found.
+1986|Price list deleted.
+1987|Prices saved.
+1988|The percentage is not valid (between -90 % and +500 %).
+1989|Invalid rounding.
+1990|Invalid currency.
+1991|VAT must be between 0 and 30 %.
+1992|Settings saved.
+1993|The icon is not valid.
+1994|That price list is no longer available. Reload the page.
+1995|The file is empty.
+1996|The first row must contain the column titles: Category;Product;Price.
+1997|The price list name “{0}…” is too long (max. 60 characters).
+1998|At most {0} products per file.
+1999|Line {0}: the product name is missing.
+2000|Line {0}: the name is too long (max. 200).
+2001|Line {0} ({1}): the price “{2}” is not valid.
+2002|Line {0}: the category is too long (max. 100).
+2003|Line {0} ({1}): the price “{2}” for {3} is not valid.
+2004|There are no products below the titles.
+2005|Euro
+2006|Moroccan dirham
+2007|US dollar
+2008|Pound sterling
+2009|Swiss franc
+2010|Algerian dinar
+2011|Tunisian dinar
+2012|Egyptian pound
+2013|Saudi riyal
+2014|UAE dirham
+2015|CFA franc
+2016|Mexican peso
+2017|Id
+2018|Tap a product or a category to change its photo or icon.
+2019|Save icon
+2020|Icon saved.
+2021|Finish changing photos
+2022|Change photos
+2023|Kitchen
+2024|Options and menus
+2025|Settings
+2026|Apply automatically at set times (happy hour)
+2027|From
+2028|During those hours the POS picks it automatically; the waiter can still change it.
+2029|Options are asked when ordering a product: type of milk, size, extras… Each option can have a surcharge. A menu is a product with required options (e.g. "Breakfast menu": choose drink and toast).
+2030|New option group
+2031|Group name
+2032|E.g.: Milk, Size, Extras
+2033|Required (must choose)
+2034|Several can be chosen
+2035|Options and surcharge
+2036|Products that ask for it
+2037|Ask for a tip at payment
+2038|The tip is kept apart from the sale (no VAT) and the report shares it out by clocked hours.
+2039|Loyalty card: stamps for a gift
+2040|E.g.: 10 = the tenth coffee free. 0 = no card. Which products earn a stamp is set on each product.
+2041|Prepared in the kitchen (shown on the kitchen screen)
+2042|Earns a stamp on the loyalty card
+2043|Options asked when ordering it
+2044|Recipe (how much of each ingredient it uses)
+2045|+ Add ingredient…
+2046|Cost: {0} · Margin: {1} %
+2047|Mon
+2048|Tue
+2049|Wed
+2050|Thu
+2051|Fri
+2052|Sat
+2053|Sun
+2054|Loyalty card
+2055|The card is disabled: turn it on in Menu and prices → Settings.
+2056|Customer phone or name
+2057|Stamps
+2058|No customers.
+2059|Gifts
+2060|Has a gift
+2061|Every {0} stamps, one gift. Customers sign up at payment, with their phone.
+2062|Orders arrive automatically from the POS. Tap "Ready" when it is prepared and "Delivered" when served.
+2063|Sound alert
+2064|Nothing pending in the kitchen.
+2065|Ready!
+2066|Back to pending
+2067|{0} pending
+2068|{0} ready
+2069|Tables and QR
+2070|The venue's tables and the menu QR code for each table.
+2071|Ingredients and stock
+2072|Purchases, waste, counts, minimum alerts and margin of each product.
+2073|Customers, stamps and gifts.
+2074|Order screen for the kitchen.
+2075|Ingredient cost
+2076|Tips
+2077|Separate from sales
+2078|Tip distribution (by clocked hours)
+2079|Nobody clocked in on these dates: tips cannot be shared by hours.
+2080|Gross margin: {0}
+2081|The venue's tables and the QR code of each one: customers scan it and see the menu with photos and prices in their language.
+2082|Print the QR codes
+2083|Create several tables
+2084|How many
+2085|Area
+2086|Dining room, Terrace…
+2087|Create
+2088|Menu for customers
+2089|This link (and its QR) shows the menu without a table: for the door, social media or Google.
+2090|There are no tables yet.
+2091|Occupied
+2092|New table
+2093|Add
+2094|QR codes
+2095|Scan to see the menu
+2096|Table
+2097|{0}/menu/{1}
+2098|Each sale deducts the ingredients of the product's recipe (the recipe is set in Menu and prices, on each product).
+2099|New ingredient
+2100|Minimum (alert)
+2101|There are no ingredients yet.
+2102|Ingredient
+2103|Cost
+2104|Below minimum
+2105|Purchase (in)
+2106|Waste (thrown away or broken)
+2107|Count (what there really is)
+2108|Margin of each product
+2109|Add recipes to products to see what they cost you and what you earn.
+2110|Price without VAT
+2111|Latest movements
+2112|No movements.
+2113|Cost per unit ({0})
+2114|now {0} {1}
+2115|New cost per unit ({0}, optional)
+2116|Waste
+2117|Count
+2118|Counted quantity
+2119|Counter
+2120|Tables
+2121|Tables and open tabs
+2122|Tab without table
+2123|Create tables
+2124|Tabs without table
+2125|With options
+2126|Note for the kitchen
+2127|Send to kitchen
+2128|Pay separately
+2129|Split
+2130|Split between
+2131|per person
+2132|Tip
+2133|No tip
+2134|Round up
+2135|Other
+2136|Give as gift:
+2137|There is nothing on the ticket that can be given as a gift.
+2138|Sign up
+2139|Required
+2140|(you can choose several)
+2141|Note (optional)
+2142|E.g.: no tomato, well done…
+2143|Tab name
+2144|E.g.: John (counter)
+2145|Open tab
+2146|No table
+2147|Cancel tab
+2148|The tab is already paid or closed.
+2149|{0} ingredients below minimum
+2150|{0} units
+2151|+ {0} tip = {1}
+2152|{0} stamps
+2153|Tip: {0}
+2154|{0} has {1} stamps
+2155|Add · {0}
+2156|Cash tips: {0}. Take them out before counting.
+2157|There are {0} open unpaid tabs.
+2158|{0} min
+2159|, nombres)})
+2160|Sent to kitchen
+2161|For the kitchen
+2162|Selected total
+2163|Continue with the tab
+2164|Back to tables
+2165|This menu is not available.
+2166|Prices include VAT.
+2167|Ask our staff.
+2168|&ingrediente={0}
+2169|The price list schedule is not valid.
+2170|Choose at least one day.
+2171|Stamps for a gift must be between 0 and 100.
+2172|Group not found.
+2173|Group deleted.
+2174|Table not found.
+2175|Tables created.
+2176|Table deleted.
+2177|That tab is no longer open.
+2178|Tab changed.
+2179|Added.
+2180|Changed.
+2181|That line is no longer on the tab.
+2182|Only the manager can cancel a tab with items.
+2183|Order updated.
+2184|Order not found.
+2185|Only the manager can change a customer's details.
+2186|Customer deleted.
+2187|Ingredient not found.
+2188|Ingredient deleted.
+2189|Recipe saved.
+2190|Menu not found.
+2191|Designed for Morocco: Moroccan menu in French and Arabic, prices in dirhams (DH), 10 % VAT, Casablanca time and payment in cash or by card. Its staff go straight to the POS.
+2192|Payment methods
+2193|In Morocco people pay in cash or by card (card terminal). Bizum only exists in Spain.
+2194|Local time
+2195|The server's
+2196|Times of sales, clock-ins, kitchen and happy hour follow this time (Morocco changes the time during Ramadan; it adjusts automatically).
+2197|ICE (Identifiant Commun de l'Entreprise)
+2198|Company tax ID
+2199|Shown at the top of every ticket.
+2200|Name in Arabic (optional)
+2201|Arabic name
+2202|Choose at least one payment method.
+2203|Invalid time zone.
+2204|The tax ID is too long.
+2205|The Arabic name is too long.
+2206|They also appear on the receipt, below the ICE.
+2207|Counter, takeaway and tables
+2208|Takeaway
+2209|Cash in or cash out
+2210|Cash in / out
+2211|Cash sales
+2212|Cash in
+2213|Cash out
+2214|Counted
+2215|E.g.: buying mint, change from the bank…
+2216|VAT {0} %
+2217|Invalid amount.
+2218|Enter the reason.
+2219|Cash in recorded.
+2220|Cash out recorded.
+2221|Card terminal authorisation no. (optional)
+2222|Payment reference (optional)
+2223|Type the total
+2224|Count notes and coins
+2225|Notes
+2226|Coins
+2227|Takeaway ({0})
+2228|The payment reference is too long.
+2229|Light mode
+2230|Dark mode
+2231|Automatic mode
+2232|Print on the receipt printer
+2233|Connect the receipt printer
+2234|This browser cannot print directly. Use Chrome or Edge, and open the program over https or on the computer itself (localhost).
+2235|Choose how the printer is connected. You only need to do this the first time: the browser remembers it.
+2236|Serial port (COM)
+2237|Download the ticket (.bin)
+2238|Ticket sent to the receipt printer.
+2239|The ticket could not be prepared.
+2240|Windows is holding the USB printer with its driver. Connect it via «Serial port (COM)» (install the manufacturer's virtual port) or switch its driver to WinUSB with Zadig.
+2241|That USB device is not a receipt printer.
+2242|The browser did not grant permission to use the printer.
+2243|Could not print: {0}
+2244|Receipt printer
+2245|USB
+2246|Invoice on the receipt printer

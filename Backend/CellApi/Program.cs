@@ -193,6 +193,9 @@ builder.Services.AddScoped<ICitaRepository,          CitaRepository>();
 builder.Services.AddScoped<IEmpresaTenantRepository, EmpresaTenantRepository>();
 builder.Services.AddScoped<IWebRepository,          WebRepository>();
 builder.Services.AddScoped<IWebImagenRepository,    WebImagenRepository>();
+builder.Services.AddScoped<CafeRepository>();
+builder.Services.AddScoped<CafeExtrasRepository>();
+builder.Services.AddScoped<CellApi.Services.CafeCobroService>();
 
 // ── Services ─────────────────────────────────────────────────────
 builder.Services.AddScoped<IClienteService,    ClienteService>();
@@ -204,6 +207,7 @@ builder.Services.AddScoped<IInventarioService, InventarioService>();
 builder.Services.AddScoped<IFacturaService,    FacturaService>();
 builder.Services.AddScoped<IEmailService,      EmailService>();
 builder.Services.AddScoped<IPdfService,        PdfService>();
+builder.Services.AddScoped<EscPosService>();
 builder.Services.AddScoped<IDashboardService,  DashboardService>();
 builder.Services.AddScoped<IAuthService,              AuthService>();
 builder.Services.AddScoped<IWhatsAppService,          WhatsAppService>();

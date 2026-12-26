@@ -98,6 +98,15 @@ public class VentasController : ControllerBase
         return File(bytes, "application/pdf");
     }
 
+    /// <summary>Ticket ESC/POS para imprimir directamente en la ticketera.</summary>
+    [HttpGet("{id:int}/escpos")]
+    public async Task<IActionResult> Escpos(int id, [FromServices] EscPosService escpos)
+    {
+        var venta = await _service.GetByIdAsync(id);
+        if (venta == null) return NotFound();
+        return File(await escpos.TicketVentaAsync(venta), "application/octet-stream");
+    }
+
     [HttpPost("{id:int}/enviar-pdf")]
     public async Task<ActionResult<ApiResponse>> EnviarPdf(int id, [FromBody] EnviarPdfDto dto)
     {

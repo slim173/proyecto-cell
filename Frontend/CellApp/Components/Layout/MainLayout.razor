@@ -31,6 +31,32 @@ else
 
             <!-- Nav items -->
             <ul class="nav nav-pills flex-column mb-auto" style="gap:1px;">
+                @if (AuthState.EsCafeteria)
+                {
+                    @* Cafetería: el trabajo diario está en el TPV; aquí solo la gestión *@
+                    <li>
+                        <NavLink href="/cafe" Match="NavLinkMatch.All" class="nav-link">
+                            <i class="fas fa-mug-hot"></i> @L["Volver al TPV"]
+                        </NavLink>
+                    </li>
+                    <li class="mt-2"><span class="nav-label">@L["Cafetería"]</span></li>
+                    <li><NavLink href="/cafe/fichajes" class="nav-link"><i class="fas fa-user-clock"></i> @L["Fichajes"]</NavLink></li>
+                    @if (AuthState.IsAdmin)
+                    {
+                        <li><NavLink href="/cafe/carta" class="nav-link"><i class="fas fa-utensils"></i> @L["Carta y precios"]</NavLink></li>
+                        <li><NavLink href="/cafe/informe" class="nav-link"><i class="fas fa-chart-line"></i> @L["Informes"]</NavLink></li>
+                        <li class="mt-2"><span class="nav-label">@L["Gestión"]</span></li>
+                        <li><NavLink href="/caja" class="nav-link"><i class="fas fa-cash-register"></i> @L["Historial de caja"]</NavLink></li>
+                        <li><NavLink href="/ventas" class="nav-link"><i class="fas fa-receipt"></i> @L["Ventas"]</NavLink></li>
+                        <li><NavLink href="/facturas" class="nav-link"><i class="fas fa-file-invoice"></i> @L["Facturas"]</NavLink></li>
+                        <li class="mt-2"><span class="nav-label">@L["Configuración"]</span></li>
+                        <li><NavLink href="/empresa" class="nav-link" Match="NavLinkMatch.All"><i class="fas fa-store"></i> @L["Datos de la cafetería"]</NavLink></li>
+                        <li><NavLink href="/admin/usuarios" class="nav-link"><i class="fas fa-users"></i> @L["Empleados"]</NavLink></li>
+                        <li><NavLink href="/verifactu" class="nav-link"><i class="fas fa-shield-alt"></i> @L["VeriFactu"]</NavLink></li>
+                    }
+                }
+                else
+                {
 
                 <li>
                     <NavLink href="/" Match="NavLinkMatch.All" class="nav-link">
@@ -165,6 +191,7 @@ else
                         </NavLink>
                     </li>
                 }
+                }
             </ul>
 
             <hr class="my-2" />
@@ -175,7 +202,7 @@ else
                     <div class="sidebar-user-avatar">@L.T(Iniciales())</div>
                     <div style="min-width:0;">
                         <div class="sidebar-user-name text-truncate">@L.T(AuthState.Nombre)</div>
-                        <div class="sidebar-user-role">@L.T(AuthState.IsAdmin ? "Administrador" : "Empleado")</div>
+                        <div class="sidebar-user-role">@L.T(AuthState.EsCafeteria ? (AuthState.IsAdmin ? "Encargado" : "Camarero") : AuthState.IsAdmin ? "Administrador" : "Empleado")</div>
                     </div>
                 </NavLink>
                 <button class="topbar-btn flex-shrink-0"
@@ -201,6 +228,8 @@ else
                 </div>
 
                 <!-- Alertas -->
+                @if (!AuthState.EsCafeteria)
+                {
                 <a href="/inventario/alertas" class="topbar-btn" title="@L["Alertas de stock"]">
                     <i class="fas fa-bell"></i>
                     @if (AppState.StockAlertCount > 0)
@@ -213,6 +242,7 @@ else
                 <a href="/inicio" target="_blank" class="topbar-btn" title="@L["Abrir portal del cliente"]">
                     <i class="fas fa-mobile-alt"></i>
                 </a>
+                }
 
                 <!-- Idioma -->
                 <SelectorIdioma Compacto="true" />

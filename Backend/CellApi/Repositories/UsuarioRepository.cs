@@ -90,6 +90,13 @@ public class UsuarioRepository : IUsuarioRepository
     }
 
     /// <summary>Idioma configurado en una empresa (clave "idioma" de su configuración).</summary>
+    public async Task<string> GetTipoEmpresaAsync(string schema)
+    {
+        using var conn = _db.CreateMasterConnection();
+        return await conn.ExecuteScalarAsync<string?>(
+            "SELECT tipo FROM public.empresas_tenant WHERE schema_name = @Schema", new { Schema = schema }) ?? "taller";
+    }
+
     public async Task<string> GetIdiomaEmpresaAsync(string schema)
     {
         if (!ContextoPeticion.EsSchemaValido(schema)) return "es";

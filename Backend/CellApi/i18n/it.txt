@@ -168,3 +168,26 @@
 0167|Conserva questa ricevuta: ti servirà per ritirare il dispositivo.
 0168|Visita il nostro sito
 0169|Scansiona il codice per vedere i nostri servizi e prenotare.
+0170|Da asporto
+0171|Al banco
+0172|Al tavolo
+0173|Rif. carta: {0}
+0174|Servito
+0175|Aliquota
+0176|Imponibile
+0177|IVA
+0178|Totale imponibile
+0179|TOTALE IVA incl.
+0180|Mancia (senza IVA)
+0181|Ricevuto {0}
+0182|Resto {0}
+0183|Tel.: {0}
+0184|N. {0}
+0185|Grazie della visita
+0186|Bizum
+0187|FATTURA SEMPLIFICATA
+0188|RICEVUTA DI DEPOSITO
+0189|FATTURA SEMPLIFICATA - RIPARAZIONE
+0190|Ordine di origine: {0}
+0191|Motivo: {0}
+0192|{0} / pz.

@@ -1,0 +1,105 @@
+@page "/menu/{Empresa}"
+@layout CellApp.Components.Layout.BlankLayout
+@inject CafeApiService Svc
+@inject IConfiguration Config
+@inject NavigationManager Nav
+
+<PageTitle>@(_carta?.Empresa ?? L["Carta"])</PageTitle>
+
+<div class="menu-pub">
+    @if (_cargando)
+    {
+        <LoadingSpinner />
+    }
+    else if (_carta == null)
+    {
+        <div class="menu-pub-vacio"><i class="fas fa-mug-hot fa-3x mb-3 d-block"></i>@L["Esta carta no está disponible."]</div>
+    }
+    else
+    {
+        <header class="menu-pub-cab">
+            <div>
+                <h1>@_carta.Empresa</h1>
+                @if (!string.IsNullOrEmpty(_mesa)) { <span class="menu-pub-mesa"><i class="fas fa-chair me-1"></i>@_mesa</span> }
+            </div>
+            <SelectorIdioma Compacto="true" />
+        </header>
+
+        <nav class="menu-pub-cats">
+            @foreach (var c in _carta.Categorias.Where(c => _carta.Productos.Any(p => p.CategoriaId == c.Id)))
+            {
+                <a href="@($"menu/{Empresa}{Query}#cat{c.Id}")" style="--cat:@(c.Color ?? "#f97316")">
+                    @if (!string.IsNullOrEmpty(c.Icono)) { <span>@c.Icono</span> }@Principal(c.Nombre, c.NombreAr)
+                </a>
+            }
+        </nav>
+
+        @foreach (var c in _carta.Categorias)
+        {
+            var prods = _carta.Productos.Where(p => p.CategoriaId == c.Id).OrderBy(p => p.Orden).ToList();
+            if (prods.Count == 0) continue;
+            <section class="menu-pub-sec" id="cat@(c.Id)" style="--cat:@(c.Color ?? "#f97316")">
+                <h2>
+                    @if (!string.IsNullOrEmpty(c.Imagen)) { <img src="@(_apiBase + c.Imagen)" alt="" /> }
+                    else if (!string.IsNullOrEmpty(c.Icono)) { <span>@c.Icono</span> }
+                    @Principal(c.Nombre, c.NombreAr)
+                    @if (Segundo(c.Nombre, c.NombreAr) is string otraCat) { <small class="menu-pub-otro-cat" dir="auto">@otraCat</small> }
+                </h2>
+                <div class="menu-pub-prods">
+                    @foreach (var p in prods)
+                    {
+                        <article class="menu-pub-prod">
+                            <div class="menu-pub-foto">
+                                @if (!string.IsNullOrEmpty(p.Imagen)) { <img src="@(_apiBase + p.Imagen)" alt="@p.Nombre" loading="lazy" /> }
+                                else { <span>@(string.IsNullOrEmpty(p.Icono) ? "🍽️" : p.Icono)</span> }
+                            </div>
+                            <div class="menu-pub-txt">
+                                <h3>@Principal(p.Nombre, p.NombreAr)</h3>
+                                @if (Segundo(p.Nombre, p.NombreAr) is string otro) { <div class="menu-pub-otro" dir="auto">@otro</div> }
+                                @{ var grupos = _carta.Grupos.Where(g => p.Grupos.Contains(g.Id)).ToList(); }
+                                @foreach (var g in grupos)
+                                {
+                                    <div class="menu-pub-ops">
+                                        <b>@g.Nombre:</b>
+                                        @string.Join(" · ", g.Opciones.Where(o => o.Activo).Select(o => o.Precio > 0 ? $"{o.Nombre} (+{Dinero(o.Precio)})" : o.Nombre))
+                                    </div>
+                                }
+                            </div>
+                            <div class="menu-pub-precio">@Dinero(p.Precio)</div>
+                        </article>
+                    }
+                </div>
+            </section>
+        }
+        <footer class="menu-pub-pie">@L["Precios con IVA incluido."] @L["Pide a nuestro personal."]</footer>
+    }
+</div>
+
+@code {
+    [Parameter] public string Empresa { get; set; } = "";
+    [SupplyParameterFromQuery(Name = "mesa")] public string? Mesa { get; set; }
+
+    CafeCartaPublicaDto? _carta;
+    bool _cargando = true;
+    string _apiBase = "";
+    string? _mesa;
+
+    string Query => string.IsNullOrEmpty(_mesa) ? "" : "?mesa=" + Uri.EscapeDataString(_mesa);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _apiBase = (Config["ApiBaseUrl"] ?? "http://localhost:5000").TrimEnd('/');
+        _mesa = string.IsNullOrWhiteSpace(Mesa) ? null : Mesa.Trim()[..Math.Min(40, Mesa.Trim().Length)];
+        var r = await Svc.GetCartaPublicaAsync(Empresa);
+        _carta = r.ok ? r.data : null;
+        _cargando = false;
+    }
+
+    // En árabe se aísla el importe para que se lea «15,00 DH» y no «DH 15,00»
+    string Dinero(decimal d) => L.Codigo == "ar" ? "\u2066" + d.ToString("N2", L.Cultura) + " " + (_carta?.Simbolo ?? "€") + "\u2069" : d.ToString("N2", L.Cultura) + " " + (_carta?.Simbolo ?? "€");
+
+    // Marruecos: cada plato en francés y en árabe. El idioma del cliente va primero, el otro debajo.
+    string Principal(string nombre, string? ar) => L.Codigo == "ar" && !string.IsNullOrWhiteSpace(ar) ? ar! : nombre;
+    string? Segundo(string nombre, string? ar) =>
+        string.IsNullOrWhiteSpace(ar) ? null : L.Codigo == "ar" ? nombre : ar;
+}

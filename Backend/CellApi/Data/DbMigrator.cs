@@ -119,6 +119,10 @@ public static class DbMigrator
             ("col_usuarios_schema_name",
                 "ALTER TABLE public.usuarios ADD COLUMN IF NOT EXISTS schema_name VARCHAR(63) DEFAULT 'public'"),
 
+            // Tipo de negocio: "taller" (reparación de móviles) o "cafeteria" (TPV de mostrador)
+            ("col_empresas_tipo",
+                "ALTER TABLE public.empresas_tenant ADD COLUMN IF NOT EXISTS tipo VARCHAR(20) NOT NULL DEFAULT 'taller'"),
+
             ("seed_empresa_raiz", @"
                 INSERT INTO public.empresas_tenant (nombre, schema_name, activa, fecha_creacion)
                 VALUES ('Doctor Móvil', 'public', true, NOW())
@@ -694,6 +698,212 @@ public static class DbMigrator
                     contenido BYTEA       NOT NULL,
                     fecha     TIMESTAMP   NOT NULL DEFAULT NOW()
                 )"),
+
+            // ── Cafetería (TPV de mostrador) ──────────────────────
+            // Productos sin control de stock (un café no tiene existencias) y orden en la carta
+            ("cafe_columnas", @"
+                ALTER TABLE productos  ADD COLUMN IF NOT EXISTS controla_stock BOOLEAN    NOT NULL DEFAULT true;
+                ALTER TABLE productos  ADD COLUMN IF NOT EXISTS orden          INTEGER    NOT NULL DEFAULT 0;
+                ALTER TABLE categorias ADD COLUMN IF NOT EXISTS color          VARCHAR(7);
+                ALTER TABLE categorias ADD COLUMN IF NOT EXISTS orden          INTEGER    NOT NULL DEFAULT 0;
+                ALTER TABLE ventas     ADD COLUMN IF NOT EXISTS usuario        VARCHAR(150);
+                ALTER TABLE venta_detalles ADD COLUMN IF NOT EXISTS importe_con_iva NUMERIC(10,2)"),
+
+            // Registro de jornada: entrada y salida de cada empleado. Si el encargado corrige
+            // un fichaje queda anotado quién y cuándo.
+            ("fichajes", @"
+                CREATE TABLE IF NOT EXISTS fichajes (
+                    id                 INTEGER      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    usuario            VARCHAR(50)  NOT NULL,
+                    nombre             VARCHAR(100) NOT NULL,
+                    entrada            TIMESTAMP    NOT NULL,
+                    salida             TIMESTAMP,
+                    nota               VARCHAR(300),
+                    modificado_por     VARCHAR(50),
+                    fecha_modificacion TIMESTAMP,
+                    CONSTRAINT chk_fichajes_salida CHECK (salida IS NULL OR salida >= entrada)
+                );
+                CREATE INDEX IF NOT EXISTS idx_fichajes_usuario ON fichajes (usuario, entrada);
+                CREATE UNIQUE INDEX IF NOT EXISTS uq_fichajes_abierto ON fichajes (usuario) WHERE salida IS NULL"),
+
+            // Fotos e iconos de la carta y tarifas (listas de precios: terraza, happy hour…).
+            // Las fotos van en su propia tabla: la limpieza de fotos de la página web no las toca.
+            ("cafe_tarifas_fotos", @"
+                CREATE TABLE IF NOT EXISTS cafe_imagenes (
+                    id        INTEGER     GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    tipo      VARCHAR(30) NOT NULL,
+                    contenido BYTEA       NOT NULL,
+                    fecha     TIMESTAMP   NOT NULL DEFAULT NOW()
+                );
+                ALTER TABLE productos ADD COLUMN IF NOT EXISTS imagen_id INTEGER;
+                ALTER TABLE productos ADD COLUMN IF NOT EXISTS icono     VARCHAR(16);
+                CREATE TABLE IF NOT EXISTS tarifas (
+                    id     INTEGER     GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    nombre VARCHAR(60) NOT NULL,
+                    color  VARCHAR(7),
+                    orden  INTEGER     NOT NULL DEFAULT 0,
+                    activo BOOLEAN     NOT NULL DEFAULT true
+                );
+                CREATE TABLE IF NOT EXISTS tarifa_precios (
+                    tarifa_id   INTEGER       NOT NULL REFERENCES tarifas(id)   ON DELETE CASCADE,
+                    producto_id INTEGER       NOT NULL REFERENCES productos(id) ON DELETE CASCADE,
+                    precio      NUMERIC(10,2) NOT NULL CHECK (precio >= 0),
+                    PRIMARY KEY (tarifa_id, producto_id)
+                );
+                ALTER TABLE ventas ADD COLUMN IF NOT EXISTS tarifa VARCHAR(60)"),
+            ("cafe_fotos_categorias", @"
+                ALTER TABLE categorias ADD COLUMN IF NOT EXISTS imagen_id INTEGER;
+                ALTER TABLE categorias ADD COLUMN IF NOT EXISTS icono     VARCHAR(16)"),
+            ("cafe_extras", @"
+                -- Opciones de los productos (leche, tamaño, extras… y los menús)
+                CREATE TABLE IF NOT EXISTS cafe_opcion_grupos (
+                    id          INTEGER     GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    nombre      VARCHAR(60) NOT NULL,
+                    obligatorio BOOLEAN     NOT NULL DEFAULT false,
+                    multiple    BOOLEAN     NOT NULL DEFAULT false,
+                    orden       INTEGER     NOT NULL DEFAULT 0
+                );
+                CREATE TABLE IF NOT EXISTS cafe_opciones (
+                    id       INTEGER       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    grupo_id INTEGER       NOT NULL REFERENCES cafe_opcion_grupos(id) ON DELETE CASCADE,
+                    nombre   VARCHAR(60)   NOT NULL,
+                    precio   NUMERIC(10,2) NOT NULL DEFAULT 0 CHECK (precio >= 0),
+                    orden    INTEGER       NOT NULL DEFAULT 0,
+                    activo   BOOLEAN       NOT NULL DEFAULT true
+                );
+                CREATE TABLE IF NOT EXISTS cafe_producto_grupos (
+                    producto_id INTEGER NOT NULL REFERENCES productos(id)          ON DELETE CASCADE,
+                    grupo_id    INTEGER NOT NULL REFERENCES cafe_opcion_grupos(id) ON DELETE CASCADE,
+                    PRIMARY KEY (producto_id, grupo_id)
+                );
+                ALTER TABLE productos ADD COLUMN IF NOT EXISTS a_cocina BOOLEAN NOT NULL DEFAULT false;
+                ALTER TABLE productos ADD COLUMN IF NOT EXISTS sella    BOOLEAN NOT NULL DEFAULT false;
+
+                -- Mesas y cuentas abiertas
+                CREATE TABLE IF NOT EXISTS cafe_mesas (
+                    id     INTEGER     GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    nombre VARCHAR(40) NOT NULL,
+                    zona   VARCHAR(40),
+                    orden  INTEGER     NOT NULL DEFAULT 0,
+                    activo BOOLEAN     NOT NULL DEFAULT true
+                );
+                CREATE TABLE IF NOT EXISTS cafe_cuentas (
+                    id        INTEGER     GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    mesa_id   INTEGER     REFERENCES cafe_mesas(id) ON DELETE SET NULL,
+                    nombre    VARCHAR(60) NOT NULL,
+                    tarifa_id INTEGER,
+                    usuario   VARCHAR(100),
+                    apertura  TIMESTAMP   NOT NULL DEFAULT LOCALTIMESTAMP,
+                    cierre    TIMESTAMP,
+                    estado    VARCHAR(12) NOT NULL DEFAULT 'abierta'
+                );
+                CREATE UNIQUE INDEX IF NOT EXISTS ux_cafe_cuentas_mesa ON cafe_cuentas (mesa_id)
+                    WHERE estado = 'abierta' AND mesa_id IS NOT NULL;
+                CREATE TABLE IF NOT EXISTS cafe_cuenta_lineas (
+                    id          INTEGER      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    cuenta_id   INTEGER      NOT NULL REFERENCES cafe_cuentas(id) ON DELETE CASCADE,
+                    producto_id INTEGER      NOT NULL REFERENCES productos(id),
+                    cantidad    INTEGER      NOT NULL CHECK (cantidad BETWEEN 1 AND 999),
+                    opciones    INTEGER[]    NOT NULL DEFAULT '{}',
+                    nota        VARCHAR(120),
+                    enviada     BOOLEAN      NOT NULL DEFAULT false,
+                    usuario     VARCHAR(100),
+                    fecha       TIMESTAMP    NOT NULL DEFAULT LOCALTIMESTAMP
+                );
+
+                -- Comandas para la cocina
+                CREATE TABLE IF NOT EXISTS cafe_comandas (
+                    id        INTEGER     GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    origen    VARCHAR(80) NOT NULL,
+                    cuenta_id INTEGER,
+                    venta_id  INTEGER,
+                    usuario   VARCHAR(100),
+                    fecha     TIMESTAMP   NOT NULL DEFAULT LOCALTIMESTAMP,
+                    estado    VARCHAR(12) NOT NULL DEFAULT 'pendiente',
+                    listo     TIMESTAMP
+                );
+                CREATE TABLE IF NOT EXISTS cafe_comanda_lineas (
+                    id          INTEGER      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    comanda_id  INTEGER      NOT NULL REFERENCES cafe_comandas(id) ON DELETE CASCADE,
+                    descripcion VARCHAR(300) NOT NULL,
+                    cantidad    INTEGER      NOT NULL,
+                    nota        VARCHAR(120)
+                );
+                CREATE INDEX IF NOT EXISTS ix_cafe_comandas_estado ON cafe_comandas (estado, fecha);
+
+                -- Tarjeta de fidelidad
+                CREATE TABLE IF NOT EXISTS cafe_clientes (
+                    id       INTEGER      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    nombre   VARCHAR(100) NOT NULL,
+                    telefono VARCHAR(20)  NOT NULL,
+                    sellos   INTEGER      NOT NULL DEFAULT 0 CHECK (sellos >= 0),
+                    regalos  INTEGER      NOT NULL DEFAULT 0,
+                    alta     TIMESTAMP    NOT NULL DEFAULT LOCALTIMESTAMP
+                );
+                CREATE UNIQUE INDEX IF NOT EXISTS ux_cafe_clientes_tel ON cafe_clientes (telefono);
+                CREATE TABLE IF NOT EXISTS cafe_fidelidad_mov (
+                    id         INTEGER   GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    cliente_id INTEGER   NOT NULL REFERENCES cafe_clientes(id) ON DELETE CASCADE,
+                    venta_id   INTEGER,
+                    sellos     INTEGER   NOT NULL,
+                    regalos    INTEGER   NOT NULL DEFAULT 0,
+                    fecha      TIMESTAMP NOT NULL DEFAULT LOCALTIMESTAMP
+                );
+
+                -- Ingredientes, recetas y movimientos de stock
+                CREATE TABLE IF NOT EXISTS cafe_ingredientes (
+                    id     INTEGER       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    nombre VARCHAR(80)   NOT NULL,
+                    unidad VARCHAR(10)   NOT NULL DEFAULT 'ud',
+                    stock  NUMERIC(12,3) NOT NULL DEFAULT 0,
+                    minimo NUMERIC(12,3) NOT NULL DEFAULT 0,
+                    coste  NUMERIC(12,4) NOT NULL DEFAULT 0 CHECK (coste >= 0)
+                );
+                CREATE TABLE IF NOT EXISTS cafe_recetas (
+                    producto_id    INTEGER       NOT NULL REFERENCES productos(id)         ON DELETE CASCADE,
+                    ingrediente_id INTEGER       NOT NULL REFERENCES cafe_ingredientes(id) ON DELETE CASCADE,
+                    cantidad       NUMERIC(12,3) NOT NULL CHECK (cantidad > 0),
+                    PRIMARY KEY (producto_id, ingrediente_id)
+                );
+                CREATE TABLE IF NOT EXISTS cafe_stock_mov (
+                    id             INTEGER       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    ingrediente_id INTEGER       NOT NULL REFERENCES cafe_ingredientes(id) ON DELETE CASCADE,
+                    cantidad       NUMERIC(12,3) NOT NULL,
+                    motivo         VARCHAR(20)   NOT NULL,
+                    venta_id       INTEGER,
+                    usuario        VARCHAR(100),
+                    nota           VARCHAR(200),
+                    fecha          TIMESTAMP     NOT NULL DEFAULT LOCALTIMESTAMP
+                );
+                CREATE INDEX IF NOT EXISTS ix_cafe_stock_mov_venta ON cafe_stock_mov (venta_id);
+
+                -- Propinas (aparte de la venta: no llevan IVA)
+                CREATE TABLE IF NOT EXISTS cafe_propinas (
+                    id       INTEGER       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                    venta_id INTEGER       NOT NULL UNIQUE,
+                    importe  NUMERIC(10,2) NOT NULL CHECK (importe > 0),
+                    metodo   VARCHAR(20)   NOT NULL,
+                    usuario  VARCHAR(100),
+                    fecha    TIMESTAMP     NOT NULL DEFAULT LOCALTIMESTAMP,
+                    anulada  BOOLEAN       NOT NULL DEFAULT false
+                );
+
+                -- Tarifas con horario (happy hour automático)
+                ALTER TABLE tarifas ADD COLUMN IF NOT EXISTS hora_desde TIME;
+                ALTER TABLE tarifas ADD COLUMN IF NOT EXISTS hora_hasta TIME;
+                ALTER TABLE tarifas ADD COLUMN IF NOT EXISTS dias       SMALLINT NOT NULL DEFAULT 127"),
+            ("cafe_nombre_ar", @"
+                -- Marruecos: la carta en francés y en árabe
+                ALTER TABLE productos  ADD COLUMN IF NOT EXISTS nombre_ar VARCHAR(200);
+                ALTER TABLE categorias ADD COLUMN IF NOT EXISTS nombre_ar VARCHAR(100)"),
+            ("cafe_consumo_referencia", @"
+                -- Barra, para llevar o mesa; y nº de autorización del datáfono
+                ALTER TABLE ventas ADD COLUMN IF NOT EXISTS consumo         VARCHAR(10);
+                ALTER TABLE ventas ADD COLUMN IF NOT EXISTS referencia_pago VARCHAR(40);
+                -- Para el ticket de cafetería: mesa o cuenta, dinero entregado y propina
+                ALTER TABLE ventas ADD COLUMN IF NOT EXISTS mesa      VARCHAR(60);
+                ALTER TABLE ventas ADD COLUMN IF NOT EXISTS entregado NUMERIC(10,2);
+                ALTER TABLE ventas ADD COLUMN IF NOT EXISTS propina   NUMERIC(10,2)"),
         };
 
         foreach (var (name, sql) in steps)

@@ -13,9 +13,10 @@ internal static class StockHelper
     internal static async Task MoverAsync(IDbConnection conn, IDbTransaction tx,
         int productoId, int delta, string refTipo, int refId, string observaciones)
     {
-        var p = await conn.QuerySingleOrDefaultAsync<(string Nombre, int Stock)?>(
-            "SELECT nombre, stock FROM productos WHERE id = @Id FOR UPDATE", new { Id = productoId }, tx)
+        var p = await conn.QuerySingleOrDefaultAsync<(string Nombre, int Stock, bool ControlaStock)?>(
+            "SELECT nombre, stock, controla_stock FROM productos WHERE id = @Id FOR UPDATE", new { Id = productoId }, tx)
             ?? throw new KeyNotFoundException($"Producto {productoId} no encontrado.");
+        if (!p.ControlaStock) return;   // p. ej. un café: no tiene existencias
 
         var nuevo = p.Stock + delta;
         if (delta < 0 && nuevo < 0)

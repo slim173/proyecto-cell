@@ -51,7 +51,8 @@
             }
             else
             {
-                <a class="pw-acceso" href="/login?volver=%2Ftecnicos"><i class="fas fa-user-cog"></i>@L["Acceso técnicos"]</a>
+                @* Un solo acceso: al entrar, cada uno va a lo suyo (técnicos al taller, cafetería al TPV) *@
+                <a class="pw-acceso" href="/login?volver=%2Ftecnicos" title="@L["Técnicos y cafetería"]"><i class="fas fa-user-cog"></i>@L["Acceso empleados"]</a>
             }
         </div>
     </div>
@@ -948,6 +949,7 @@
                 <button @onclick='() => Ir("cita")'>@L["Pedir cita"]</button>
                 <button @onclick='() => Ir("contacto")'>@L["Contacto"]</button>
                 <a href="/login?volver=%2Ftecnicos"><i class="fas fa-user-cog me-1"></i>@L["Acceso técnicos"]</a>
+                <a href="/login?volver=%2Fcafe"><i class="fas fa-mug-hot me-1"></i>@L["Acceso cafetería"]</a>
             </div>
         </div>
         <div class="pw-pie-copy">© @DateTime.Now.Year @L.T(_empresa.Nombre) @L["· Todos los derechos reservados"]</div>

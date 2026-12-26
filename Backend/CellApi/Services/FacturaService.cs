@@ -53,6 +53,14 @@ public class FacturaService : IFacturaService
         return dto;
     }
 
+    public async Task<FacturaDto> GetConLineasAsync(int id)
+    {
+        var factura = await _repo.GetByIdAsync(id)
+            ?? throw new KeyNotFoundException($"Factura {id} no encontrada.");
+        if (factura.Lineas.Count == 0) factura.Lineas = await ReconstruirLineasAsync(factura);
+        return _mapper.Map<FacturaDto>(factura);
+    }
+
     public async Task<byte[]> DescargarPdfAsync(int id, string? formato = null)
     {
         var factura = await _repo.GetByIdAsync(id)
